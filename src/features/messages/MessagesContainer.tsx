@@ -23,7 +23,7 @@ import { ClientRecipientsModal } from './ClientRecipientsModal';
 import { SendConfirmationModal } from './SendConfirmationModal';
 import { ScheduleDispatchModal } from './ScheduleDispatchModal';
 import { MessagePreviewModal } from './MessagePreviewModal';
-import { UseTemplateModal } from './UseTemplateModal';
+import { UseTemplateModal, formatClientShortName } from './UseTemplateModal';
 import {
   listarNotificacoes,
   listarMensagens,
@@ -38,6 +38,7 @@ import {
   executarAcaoEmMassaMensagens,
   criarModelo,
   atualizarModelo,
+  usarModelo,
 } from './api';
 import { initialMessages, initialTemplates, initialNotifications } from './mock-data';
 import {
@@ -97,7 +98,7 @@ export const MessagesContainer: React.FC = () => {
 
   // Estados de busca, ordenação e seleção em massa de mensagens
   const [searchTerm, setSearchTerm] = React.useState('');
-  const [sortBy, setSortBy] = React.useState<'title' | 'scheduledAt' | 'client'>('title');
+  const [sortBy, setSortBy] = React.useState<'title' | 'scheduledAt' | 'client' | 'createdAt'>('title');
   const [selectedMessageIds, setSelectedMessageIds] = React.useState<string[]>([]);
 
   const hasAnySelected = selectedMessageIds.length > 0;
@@ -234,6 +235,11 @@ export const MessagesContainer: React.FC = () => {
         const clientA = a.clients?.[0]?.fullName || '';
         const clientB = b.clients?.[0]?.fullName || '';
         return clientA.localeCompare(clientB, 'pt-BR');
+      }
+      if (sortBy === 'createdAt') {
+        const createdA = new Date(a.createdAt).getTime();
+        const createdB = new Date(b.createdAt).getTime();
+        return createdB - createdA;
       }
       return 0;
     });
@@ -466,11 +472,12 @@ export const MessagesContainer: React.FC = () => {
     setUseTemplateItem(template);
   };
 
-  const handleConfirmUseTemplate = (data: Partial<MessageItem> | Partial<MessageItem>[]) => {
+  const handleConfirmUseTemplate = async (data: Partial<MessageItem> | Partial<MessageItem>[]) => {
+    const activeTemplate = useTemplateItem;
     const items = Array.isArray(data) ? data : [data];
     const baseTime = Date.now();
 
-    const newMessages: MessageItem[] = items.map((item, idx) => ({
+    const fallbackMessages: MessageItem[] = items.map((item, idx) => ({
       id: `msg-${baseTime}-${idx}`,
       title: item.title || 'Nova Mensagem',
       content: item.content || '',
@@ -485,7 +492,41 @@ export const MessagesContainer: React.FC = () => {
       createdAt: new Date().toISOString(),
     }));
 
-    setMessages((prev) => [...newMessages, ...prev]);
+    const destinatarios = items.flatMap((item) =>
+      (item.clients || []).map((client) => ({
+        client,
+        scheduledAt: item.scheduledAt,
+      }))
+    );
+
+    let createdMessages = fallbackMessages;
+    if (activeTemplate && destinatarios.length > 0) {
+      const firstClient = items[0]?.clients?.[0];
+      const expectedSuffix = firstClient
+        ? ` - ${formatClientShortName(firstClient.fullName || firstClient.name)}`
+        : '';
+      const incluirNomeCliente = Boolean(
+        expectedSuffix && items[0]?.title?.endsWith(expectedSuffix)
+      );
+      const baseTitle = incluirNomeCliente
+        ? items[0]!.title!.slice(0, -expectedSuffix.length).trim()
+        : items[0]?.title?.trim() || activeTemplate.title;
+
+      try {
+        createdMessages = await usarModelo({
+          modeloId: activeTemplate.id,
+          titulo: baseTitle,
+          incluirNomeCliente,
+          faturaId: items[0]?.selectedFinancial?.id ?? null,
+          documentoId: items[0]?.selectedLawsuit?.id ?? null,
+          destinatarios,
+        });
+      } catch {
+        // Mantém fallback local caso a API não esteja disponível
+      }
+    }
+
+    setMessages((prev) => [...createdMessages, ...prev]);
     setActiveTab('messages');
   };
 
@@ -721,12 +762,13 @@ export const MessagesContainer: React.FC = () => {
                     data-testid="messages-sort-select"
                     aria-label="Ordenar mensagens por"
                     value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as 'title' | 'scheduledAt' | 'client')}
+                    onChange={(e) => setSortBy(e.target.value as 'title' | 'scheduledAt' | 'client' | 'createdAt')}
                     className="bg-transparent py-0.5 text-xs font-semibold text-foreground focus:outline-none cursor-pointer"
                   >
                     <option value="title">Título</option>
                     <option value="scheduledAt">Data de Envio</option>
                     <option value="client">Cliente</option>
+                    <option value="createdAt">Ordem de Criação</option>
                   </select>
                 </div>
               </div>

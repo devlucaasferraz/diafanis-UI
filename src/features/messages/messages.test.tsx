@@ -365,6 +365,11 @@ describe('SendConfirmationModal (Confirmação de Envio)', () => {
 });
 
 describe('MessageModal & Sistema de Pills Dinâmicas', () => {
+  const selectFirstClientInWizard = () => {
+    fireEvent.click(screen.getByTestId('add-client-mode-btn'));
+    fireEvent.click(screen.getByTestId(`add-client-${allOfficeClients[0].id}`));
+  };
+
   it('deve abrir no modo de preview por padrão, sem exibir o bloco de adição de pills', () => {
     render(
       <MessageModal
@@ -376,7 +381,8 @@ describe('MessageModal & Sistema de Pills Dinâmicas', () => {
       />
     );
 
-    // Na criação de nova mensagem, avança para a Etapa 3 (Conteúdo) do Wizard
+    // Na criação de nova mensagem, seleciona 1 cliente e avança para a Etapa 3 (Conteúdo) do Wizard
+    selectFirstClientInWizard();
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
 
@@ -398,6 +404,7 @@ describe('MessageModal & Sistema de Pills Dinâmicas', () => {
     );
 
     // Avança para a Etapa 3 (Conteúdo)
+    selectFirstClientInWizard();
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
 
@@ -427,6 +434,7 @@ describe('MessageModal & Sistema de Pills Dinâmicas', () => {
     );
 
     // Avança para a Etapa 3 (Conteúdo)
+    selectFirstClientInWizard();
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
 
@@ -487,6 +495,7 @@ describe('MessageModal & Sistema de Pills Dinâmicas', () => {
     );
 
     // Avança para a Etapa 3 (Conteúdo)
+    selectFirstClientInWizard();
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
 
@@ -520,6 +529,7 @@ describe('MessageModal & Sistema de Pills Dinâmicas', () => {
     );
 
     // Avança para a Etapa 3 (Conteúdo)
+    selectFirstClientInWizard();
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
 
@@ -549,6 +559,7 @@ describe('MessageModal & Sistema de Pills Dinâmicas', () => {
     );
 
     // Avança para a Etapa 3 (Conteúdo)
+    selectFirstClientInWizard();
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
 
@@ -646,20 +657,24 @@ describe('MessageModal Wizard (Criação de Nova Mensagem em 4 Etapas com Destin
       />
     );
 
-    // Passo 1 inicial ativo
+    // Passo 1 inicial ativo sem clientes pré-selecionados e botão Avançar desabilitado
     expect(screen.getByTestId('wizard-step-recipients')).toBeInTheDocument();
-    // Por padrão já possui o primeiro cliente
-    expect(screen.getByTestId(`msg-client-${allOfficeClients[0].id}`)).toBeInTheDocument();
+    expect(screen.queryByTestId(`msg-client-${allOfficeClients[0].id}`)).not.toBeInTheDocument();
+    expect(screen.getByTestId('wizard-next-btn')).toBeDisabled();
 
-    // Abre modo de adição de cliente
+    // Abre modo de adição e adiciona o primeiro cliente -> habilita o botão Avançar
     fireEvent.click(screen.getByTestId('add-client-mode-btn'));
+    fireEvent.click(screen.getByTestId(`add-client-${allOfficeClients[0].id}`));
+    expect(screen.getByTestId(`msg-client-${allOfficeClients[0].id}`)).toBeInTheDocument();
+    expect(screen.getByTestId('wizard-next-btn')).not.toBeDisabled();
 
-    // Adiciona Beatriz Vasconcelos
-    const addBtnBeatriz = screen.getByTestId(`add-client-${allOfficeClients[1].id}`);
-    expect(addBtnBeatriz).toBeInTheDocument();
-    fireEvent.click(addBtnBeatriz);
+    // Abre modo de adição novamente e adiciona o segundo cliente
+    fireEvent.click(screen.getByTestId('add-client-mode-btn'));
+    const addBtnSecond = screen.getByTestId(`add-client-${allOfficeClients[1].id}`);
+    expect(addBtnSecond).toBeInTheDocument();
+    fireEvent.click(addBtnSecond);
 
-    // Agora Beatriz está nos destinatários selecionados
+    // Agora o segundo cliente está nos destinatários selecionados
     expect(screen.getByTestId(`msg-client-${allOfficeClients[1].id}`)).toBeInTheDocument();
 
     // Remove Roberto A. D. Silva
@@ -680,8 +695,10 @@ describe('MessageModal Wizard (Criação de Nova Mensagem em 4 Etapas com Destin
       />
     );
 
-    // Etapa 1: Destinatários
+    // Etapa 1: Destinatários (inicia vazio; adiciona 1 cliente)
     expect(screen.getByTestId('wizard-step-recipients')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('add-client-mode-btn'));
+    fireEvent.click(screen.getByTestId(`add-client-${allOfficeClients[0].id}`));
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
 
     // Etapa 2: Agendamento
@@ -689,15 +706,18 @@ describe('MessageModal Wizard (Criação de Nova Mensagem em 4 Etapas com Destin
     fireEvent.click(screen.getByTestId('quick-tomorrow-09'));
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
 
-    // Etapa 3: Conteúdo
+    // Etapa 3: Conteúdo (Avançar fica desabilitado enquanto título ou texto estiverem vazios)
     expect(screen.getByTestId('wizard-step-content')).toBeInTheDocument();
+    expect(screen.getByTestId('wizard-next-btn')).toBeDisabled();
     fireEvent.change(screen.getByLabelText(/título da mensagem/i), {
       target: { value: 'Aviso Geral de Teste' },
     });
+    expect(screen.getByTestId('wizard-next-btn')).toBeDisabled();
     fireEvent.click(screen.getByTestId('tab-write-btn'));
     fireEvent.change(screen.getByLabelText(/corpo do texto/i), {
       target: { value: 'Prezado(a) @cliente.nome, este é um aviso geral.' },
     });
+    expect(screen.getByTestId('wizard-next-btn')).not.toBeDisabled();
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
 
     // Etapa 4: Prévia
@@ -730,7 +750,9 @@ describe('MessageModal Wizard (Criação de Nova Mensagem em 4 Etapas com Destin
       />
     );
 
-    // Etapa 1: Adicionar segundo cliente
+    // Etapa 1: Adicionar dois clientes
+    fireEvent.click(screen.getByTestId('add-client-mode-btn'));
+    fireEvent.click(screen.getByTestId(`add-client-${allOfficeClients[0].id}`));
     fireEvent.click(screen.getByTestId('add-client-mode-btn'));
     fireEvent.click(screen.getByTestId(`add-client-${allOfficeClients[1].id}`));
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
@@ -776,6 +798,8 @@ describe('MessageModal Wizard (Criação de Nova Mensagem em 4 Etapas com Destin
     );
 
     expect(screen.getByTestId('wizard-step-recipients')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('add-client-mode-btn'));
+    fireEvent.click(screen.getByTestId(`add-client-${allOfficeClients[0].id}`));
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
 
     expect(screen.getByTestId('wizard-step-scheduling')).toBeInTheDocument();
@@ -1010,6 +1034,40 @@ describe('UseTemplateModal (Fluxo em 4 Etapas: Destinatários, Agendamento, Refe
     fireEvent.click(screen.getByTestId('wizard-back-btn'));
     expect(screen.getByTestId('wizard-step-recipients')).toBeInTheDocument();
   });
+
+  it('deve exibir a caixa de seleção para incluir nome do cliente marcada por padrão na Prévia e respeitar quando desmarcada', () => {
+    const handleConfirm = vi.fn();
+    render(
+      <UseTemplateModal
+        isOpen={true}
+        template={sampleTemplate}
+        onClose={() => {}}
+        onConfirm={handleConfirm}
+      />
+    );
+
+    // Avança até a Etapa 4 (Prévia)
+    fireEvent.click(screen.getByTestId('wizard-next-btn'));
+    fireEvent.click(screen.getByTestId('wizard-next-btn'));
+    fireEvent.click(screen.getByTestId('wizard-next-btn'));
+
+    const appendCheckbox = screen.getByTestId('use-template-append-client-name') as HTMLInputElement;
+    expect(appendCheckbox).toBeInTheDocument();
+    expect(appendCheckbox.checked).toBe(true);
+
+    // Desmarca a opção e confirma
+    fireEvent.click(appendCheckbox);
+    expect(appendCheckbox.checked).toBe(false);
+
+    fireEvent.click(screen.getByTestId('confirm-use-template-btn'));
+
+    expect(handleConfirm).toHaveBeenCalledWith([
+      expect.objectContaining({
+        title: sampleTemplate.title,
+        clients: [allOfficeClients[0]],
+      }),
+    ]);
+  });
 });
 
 describe('MessagesContainer (Integração Completa)', () => {
@@ -1087,6 +1145,12 @@ describe('MessagesContainer (Integração Completa)', () => {
     fireEvent.change(sortSelect, { target: { value: 'client' } });
     titles = screen.getAllByTestId('message-item-title').map((el) => el.textContent);
     expect(titles[0]).toContain('Beatriz Vasconcelos');
+
+    // Ordena por Ordem de Criação ('createdAt') -> msg-1 (2026-10-15) vem primeiro, msg-4 (2026-10-10) por último
+    fireEvent.change(sortSelect, { target: { value: 'createdAt' } });
+    titles = screen.getAllByTestId('message-item-title').map((el) => el.textContent);
+    expect(titles[0]).toContain('Aviso de Audiência');
+    expect(titles[titles.length - 1]).toContain('Beatriz Vasconcelos');
   });
 
   it('deve exibir ações em massa (urgência, enviar, excluir) e caixas de seleção visíveis somente quando ao menos uma mensagem estiver selecionada', () => {

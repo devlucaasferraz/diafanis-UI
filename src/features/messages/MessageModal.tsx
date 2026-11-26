@@ -197,9 +197,8 @@ export const MessageModal: React.FC<MessageModalProps> = ({
       setSelectedFinancial(null);
       setSelectedDate(null);
 
-      // Nova mensagem inicia com o primeiro cliente e data padrão de amanhã
-      const defaultClients = [allOfficeClients[0]];
-      setSelectedClients(defaultClients);
+      // Nova mensagem inicia sem destinatários selecionados e com data padrão de amanhã
+      setSelectedClients([]);
 
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
@@ -209,17 +208,7 @@ export const MessageModal: React.FC<MessageModalProps> = ({
       setGlobalDate(`${yyyy}-${mm}-${dd}`);
       setGlobalTime('09:00');
       setScheduleScope('all');
-
-      const initialSchedules: Record<string, ClientScheduleConfig> = {};
-      defaultClients.forEach((cli) => {
-        initialSchedules[cli.id] = {
-          clientId: cli.id,
-          type: 'manual',
-          date: `${yyyy}-${mm}-${dd}`,
-          time: '09:00',
-        };
-      });
-      setClientSchedules(initialSchedules);
+      setClientSchedules({});
     }
 
     setCurrentStep(1);
@@ -242,18 +231,6 @@ export const MessageModal: React.FC<MessageModalProps> = ({
         if (!isMounted) return;
         if (clients && clients.length > 0) {
           setOfficeClients(clients);
-          // Se for nova mensagem e o cliente selecionado ainda for o mock default, sincroniza com o primeiro cliente da API
-          if (mode === 'create' && isMessage && !initialData) {
-            setSelectedClients((prev) => {
-              if (
-                prev.length === 0 ||
-                (prev.length === 1 && prev[0].id === allOfficeClients[0]?.id && clients[0].id !== allOfficeClients[0]?.id)
-              ) {
-                return [clients[0]];
-              }
-              return prev;
-            });
-          }
         }
       })
       .catch((err) => {
@@ -449,7 +426,7 @@ export const MessageModal: React.FC<MessageModalProps> = ({
   // Submissão do formulário
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || !content.trim()) return;
 
     if (isCreateMessage) {
       const globalScheduledAt =
@@ -1743,13 +1720,15 @@ export const MessageModal: React.FC<MessageModalProps> = ({
                   <Button
                     type="button"
                     data-testid="wizard-next-btn"
+                    disabled={
+                      (currentStep === 1 && selectedClients.length === 0) ||
+                      (currentStep === 3 && (!title.trim() || !content.trim()))
+                    }
                     onClick={() => {
                       if (currentStep === 1 && selectedClients.length === 0) {
-                        alert('Selecione ao menos um destinatário para continuar.');
                         return;
                       }
-                      if (currentStep === 3 && !title.trim()) {
-                        alert('Informe o título da mensagem antes de avançar.');
+                      if (currentStep === 3 && (!title.trim() || !content.trim())) {
                         return;
                       }
                       setCurrentStep((prev) => (prev + 1) as WizardStep);
@@ -1763,6 +1742,7 @@ export const MessageModal: React.FC<MessageModalProps> = ({
                   <Button
                     type="button"
                     data-testid="confirm-create-message-btn"
+                    disabled={!title.trim() || !content.trim()}
                     onClick={() => handleSubmit()}
                     className="gap-1.5 text-xs shadow-sm bg-primary text-primary-foreground hover:bg-primary/90"
                   >
@@ -1776,7 +1756,7 @@ export const MessageModal: React.FC<MessageModalProps> = ({
                 <Button type="button" variant="outline" size="sm" onClick={onClose}>
                   Cancelar
                 </Button>
-                <Button type="submit" size="sm">
+                <Button type="submit" size="sm" disabled={!title.trim() || !content.trim()}>
                   Salvar {isMessage ? 'Mensagem' : 'Modelo'}
                 </Button>
               </div>

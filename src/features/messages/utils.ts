@@ -7,9 +7,46 @@ import {
   TemplateAPIResponse,
   ClientRecipient,
   ClienteAPIResponse,
+  FaturaResumoAPIResponse,
+  DocumentoResumoAPIResponse,
   LawsuitOption,
   FinancialOption,
 } from './types';
+
+function formatCurrencyBRL(valor?: string | number): string {
+  const numeric = typeof valor === 'number' ? valor : Number(valor);
+  if (!Number.isFinite(numeric)) return 'R$ 0,00';
+  return numeric.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function formatDateBR(isoDate?: string | null): string {
+  if (!isoDate) return '';
+  const [datePart] = isoDate.split('T');
+  const parts = datePart.split('-');
+  if (parts.length !== 3) return isoDate;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+export function mapFinancialFromAPI(apiItem: FaturaResumoAPIResponse): FinancialOption {
+  const id = String(apiItem.id);
+  return {
+    id,
+    code: apiItem.descricao?.trim() || `FAT-${id.slice(0, 6)}`,
+    amount: formatCurrencyBRL(apiItem.valor),
+    dueDate: formatDateBR(apiItem.data_vencimento),
+  };
+}
+
+export function mapDocumentoFromAPI(apiItem: DocumentoResumoAPIResponse): LawsuitOption {
+  const id = String(apiItem.id);
+  return {
+    id,
+    number: apiItem.numero_processo || apiItem.nome || 'Processo / Documento',
+    court: apiItem.tipo_documento || 'Documento',
+    jurisdiction: apiItem.comarca || '',
+    title: apiItem.nome,
+  };
+}
 
 /**
  * Converte resposta da API de Cliente (`Cliente` no backend Django)
@@ -58,9 +95,11 @@ export function mapMessageFromAPI(
     documentosMap?: Record<string, LawsuitOption>;
   }
 ): MessageItem {
-  // Resolução do cliente destinatário
+  // Resolução do cliente destinatário (prioriza `destinatario_detalhes` da API, com fallback para `context`)
   let resolvedClients: ClientRecipient[] = [];
-  if (typeof apiItem.destinatario === 'object' && apiItem.destinatario !== null) {
+  if (apiItem.destinatario_detalhes) {
+    resolvedClients = [mapClientFromAPI(apiItem.destinatario_detalhes)];
+  } else if (typeof apiItem.destinatario === 'object' && apiItem.destinatario !== null) {
     resolvedClients = [apiItem.destinatario];
   } else if (typeof apiItem.destinatario === 'string') {
     const found = context?.clientesMap?.[apiItem.destinatario];
@@ -78,9 +117,11 @@ export function mapMessageFromAPI(
     }
   }
 
-  // Resolução da fatura vinculada
+  // Resolução da fatura vinculada (prioriza `fatura_detalhes` da API, com fallback para `context`)
   let resolvedFinancial: FinancialOption | null = null;
-  if (typeof apiItem.fatura === 'object' && apiItem.fatura !== null) {
+  if (apiItem.fatura_detalhes) {
+    resolvedFinancial = mapFinancialFromAPI(apiItem.fatura_detalhes);
+  } else if (typeof apiItem.fatura === 'object' && apiItem.fatura !== null) {
     resolvedFinancial = apiItem.fatura;
   } else if (typeof apiItem.fatura === 'string') {
     resolvedFinancial = context?.faturasMap?.[apiItem.fatura] || {
@@ -91,9 +132,11 @@ export function mapMessageFromAPI(
     };
   }
 
-  // Resolução do documento/processo vinculado
+  // Resolução do documento/processo vinculado (prioriza `documento_detalhes` da API, com fallback para `context`)
   let resolvedLawsuit: LawsuitOption | null = null;
-  if (typeof apiItem.documento === 'object' && apiItem.documento !== null) {
+  if (apiItem.documento_detalhes) {
+    resolvedLawsuit = mapDocumentoFromAPI(apiItem.documento_detalhes);
+  } else if (typeof apiItem.documento === 'object' && apiItem.documento !== null) {
     resolvedLawsuit = apiItem.documento;
   } else if (typeof apiItem.documento === 'string') {
     resolvedLawsuit = context?.documentosMap?.[apiItem.documento] || {

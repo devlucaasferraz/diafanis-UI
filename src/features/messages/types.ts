@@ -136,6 +136,24 @@ export interface NotificationAPIResponse {
   updated_at?: string;
 }
 
+export interface FaturaResumoAPIResponse {
+  id: string | number;
+  descricao?: string;
+  valor?: string | number;
+  tipo?: string;
+  status?: string;
+  data_vencimento?: string | null;
+}
+
+export interface DocumentoResumoAPIResponse {
+  id: string | number;
+  nome?: string;
+  tipo_documento?: string;
+  status?: string;
+  numero_processo?: string | null;
+  comarca?: string | null;
+}
+
 export interface MessageAPIResponse {
   id: string | number;
   titulo?: string;
@@ -148,6 +166,9 @@ export interface MessageAPIResponse {
   modelo?: string | null;
   fatura?: string | FinancialOption | null;
   documento?: string | LawsuitOption | null;
+  destinatario_detalhes?: ClienteAPIResponse | null;
+  fatura_detalhes?: FaturaResumoAPIResponse | null;
+  documento_detalhes?: DocumentoResumoAPIResponse | null;
   created_at?: string;
   updated_at?: string;
 }
