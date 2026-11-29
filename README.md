@@ -49,11 +49,45 @@ As imagens em `references/` são referências históricas da PoC. A migração v
 
 ---
 
+## Publicação na Cloudflare
+
+O Worker usa `wrangler.jsonc` e serve os assets gerados em `dist/`, com fallback de
+SPA. O bloco `previews: {}` habilita o comando de preview do Workers Builds; assets
+e compatibilidade permanecem no nível principal, conforme a configuração do Wrangler.
+
+Em **Workers & Pages → diafanis-ui → Settings → Build**, conferir:
+
+| Configuração | Valor |
+| --- | --- |
+| Branch de produção | `main` |
+| Build command | `yarn run build` |
+| Deploy command (produção) | `npx wrangler deploy` |
+| Preview command (demais branches) | `npx wrangler preview` |
+
+O comando de preview cria/atualiza uma prévia da branch, sem promover para produção.
+Se o log da própria `main` executar `wrangler preview`, corrigir o comando de produção
+no painel. Se o erro for de outra branch, preservar o comando e incluir a configuração
+`previews` dessa branch. Retentar uma build usa as configurações atuais do painel,
+mas precisa de um commit que já contenha a correção em `wrangler.jsonc`.
+
+Deploy manual continua possível após `yarn build`, usando `npx wrangler deploy`.
+`yarn preview` é apenas o servidor local do Vite, não um deploy na Cloudflare.
+
+A prévia do frontend não cria backend ou banco de homologação: o endereço da API
+é incorporado por `VITE_API_URL` na build. Configurar API/CORS/cookies apropriados
+antes de testar operações reais em um domínio de preview. Nunca inserir credenciais
+do backend em variáveis `VITE_*`, pois elas ficam públicas no JavaScript.
+
+Referências: [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
+e [configuração de Previews](https://developers.cloudflare.com/workers/previews/configuration/).
+
+---
+
 ## 🌿 Fluxo de Branches
 
 Adotamos o seguinte padrão para organização do repositório:
 
-- `main` *(produção)*: Branch principal estável. O frontend é publicado por deploy direto no Cloudflare Workers; não presumir publicação automática por push. **Recebe PRs exclusivamente da `develop`**.
+- `main` *(produção)*: Branch principal estável. No Workers Builds, configurar esta como branch de produção, com `npx wrangler deploy`; outras branches usam previews isolados. **Recebe PRs exclusivamente da `develop`**.
 - `develop` *(desenvolvimento)*: Branch de integração. Aceita PRs vindos das branches de feature.
 - `feature/<nome-da-feature>`: Branches de trabalho criadas para cada funcionalidade ou tela. PRs abertos para `develop` com merge condicionado à aprovação em Code Review.
 

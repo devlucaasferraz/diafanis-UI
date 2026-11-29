@@ -48,5 +48,6 @@ permissões. Um módulo só é concluído com persistência, autorização e est
 Não substituir erro de API por dados simulados nem declarar enviado sem evidência.
 
 Respeitar as branches e a revisão do repositório. Não assumir que push publica a
-aplicação: o frontend usa deploy direto no Cloudflare Workers. Alterações de
-produção precisam de versão identificada, verificações e forma de retorno.
+aplicação: conferir a integração Workers Builds e a branch de produção conforme o
+README; deploy manual também está disponível. Alterações de produção precisam de
+versão identificada, verificações e forma de retorno.

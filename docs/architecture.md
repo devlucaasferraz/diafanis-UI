@@ -77,8 +77,13 @@ para esse fluxo de recuperação.
 
 ## Base de produção
 
-O frontend é publicado diretamente no Cloudflare Workers; não há deploy automático
-por push configurado por esta documentação. A API usa Nginx, Gunicorn e PostgreSQL
+O frontend usa Cloudflare Workers Static Assets. O fluxo inicial foi deploy direto;
+os logs de 29/11/2026 também mostram builds conectadas ao Git pelo Workers Builds.
+A configuração esperada é `main` com `wrangler deploy` e demais branches com
+`wrangler preview`; o bloco `previews` no Wrangler permite essas prévias. Conferir
+as configurações efetivas do painel conforme o [README](../README.md#publicação-na-cloudflare).
+Preview do frontend não fornece uma API de homologação automaticamente.
+A API usa Nginx, Gunicorn e PostgreSQL
 na EC2 via Docker Compose. O runtime usa a role `diafanis_app`, sem superusuário ou
 bypass de RLS. SQLite foi removido.
 
