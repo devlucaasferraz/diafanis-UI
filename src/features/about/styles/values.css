@@ -1,0 +1,114 @@
+/* Valores — seletor interativo à esquerda + destaque aberto à direita */
+.about-values-stage {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.42fr) minmax(0, 1fr);
+  gap: clamp(40px, 7vw, 128px);
+  align-items: center;
+}
+
+.about-values-selector {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.about-value-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 60px;
+  padding: 10px 18px 10px 22px;
+  color: var(--about-subtle);
+  text-align: left;
+  transition: color 0.25s ease, transform 0.25s ease;
+}
+
+.about-value-tab::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 2px;
+  height: 28px;
+  border-radius: 2px;
+  background: var(--about-accent);
+  transform: translateY(-50%) scaleY(0);
+  opacity: 0;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+
+.about-value-tab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: color 0.25s ease, transform 0.25s ease;
+}
+
+.about-value-tab-label {
+  font-size: clamp(24px, 2.3vw, 36px);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.about-value-tab:hover {
+  color: #cfd6e0;
+}
+
+.about-value-tab.is-active {
+  color: #fff;
+  transform: translateX(6px);
+}
+
+.about-value-tab.is-active::before {
+  transform: translateY(-50%) scaleY(1);
+  opacity: 1;
+}
+
+.about-value-tab.is-active .about-value-tab-icon {
+  color: var(--about-accent);
+}
+
+.about-value-panel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: clamp(200px, 20vw, 260px);
+  padding: clamp(24px, 3vw, 44px) 0;
+  isolation: isolate;
+  animation: about-value-enter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.about-value-panel::before {
+  content: '';
+  position: absolute;
+  inset: -72px -64px -72px -84px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(closest-side at 24% 50%, rgba(191, 216, 239, 0.12), rgba(191, 216, 239, 0.03) 56%, transparent 100%);
+}
+
+.about-page .about-value-panel p {
+  font-size: clamp(26px, 2.8vw, 44px);
+  font-weight: 400;
+  letter-spacing: -0.028em;
+  word-spacing: 0.015em;
+  line-height: 1.26;
+  color: var(--about-ink);
+  max-width: 24ch;
+}
+
+@keyframes about-value-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+

@@ -1,71 +1,43 @@
 {
   "rewrites": [
     {
-      "source": "/api/faturas/:id/",
-      "destination": "https://diafanis-api-239560742520.southamerica-east1.run.app/api/faturas/:id/"
+      "source": "/api/:path*/",
+      "destination": "https://api.diafanis.app.br/api/:path*/"
     },
     {
-      "source": "/api/faturas/:id",
-      "destination": "https://diafanis-api-239560742520.southamerica-east1.run.app/api/faturas/:id/"
+      "source": "/api/:path*",
+      "destination": "https://api.diafanis.app.br/api/:path*/"
     },
     {
-      "source": "/api/faturas/",
-      "destination": "https://diafanis-api-239560742520.southamerica-east1.run.app/api/faturas/"
+      "source": "/api/triagens/:path*",
+      "destination": "https://api.diafanis.app.br/api/triagens/:path*"
     },
     {
-      "source": "/api/faturas",
-      "destination": "https://diafanis-api-239560742520.southamerica-east1.run.app/api/faturas/"
+      "source": "/api/triagens",
+      "destination": "https://api.diafanis.app.br/api/triagens/"
     },
     {
-      "source": "/api/faturasfaturas/:id/",
-      "destination": "https://diafanis-api-239560742520.southamerica-east1.run.app/api/faturasfaturas/:id/"
+      "source": "/api/documentos/:path*",
+      "destination": "https://api.diafanis.app.br/api/documentos/:path*"
     },
     {
-      "source": "/api/faturasfaturas/:id",
-      "destination": "https://diafanis-api-239560742520.southamerica-east1.run.app/api/faturasfaturas/:id/"
+      "source": "/api/documentos",
+      "destination": "https://api.diafanis.app.br/api/documentos/"
     },
     {
-      "source": "/api/faturasfaturas/",
-      "destination": "https://diafanis-api-239560742520.southamerica-east1.run.app/api/faturasfaturas/"
+      "source": "/api/processos/:path*",
+      "destination": "https://api.diafanis.app.br/api/processos/:path*"
     },
     {
-      "source": "/api/faturasfaturas",
-      "destination": "https://diafanis-api-239560742520.southamerica-east1.run.app/api/faturasfaturas/"
+      "source": "/api/processos",
+      "destination": "https://api.diafanis.app.br/api/processos/"
     },
     {
-      "source": "/api/clientes/:id/",
-      "destination": "https://diafanis-api-239560742520.southamerica-east1.run.app/api/clientes/:id/"
+      "source": "/media/:path*",
+      "destination": "https://api.diafanis.app.br/media/:path*"
     },
     {
-      "source": "/api/clientes/:id",
-      "destination": "https://diafanis-api-239560742520.southamerica-east1.run.app/api/clientes/:id/"
-    },
-    {
-      "source": "/api/clientes/",
-      "destination": "https://diafanis-api-239560742520.southamerica-east1.run.app/api/clientes/"
-    },
-    {
-      "source": "/api/clientes",
-      "destination": "https://diafanis-api-239560742520.southamerica-east1.run.app/api/clientes/"
-    },
-    {
-      "source": "/api/clientesclientes/:id/",
-      "destination": "https://diafanis-api-239560742520.southamerica-east1.run.app/api/clientesclientes/:id/"
-    },
-    {
-      "source": "/api/clientesclientes/:id",
-      "destination": "https://diafanis-api-239560742520.southamerica-east1.run.app/api/clientesclientes/:id/"
-    },
-    {
-      "source": "/api/clientesclientes/",
-      "destination": "https://diafanis-api-239560742520.southamerica-east1.run.app/api/clientesclientes/"
-    },
-    {
-      "source": "/api/clientesclientes",
-      "destination": "https://diafanis-api-239560742520.southamerica-east1.run.app/api/clientesclientes/"
-    },
-    {
-      "source": "/((?!api/).*)",
+      "source": "/((?!api/|media/).*)",
       "destination": "/index.html"
     }
   ]

@@ -1,19 +1,19 @@
 /// <reference types="vitest" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import path from 'path';
+import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
   server: {
     proxy: {
       '/api': {
-        target: 'https://diafanis-api-239560742520.southamerica-east1.run.app',
+        target: process.env.VITE_API_PROXY_TARGET || 'https://api.diafanis.app.br',
         changeOrigin: true,
         secure: true,
       },

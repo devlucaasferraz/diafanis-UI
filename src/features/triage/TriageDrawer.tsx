@@ -37,37 +37,43 @@ import {
   formatPhoneBR,
   buildWhatsAppUrl,
   getInitials,
-} from './mock-data';
+} from './utils';
 import { RejectDocumentModal } from './RejectDocumentModal';
 import { LinkProcessModal } from './LinkProcessModal';
 import { CompleteTriageAlertModal } from './CompleteTriageAlertModal';
 import { cn } from '@/shared/cn';
+import { DocumentPreview } from './DocumentPreview';
 
 interface TriageDrawerProps {
   triageCase: TriageCase | null;
+  processes: Processo[];
   isOpen: boolean;
   initialDocumentId?: string | null;
   onClose: () => void;
-  onApproveDocument: (caseId: string, documentId: string) => void;
+  onApproveDocument: (caseId: string, documentId: string) => void | Promise<void>;
   onRejectDocument: (
     caseId: string,
     documentId: string,
     customReason: string,
     notifyViaWhatsApp: boolean
-  ) => void;
+  ) => void | Promise<void>;
   onManualUpload: (
     caseId: string,
     targetDocumentId: string,
-    fileName: string,
-    formato: 'pdf' | 'image'
-  ) => void;
-  onLinkProcess: (caseId: string, processo: Processo) => void;
-  onToggleBotPause: (caseId: string, openWhatsApp?: boolean) => void;
-  onCompleteTriage: (caseId: string) => void;
+    file: File
+  ) => void | Promise<void>;
+  onLinkProcess: (
+    caseId: string,
+    processo: Processo,
+    isCustom?: boolean
+  ) => void | Promise<void>;
+  onToggleBotPause: (caseId: string, openWhatsApp?: boolean) => void | Promise<void>;
+  onCompleteTriage: (caseId: string) => void | Promise<void>;
 }
 
 export const TriageDrawer: React.FC<TriageDrawerProps> = ({
   triageCase,
+  processes,
   isOpen,
   initialDocumentId,
   onClose,
@@ -130,32 +136,19 @@ export const TriageDrawer: React.FC<TriageDrawerProps> = ({
     (d) => d.status !== 'Aprovado'
   );
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !uploadTargetDocId) return;
-    const isImg = /\.(jpg|jpeg|png|webp)$/i.test(file.name);
-    onManualUpload(
-      triageCase.id,
-      uploadTargetDocId,
-      file.name,
-      isImg ? 'image' : 'pdf'
-    );
+    await onManualUpload(triageCase.id, uploadTargetDocId, file);
     setActiveDocId(uploadTargetDocId);
     e.target.value = '';
   };
 
-  const handleSimulatedManualUpload = () => {
-    const targetDoc =
-      triageCase.documentos.find((d) => d.id === uploadTargetDocId) ||
-      triageCase.documentos[0];
-    if (!targetDoc) return;
-    const sanitizedType = targetDoc.tipo_documento
-      .replace(/[^a-zA-Z0-9]/g, '_')
-      .replace(/_+/g, '_');
-    const cleanClient = triageCase.cliente.nome.split(' ')[0];
-    const generatedName = `${sanitizedType}_${cleanClient}_Manual.pdf`;
-    onManualUpload(triageCase.id, targetDoc.id, generatedName, 'pdf');
-    setActiveDocId(targetDoc.id);
+  const triggerManualUploadPicker = (targetDocId?: string) => {
+    if (targetDocId) {
+      setUploadTargetDocId(targetDocId);
+    }
+    fileInputRef.current?.click();
   };
 
   const handleClickComplete = () => {
@@ -467,7 +460,7 @@ export const TriageDrawer: React.FC<TriageDrawerProps> = ({
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
+                      accept=".pdf,.jpg,.jpeg,.png,.webp"
                       onChange={handleFileChange}
                       className="hidden"
                       data-testid="manual-file-input"
@@ -477,7 +470,7 @@ export const TriageDrawer: React.FC<TriageDrawerProps> = ({
                       type="button"
                       variant="secondary"
                       size="sm"
-                      onClick={handleSimulatedManualUpload}
+                      onClick={() => triggerManualUploadPicker()}
                       className="flex items-center justify-center gap-1.5 w-full h-8 px-3 rounded-lg text-xs font-semibold shadow-sm hover:bg-secondary/90 transition-all cursor-pointer"
                     >
                       <Upload className="h-3.5 w-3.5" />
@@ -576,10 +569,7 @@ export const TriageDrawer: React.FC<TriageDrawerProps> = ({
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => {
-                            setUploadTargetDocId(activeDocument.id);
-                            handleSimulatedManualUpload();
-                          }}
+                          onClick={() => triggerManualUploadPicker(activeDocument.id)}
                           className="gap-1.5"
                         >
                           <Upload className="size-3.5" />
@@ -599,7 +589,7 @@ export const TriageDrawer: React.FC<TriageDrawerProps> = ({
                           'border-rose-500/40'
                       )}
                     >
-                      {/* Cabeçalho simulado do documento digitalizado */}
+                      {/* Cabeçalho do documento */}
                       <div className="flex items-center justify-between border-b border-border/50 pb-2.5">
                         <div className="flex items-center gap-2">
                           <ShieldCheck className="size-4 text-primary" />
@@ -608,11 +598,17 @@ export const TriageDrawer: React.FC<TriageDrawerProps> = ({
                           </span>
                         </div>
                         <span className="font-mono text-[10px] text-muted-foreground">
-                          {activeDocument.formato.toUpperCase()} • {activeDocument.tamanho || '1.0 MB'}
+                          {activeDocument.formato.toUpperCase()}
+                          {activeDocument.tamanho ? ` • ${activeDocument.tamanho}` : ''}
                         </span>
                       </div>
 
-                      {/* Corpo do Documento Simulado */}
+                      {activeDocument.url_arquivo && <DocumentPreview
+                        key={`${activeDocument.id}:${activeDocument.updated_at}`}
+                        documento={activeDocument}
+                      />}
+
+                      {/* Metadados do Documento */}
                       <div
                         className={cn(
                           'rounded-lg border border-border/40 bg-muted/30 p-4 flex flex-col gap-2 text-xs',
@@ -640,7 +636,7 @@ export const TriageDrawer: React.FC<TriageDrawerProps> = ({
                         </div>
                         <div className="h-px bg-border/50 my-1" />
                         <p className="text-[11px] text-muted-foreground leading-relaxed">
-                          Arquivo recebido via integração WhatsApp / Upload em{' '}
+                          Arquivo atualizado em{' '}
                           {new Date(activeDocument.updated_at).toLocaleDateString('pt-BR')}.
                           Verifique nitidez, validade, assinatura e correspondência com o titular antes de aprovar.
                         </p>
@@ -648,16 +644,9 @@ export const TriageDrawer: React.FC<TriageDrawerProps> = ({
 
                       <div className="flex items-center justify-between text-[10px] text-muted-foreground pt-1">
                         <span>ID: {activeDocument.id}</span>
-                        <a
-                          href={activeDocument.url_arquivo || '#'}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => e.preventDefault()}
-                          className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
-                        >
-                          <span>Abrir original</span>
-                          <ExternalLink className="size-2.5" />
-                        </a>
+                        {!activeDocument.url_arquivo && (
+                          <span className="text-muted-foreground/70">Sem arquivo anexado</span>
+                        )}
                       </div>
                     </div>
                   )}
@@ -769,8 +758,11 @@ export const TriageDrawer: React.FC<TriageDrawerProps> = ({
       <LinkProcessModal
         isOpen={isLinkProcessOpen}
         clientName={triageCase.cliente.nome}
+        processes={processes}
         onClose={() => setIsLinkProcessOpen(false)}
-        onLinkProcess={(proc) => onLinkProcess(triageCase.id, proc)}
+        onLinkProcess={(proc, isCustom) =>
+          onLinkProcess(triageCase.id, proc, isCustom)
+        }
       />
 
       {/* Modal de Alerta ao Concluir Triagem com Pendências */}

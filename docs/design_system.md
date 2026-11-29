@@ -1,457 +1,129 @@
-# Design System — Diafanís (shadcn/ui)
+# Design System — Diafanís
 
-Padrões de interface, tokens de estilo e componentes para o frontend do **Diafanís**.
+## Referência visual vigente
 
----
+Desde a atualização de 26/11/2026, a **landing page (`/`) e a página Sobre nós (`/sobre-nos`) são a referência da nova UI do Diafanís**. Sua identidade deve orientar a evolução do produto, incluindo as features internas.
 
-## 1. Diretrizes de Interface
+O visual azul com Inter/Plus Jakarta Sans e painéis `GlassPanel` das telas internas pertence à interface anterior. A coexistência desses estilos é um estado de transição; não representa dois sistemas visuais definitivos.
 
-### 1.1. Evitar Cards Excessivos
-- Não aninhe cards dentro de cards.
-- Em vez de criar múltiplos retângulos isolados com sombras pesadas, divida a tela em **painéis contínuos** (`GlassPanel`).
-- Use divisores de linha sutis de 1px (`border-border`) e espaçamentos semânticos (`space-sm`, `space-md`, `space-lg`) para separar grupos de informação.
-- O calendário mensal é uma grade unificada conectada por linhas de 1px, sem caixas individuais soltas.
+## Linguagem visual
 
-### 1.2. Efeito de Vidro (Glassmorphism Sutil)
-- Aplicado apenas em elementos estruturais da tela:
-  - Barra lateral (`AppSidebar`): `bg-background/80 backdrop-blur-xl border-r border-border/40`
-  - Barra superior (`AppHeader`): `bg-background/80 backdrop-blur-xl border-b border-border/40`
-  - Painéis principais (`GlassPanel`): `bg-card/80 backdrop-blur-xl border border-border/50 shadow-sm rounded-2xl`
-  - Modais (`Dialog`) e menus laterais móveis (`Sheet`).
-- **Não usar blur** em botões, badges ou células individuais da grade para evitar perda de nitidez e queda de desempenho.
+- Base preta e superfícies em cinza escuro, com texto branco suave e hierarquia em tons neutros.
+- Tipografia Manrope, títulos de peso contido, espaçamento entre letras mais fechado e composição editorial com respiro.
+- Seções amplas, alinhamentos claros e divisores discretos; evitar excesso de cards, badges, sombras e contornos.
+- Prisma, luz e transparência como elementos de marca, com uso pontual de WebGL, fotografia e vídeo nas páginas institucionais.
+- Ações claras, ícones discretos e cor reservada a significado, foco e destaques específicos.
+- Texto direto, centrado em clareza, precisão, critério e escuta.
 
-### 1.3. Cores por Tipo de Evento
-Os compromissos e prazos possuem 4 estados visuais bem definidos:
-1. **Prazo Fatal (`fatal`):** Vermelho. Prazo improrrogável com risco de perda de prazo.
-2. **Prazo em Andamento (`in_progress`):** Âmbar / Laranja. Prazo em curso que exige atenção ou elaboração de peça.
-3. **Audiência Marcada (`hearing`):** Azul. Audiência presencial ou por videoconferência.
-4. **Sem Expediente / Feriado (`holiday`):** Cinza neutro. Feriados e dias de suspensão de expediente forense.
+Nas features operacionais, adaptar essa linguagem à leitura de tabelas, formulários e calendários. Títulos de hero, vídeos e animações de apresentação não precisam ser reproduzidos nas telas de trabalho.
 
-### 1.4. Mobile First
-- Telas menores que 768px recolhem a barra lateral para uma gaveta (`Sheet` do shadcn).
-- O calendário mensal transiciona para visualização semanal ou lista (agenda) em dispositivos móveis.
-- Área de toque mínima de 44x44px para botões e seletores em telas touch.
+## Fontes de implementação
 
----
+| Referência | Arquivo |
+| --- | --- |
+| Base da landing, tipografia e composição | [`landing.css`](../src/features/landing/landing.css) |
+| Sobre nós, pilares, valores e equipe | [`about.css`](../src/features/about/about.css) |
+| Demonstrações das features na nova identidade | [`solutions.css`](../src/features/landing/solutions.css) e [`SolutionScene.tsx`](../src/features/landing/SolutionScene.tsx) |
+| Botões da marca | [`brand-button.tsx`](../src/features/ui/brand-button.tsx) e [`brand-button.css`](../src/features/ui/brand-button.css) |
+| Símbolo da marca | [`brand-mark.tsx`](../src/features/ui/brand-mark.tsx) |
+| Cabeçalho e rodapé institucionais | [`LandingHeader.tsx`](../src/features/landing/LandingHeader.tsx) e [`LandingFooter.tsx`](../src/features/landing/LandingFooter.tsx) |
 
-## 2. Tokens de Design (Variáveis CSS)
+As demonstrações da landing ajudam a orientar a adaptação visual, mas não comprovam integração ou funcionamento das features correspondentes.
 
-### 2.1. Variáveis em `src/styles/globals.css`
+## Cores e tokens existentes
 
-```css
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+Os valores abaixo descrevem o código atual, sem criar uma nova camada global de tokens:
 
-@layer base {
-  :root {
-    /* Cores Base shadcn - Light */
-    --background: 250 100% 99%;         /* #faf8ff */
-    --foreground: 222 41% 13%;          /* #131b2e */
+| Contexto | Tokens e valores |
+| --- | --- |
+| Landing | `--lp-black: #000`, `--lp-white: #f4f4f1`, `--lp-muted: #a0a4ab`, `--lp-line: #ffffff26` |
+| Sobre nós | `--about-bg: #000`, `--about-ink: #f4f4f1`, `--about-muted: #a6aeb9`, `--about-subtle: #7f8998`, `--about-accent: #bfd8ef` |
+| Demonstrações | `--demo-surface: #131313`, `--demo-line: #ffffff12`, `--demo-muted: #959595`, `--demo-text: #e4e4e4`, `--demo-green: #a9d4bd` |
 
-    --card: 0 0% 100%;                  /* #ffffff */
-    --card-foreground: 222 41% 13%;     /* #131b2e */
-
-    --popover: 0 0% 100%;               /* #ffffff */
-    --popover-foreground: 222 41% 13%;  /* #131b2e */
+Esses tokens ainda são locais. A futura migração deve consolidar os valores compartilhados em tokens semânticos, preservando as diferenças justificadas de contexto. Não tratar os tokens azuis de `globals.css` como especificação da nova identidade.
 
-    --primary: 221 100% 35%;            /* #0037b0 */
-    --primary-foreground: 0 0% 100%;    /* #ffffff */
+Estados de erro, atenção, audiência e sucesso continuam precisando de distinção semântica, contraste e rótulos. A paleta neutra não deve eliminar informação operacional nem depender exclusivamente de cor.
 
-    --secondary: 217 100% 42%;          /* #0051d5 */
-    --secondary-foreground: 0 0% 100%;  /* #ffffff */
-
-    --muted: 231 43% 96%;               /* #eaedff */
-    --muted-foreground: 230 12% 30%;    /* #434655 */
-
-    --accent: 230 100% 97%;             /* #f2f3ff */
-    --accent-foreground: 221 100% 35%;  /* #0037b0 */
-
-    --destructive: 0 75% 42%;           /* #ba1a1a */
-    --destructive-foreground: 0 0% 100%;
+## Tipografia e componentes
 
-    --border: 235 20% 81%;              /* #c4c5d7 */
-    --input: 235 20% 81%;
-    --ring: 221 100% 35%;
+A fonte da nova identidade é **Manrope**, carregada em `landing.css` nos pesos 400, 500, 600 e 700. A landing usa corpo de 16px, títulos fluidos com `clamp()` e peso predominantemente 400. As features anteriores ainda usam Inter e Plus Jakarta Sans por meio da configuração global; sua substituição está pendente.
 
-    --radius: 0.75rem;
-
-    /* Status dos Eventos - Light */
-    --status-fatal-bg: rgba(255, 218, 214, 0.75);
-    --status-fatal-border: rgba(186, 26, 26, 0.25);
-    --status-fatal-text: #93000a;
-    --status-fatal-icon: #ba1a1a;
-
-    --status-warning-bg: rgba(255, 221, 184, 0.65);
-    --status-warning-border: #ffb95f;
-    --status-warning-text: #653e00;
-    --status-warning-icon: #623c00;
-
-    --status-hearing-bg: rgba(219, 225, 255, 0.55);
-    --status-hearing-border: #b4c5ff;
-    --status-hearing-text: #00174b;
-    --status-hearing-icon: #0051d5;
-
-    --status-holiday-bg: rgba(226, 231, 255, 0.85);
-    --status-holiday-border: rgba(196, 197, 215, 0.40);
-    --status-holiday-text: #434655;
-    --status-holiday-icon: #747686;
-  }
-
-  .dark {
-    /* Cores Base shadcn - Dark */
-    --background: 223 45% 8%;           /* #0b101e */
-    --foreground: 231 100% 97%;         /* #eef0ff */
-
-    --card: 223 43% 10%;                /* #0e1424 */
-    --card-foreground: 231 100% 97%;    /* #eef0ff */
-
-    --popover: 223 43% 10%;             /* #0e1424 */
-    --popover-foreground: 231 100% 97%; /* #eef0ff */
-
-    /* Azul Real Primário Vibrante para Botões e Itens Ativos */
-    --primary: 221 83% 53%;             /* #2563eb */
-    --primary-foreground: 0 0% 100%;    /* #ffffff */
-
-    /* Azul Safira / Azure Secundário Límpido */
-    --secondary: 213 94% 68%;           /* #60a5fa */
-    --secondary-foreground: 222 47% 11%;/* #0f172a */
-
-    --muted: 223 35% 15%;               /* #161f33 */
-    --muted-foreground: 218 20% 68%;    /* #94a3b8 */
-
-    --accent: 221 83% 53%;              /* #2563eb */
-    --accent-foreground: 0 0% 100%;
-
-    --destructive: 0 84% 60%;           /* #ef4444 */
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 224 25% 18%;              /* #222d42 */
-    --input: 224 25% 18%;
-    --ring: 221 83% 53%;
-
-    /* Status dos Eventos - Dark */
-    --status-fatal-bg: rgba(239, 68, 68, 0.16);
-    --status-fatal-border: rgba(239, 68, 68, 0.35);
-    --status-fatal-text: #fca5a5;
-    --status-fatal-icon: #ef4444;
-
-    --status-warning-bg: rgba(245, 158, 11, 0.16);
-    --status-warning-border: rgba(245, 158, 11, 0.35);
-    --status-warning-text: #fde68a;
-    --status-warning-icon: #f59e0b;
-
-    --status-hearing-bg: rgba(37, 99, 235, 0.20);
-    --status-hearing-border: rgba(96, 165, 250, 0.40);
-    --status-hearing-text: #bfdbfe;
-    --status-hearing-icon: #60a5fa;
-
-    --status-holiday-bg: rgba(148, 163, 184, 0.15);
-    --status-holiday-border: rgba(148, 163, 184, 0.30);
-    --status-holiday-text: #cbd5e1;
-    --status-holiday-icon: #94a3b8;
-  }
-
-  * {
-    @apply border-border;
-  }
-
-  body {
-    @apply bg-background text-foreground;
-    font-family: 'Inter', sans-serif;
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
-  }
-}
-```
-
----
-
-## 3. Tipografia
-
-- **Plus Jakarta Sans:** Usada em títulos, meses, contadores, abas e rótulos de botões.
-- **Inter:** Usada em parágrafos, tabelas, números de processo (CNJ) e corpo de texto.
-
-| Token | Família | Tamanho | Peso | Uso |
-| :--- | :--- | :--- | :--- | :--- |
-| `display-lg` | Plus Jakarta Sans | 40px | 700 (Bold) | Telas iniciais e cabeçalhos grandes |
-| `headline-xl` | Plus Jakarta Sans | 28px | 600 (Semibold) | Título principal da página ("Calendário de Prazos & Audiências") |
-| `headline-lg` | Plus Jakarta Sans | 22px | 600 (Semibold) | Título do mês ("Setembro 2026") |
-| `headline-sm` | Plus Jakarta Sans | 18px | 600 (Semibold) | Títulos de seções |
-| `label-md` | Plus Jakarta Sans | 13px | 600 (Semibold) | Itens de menu, filtros e botões |
-| `label-sm` | Plus Jakarta Sans | 11px | 600 (Semibold) | Tags e pequenos badges ("Você", "Titular") |
-| `body-md` | Inter | 14px | 400 (Regular) | Descrições e subtítulos |
-| `body-sm` | Inter | 13px | 400 (Regular) | Células do calendário e listas |
-| `code-docket` | Inter | 12px | 500 (Medium) | Números de processo CNJ |
-
----
-
-## 4. Espaçamentos e Bordas
-
-### 4.1. Espaçamentos
-- `space-xs`: `4px` (`0.25rem`) — espaço mínimo entre ícone e texto.
-- `space-sm`: `8px` (`0.5rem`) — espaçamento interno de badges e listas compactas.
-- `space-md`: `16px` (`1.0rem`) — espaçamento padrão de painéis laterais e botões.
-- `space-lg`: `24px` (`1.5rem`) — padding interno da grade do calendário.
-- `space-xl`: `40px` (`2.5rem`) — margem superior de páginas.
-- `gutter`: `24px` (`1.5rem`) — distância entre painéis.
-
-### 4.2. Raios de Borda (Border Radius)
-- `rounded-md`: `6px` — badges de eventos no calendário.
-- `rounded-lg`: `8px` — botões de navegação (`<`, `>`).
-- `rounded-xl`: `12px` — links de menu e segmented control.
-- `rounded-2xl`: `16px` — painéis de vidro (`GlassPanel`).
-- `rounded-full`: `9999px` — campo de busca e avatares.
-
----
-
-## 5. Configuração do `tailwind.config.ts`
-
-```typescript
-// tailwind.config.ts
-import type { Config } from 'tailwindcss';
-import tailwindcssAnimate from 'tailwindcss-animate';
-
-const config: Config = {
-  darkMode: ['class'],
-  content: [
-    './index.html',
-    './src/**/*.{js,ts,jsx,tsx}',
-  ],
-  theme: {
-    container: {
-      center: true,
-      padding: '2rem',
-      screens: {
-        '2xl': '1400px',
-      },
-    },
-    extend: {
-      colors: {
-        border: 'hsl(var(--border))',
-        input: 'hsl(var(--input))',
-        ring: 'hsl(var(--ring))',
-        background: 'hsl(var(--background))',
-        foreground: 'hsl(var(--foreground))',
-        primary: {
-          DEFAULT: 'hsl(var(--primary))',
-          foreground: 'hsl(var(--primary-foreground))',
-        },
-        secondary: {
-          DEFAULT: 'hsl(var(--secondary))',
-          foreground: 'hsl(var(--secondary-foreground))',
-        },
-        destructive: {
-          DEFAULT: 'hsl(var(--destructive))',
-          foreground: 'hsl(var(--destructive-foreground))',
-        },
-        muted: {
-          DEFAULT: 'hsl(var(--muted))',
-          foreground: 'hsl(var(--muted-foreground))',
-        },
-        accent: {
-          DEFAULT: 'hsl(var(--accent))',
-          foreground: 'hsl(var(--accent-foreground))',
-        },
-        popover: {
-          DEFAULT: 'hsl(var(--popover))',
-          foreground: 'hsl(var(--popover-foreground))',
-        },
-        card: {
-          DEFAULT: 'hsl(var(--card))',
-          foreground: 'hsl(var(--card-foreground))',
-        },
-
-        /* Cores de Status dos Eventos */
-        status: {
-          fatal: {
-            bg: 'var(--status-fatal-bg)',
-            border: 'var(--status-fatal-border)',
-            text: 'var(--status-fatal-text)',
-            icon: 'var(--status-fatal-icon)',
-          },
-          warning: {
-            bg: 'var(--status-warning-bg)',
-            border: 'var(--status-warning-border)',
-            text: 'var(--status-warning-text)',
-            icon: 'var(--status-warning-icon)',
-          },
-          hearing: {
-            bg: 'var(--status-hearing-bg)',
-            border: 'var(--status-hearing-border)',
-            text: 'var(--status-hearing-text)',
-            icon: 'var(--status-hearing-icon)',
-          },
-          holiday: {
-            bg: 'var(--status-holiday-bg)',
-            border: 'var(--status-holiday-border)',
-            text: 'var(--status-holiday-text)',
-            icon: 'var(--status-holiday-icon)',
-          },
-        },
-      },
-      borderRadius: {
-        lg: 'var(--radius)',
-        md: 'calc(var(--radius) - 2px)',
-        sm: 'calc(var(--radius) - 4px)',
-      },
-      fontFamily: {
-        headline: ['Plus Jakarta Sans', 'sans-serif'],
-        body: ['Inter', 'sans-serif'],
-      },
-      spacing: {
-        'space-xs': '0.25rem',
-        'space-sm': '0.5rem',
-        'space-md': '1rem',
-        'space-lg': '1.5rem',
-        'space-xl': '2.5rem',
-        gutter: '1.5rem',
-      },
-    },
-  },
-  plugins: [tailwindcssAnimate],
-};
-
-export default config;
-```
-
----
-
-## 6. Componentes Reutilizáveis (`./src/features/ui`)
-
-### 6.1. `glass-panel.tsx`
-Painel principal unificado com efeito translúcido sutil:
-
-```tsx
-import * as React from 'react';
-import { cn } from '@/shared/cn';
-
-interface GlassPanelProps extends React.HTMLAttributes<HTMLDivElement> {
-  children: React.ReactNode;
-  className?: string;
-}
-
-export const GlassPanel = React.forwardRef<HTMLDivElement, GlassPanelProps>(
-  ({ children, className, ...props }, ref) => {
-    return (
-      <div
-        ref={ref}
-        className={cn(
-          'rounded-2xl border border-border/40 bg-card/80 backdrop-blur-xl shadow-sm transition-all',
-          className
-        )}
-        {...props}
-      >
-        {children}
-      </div>
-    );
-  }
-);
-GlassPanel.displayName = 'GlassPanel';
-```
-
-### 6.2. `status-badge.tsx`
-Badge para identificação dos 4 status de eventos do calendário:
-
-```tsx
-import * as React from 'react';
-import { AlertCircle, Clock, Gavel, CalendarOff } from 'lucide-react';
-import { cn } from '@/shared/cn';
-
-export type EventStatus = 'fatal' | 'in_progress' | 'hearing' | 'holiday';
-
-interface StatusBadgeProps extends React.HTMLAttributes<HTMLDivElement> {
-  status: EventStatus;
-  label: string;
-  onClick?: () => void;
-  className?: string;
-}
-
-const statusConfig = {
-  fatal: {
-    bg: 'bg-status-fatal-bg border-status-fatal-border text-status-fatal-text',
-    icon: AlertCircle,
-    iconColor: 'text-status-fatal-icon',
-  },
-  in_progress: {
-    bg: 'bg-status-warning-bg border-status-warning-border text-status-warning-text',
-    icon: Clock,
-    iconColor: 'text-status-warning-icon',
-  },
-  hearing: {
-    bg: 'bg-status-hearing-bg border-status-hearing-border text-status-hearing-text',
-    icon: Gavel,
-    iconColor: 'text-status-hearing-icon',
-  },
-  holiday: {
-    bg: 'bg-status-holiday-bg border-status-holiday-border text-status-holiday-text',
-    icon: CalendarOff,
-    iconColor: 'text-status-holiday-icon',
-  },
-};
-
-export const StatusBadge: React.FC<StatusBadgeProps> = ({
-  status,
-  label,
-  onClick,
-  className,
-  ...props
-}) => {
-  const config = statusConfig[status];
-  const IconComponent = config.icon;
-
-  return (
-    <div
-      onClick={onClick}
-      role={onClick ? 'button' : undefined}
-      tabIndex={onClick ? 0 : undefined}
-      className={cn(
-        'px-2 py-1 rounded-md border flex items-center gap-1.5 text-[11px] font-semibold leading-none shadow-[0_1px_2px_rgba(0,0,0,0.03)] select-none transition-transform active:scale-95 cursor-pointer',
-        config.bg,
-        className
-      )}
-      {...props}
-    >
-      <IconComponent className={cn('w-3.5 h-3.5 shrink-0', config.iconColor)} />
-      <span className="truncate">{label}</span>
-    </div>
-  );
-};
-```
-
-### 6.3. `theme-toggle.tsx`
-Botão de alternância claro/escuro com `next-themes`:
-
-```tsx
-import * as React from 'react';
-import { useTheme } from 'next-themes';
-import { Sun, Moon } from 'lucide-react';
-import { Button } from '@/features/ui/button';
-
-export const ThemeToggle: React.FC = () => {
-  const { theme, setTheme } = useTheme();
-
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-      aria-label="Alternar tema"
-      className="rounded-full text-muted-foreground hover:text-foreground hover:bg-muted"
-    >
-      <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0 text-amber-500" />
-      <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-    </Button>
-  );
-};
-```
-
----
-
-## 7. Responsividade
-
-| Tamanho | Barra Lateral | Filtros de Exibição | Grade do Calendário |
-| :--- | :--- | :--- | :--- |
-| **Mobile (`< 768px`)** | Oculta. Acionada por botão no topo que abre gaveta lateral (`Sheet`). | Botão retrátil ou gaveta inferior de filtros. | Transição para visualização semanal ou lista (agenda). |
-| **Tablet (`768px - 1023px`)** | Barra lateral recolhida apenas com ícones. | Painel superior retrátil. | Grade de 7 colunas mantida com badges compactos. |
-| **Desktop (`>= 1024px`)** | Barra lateral fixa (`w-72`) com links e perfil no rodapé. | Coluna esquerda com mini calendário, filtros e equipe. | Grade completa com 7 colunas e altura mínima de 115px por célula. |
+`BrandButton` é a referência compartilhada para ações da marca: formato `pill` ou `rectangular`, superfície `solid`, `glass` ou `transparent`, suporte a `asChild` e largura total. A aparência padrão usa fundo preto, texto claro, contorno discreto e inversão no hover. Usar as variantes conforme a densidade e a função da tela, sem transformar todo controle em CTA institucional.
+
+Radix/shadcn continua sendo uma base técnica de composição e acessibilidade. Sua presença não exige manter a aparência anterior. `GlassPanel`, `Button` e `BrandLogo` existentes devem ser avaliados durante a migração; a adoção do símbolo novo, isoladamente, não significa que o componente inteiro já segue a nova identidade.
+
+## Movimento, responsividade e acessibilidade
+
+- Reservar efeitos de luz, prisma e cenas animadas para contextos em que contribuam para a comunicação.
+- Nas features, priorizar feedback curto e previsível, sem atrasar ações ou prejudicar leitura e foco.
+- Respeitar `prefers-reduced-motion`, oferecer conteúdo legível sem animação e liberar recursos de efeitos ao desmontar componentes.
+- Preservar foco visível, navegação por teclado, rótulos de formulário e contraste legível.
+- Adaptar grids, navegação e espaçamentos ao conteúdo e à largura disponível. Os breakpoints institucionais não constituem uma especificação automática para tabelas e calendários.
+- Manter controles de toque confortáveis e evitar rolagem horizontal da página; tabelas podem ter sua própria área de rolagem quando necessário.
+
+A identidade institucional atual é escura independentemente do tema global. O suporte claro/escuro das features anteriores existe, mas ainda não há uma especificação consolidada da nova identidade em tema claro.
+
+## Especificação operacional alvo (29/11/2026)
+
+Esta seção orienta a migração; ainda não representa CSS/componentes instalados.
+O cadastro aprovado é a referência de minimalismo: textos e títulos à esquerda,
+campos com disposição funcional, frase lateral fixa e nenhuma etapa decorativa.
+A landing define a identidade; as cenas de Soluções definem a composição de cada tarefa.
+
+| Elemento | Direção operacional |
+| --- | --- |
+| Canvas/superfície | Base `#000`, superfície `#131313`, texto `#f4f4f1`; bordas neutras discretas, sem azul como cor estrutural |
+| Tipografia | Manrope compartilhada; corpo 14–16px, metadados 12–13px, títulos 28–36px/400–500; números monetários alinhados e legíveis |
+| Espaçamento | Escala proposta 4/8/12/16/24/32/48px; respiro entre seções sem criar hero dentro de toda tela |
+| Cabeçalho de tela | Título e contexto curto à esquerda; ação principal clara; filtros junto ao conteúdo, sem parágrafos instrutivos redundantes |
+| Listas e tabelas | Cabeçalho estável, seleção/filtros/paginação, detalhes sob demanda; indicadores apenas quando ajudam uma decisão |
+| Estados | Carregando, vazio, sem resultado, erro recuperável, sem permissão e sucesso real; nunca popular vazio com mock |
+| Cor | Reservada a status, prioridade, foco e ação destrutiva; rótulo/ícone acompanha a cor; validar contraste, não copiar tons translúcidos da animação cegamente |
+| Movimento | Feedback curto; sem cursor roteirizado, autoplay, transições por etapa ou WebGL no caminho operacional |
+
+### Componentes a consolidar
+
+- `AppShell`: navegação desktop/mobile e contexto do escritório. Rótulos curtos: Visão geral, Calendário, Prazos, Financeiro, Documentos, Clientes e Equipe. Nomes de rotas existentes podem ser preservados durante a migração; mensagens ficam ligadas ao relacionamento do cliente, sem sumir com notificações internas.
+- `PageHeader`, `Toolbar`, `DataTable`, `EntityList` e `DetailPane`: base comum para listas/detalhes. Sem cards adicionais para envolver cada bloco de informação.
+- `FormField`, `Dialog/Drawer`, `DateTimeField`, `EmptyState`, `InlineAlert` e `StatusLabel`: acessibilidade e estados consistentes. Avaliar os componentes existentes antes de criar duplicatas.
+- `EventDialog` existente: reaproveitar sua interação/estética, substituindo o salvamento local por contrato de domínio na tela operacional. A demo continua isolada da API de produção.
+- Tokens semânticos propostos: `--app-bg`, `--app-surface`, `--app-text`, `--app-muted`, `--app-border`, `--app-focus` e estados semânticos. Consolidar valores compartilhados sem importar a folha inteira da landing nas features.
+
+### Aplicação às cinco cenas
+
+| Tela | Composição de referência | Adaptação necessária |
+| --- | --- | --- |
+| Calendário | Semana, eventos discretos e detalhe de audiência | Semana/mês/lista reais, filtros e criação acessível |
+| Prazos | Formulário lateral, memória e resultado com adicionar evento | Dados/resultado do backend, fonte e cobertura do calendário |
+| Financeiro | Dois totais, tabela limpa e drawer de recebimento | Período claro, estados completos e confirmação persistida |
+| Documentos | Clientes à esquerda e documentos/histórico no detalhe | Paginação/busca, permissão de arquivo e atendimento com responsável |
+| Relacionamento | Sugestões à esquerda e edição por cliente | Rascunho, revisão, envio com estados reais e falhas parciais |
+
+Migrar primeiro o shell e uma tela representativa, depois os módulos em fatias
+verticais do [plano](implementation_plan.md). Não usar um find/replace global de
+cores nem envolver componentes antigos em uma superfície escura para considerar a
+migração concluída. Tema claro antigo não serve como especificação de tema claro
+novo; essa variante requer tokens e revisão próprios antes de ser anunciada.
+
+Revisar cada tela em desktop (incluindo 1280px), mobile de 360–390px e zoom de 200%,
+com teclado, foco no retorno de modais e leitor de tela nos controles relevantes.
+Critérios de aceite incluem estados reais e autorização, além do print visual.
+
+## Migração das features
+
+| Área | Situação visual |
+| --- | --- |
+| Landing e Sobre nós | Referências vigentes da nova UI |
+| Autenticação | Cadastro/recovery e e-mails revisados e aprovados; preservar a composição dos campos e o alinhamento à esquerda |
+| Dashboard, calendário, prazos, triagem, mensagens e financeiro | Migração visual pendente; não usar como referência estética para novas telas |
+| Sidebar e header internos | Estrutura existente a adaptar à nova identidade |
+
+Ao migrar uma feature:
+
+1. Consultar landing, Sobre nós e as demonstrações pertinentes.
+2. Adaptar tipografia, superfícies, hierarquia, navegação e controles à tarefa operacional.
+3. Preservar regras de negócio, validações, estados e integrações existentes.
+4. Extrair componentes e tokens compartilhados quando houver uso real, evitando copiar CSS institucional inteiro para cada feature.
+5. Conferir desktop, mobile, teclado, movimento reduzido e estados de carregamento, vazio, erro e sucesso.
+
+As imagens em `references/` são referências históricas da PoC. Em decisões de identidade visual, prevalecem as páginas institucionais atuais e este documento.

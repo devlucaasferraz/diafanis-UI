@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Link, useRouterState } from '@tanstack/react-router';
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import {
   LayoutDashboard,
   Calendar,
@@ -7,12 +7,15 @@ import {
   FolderClosed,
   MessageSquare,
   Wallet,
-  ChevronDown,
+  Users,
+  LogOut,
   PanelLeftClose,
   PanelLeftOpen,
 } from 'lucide-react';
+import { useAuth } from '@/features/auth/AuthContext';
+import { USER_ROLE_LABELS } from '@/features/auth/types';
 import { BrandLogo } from '@/features/ui/brand-logo';
-import { Avatar, AvatarFallback, AvatarImage } from '@/features/ui/avatar';
+import { Avatar, AvatarFallback } from '@/features/ui/avatar';
 import { useSidebar } from './SidebarContext';
 import { cn } from '@/shared/cn';
 
@@ -21,21 +24,61 @@ interface NavItem {
   to: string;
   icon: React.ElementType;
   badge?: string | number;
+  requiresFinancial?: boolean;
+  requiresTeam?: boolean;
 }
 
 const navItems: NavItem[] = [
-  { label: 'Dashboard', to: '/', icon: LayoutDashboard },
+  { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
   { label: 'Calendário', to: '/calendar', icon: Calendar, badge: 2 },
   { label: 'Motor de Prazos', to: '/deadlines', icon: Timer },
   { label: 'Central de Documentos', to: '/triage', icon: FolderClosed },
   { label: 'Notificações & Mensagens', to: '/messages', icon: MessageSquare },
-  { label: 'Gestão Financeira', to: '/financial', icon: Wallet },
+  { label: 'Gestão Financeira', to: '/financial', icon: Wallet, requiresFinancial: true },
+  { label: 'Equipe', to: '/equipe', icon: Users, requiresTeam: true },
 ];
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'DF';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 
 export const AppSidebar: React.FC = () => {
   const routerState = useRouterState();
+  const navigate = useNavigate();
   const currentPath = routerState.location.pathname;
   const { isCollapsed, toggleCollapsed } = useSidebar();
+  const {
+    user,
+    escritorio,
+    isAdmin,
+    canAccessFinancial,
+    canManageTeam,
+    trialDaysRemaining,
+    logout,
+  } = useAuth();
+
+  const visibleNavItems = navItems.filter((item) => {
+    if (item.requiresFinancial && !canAccessFinancial) return false;
+    if (item.requiresTeam && !canManageTeam) return false;
+    return true;
+  });
+
+  const displayName = user?.nome || 'Conta Diafanís';
+  const initials = getInitials(displayName);
+  const roleLabel = user ? USER_ROLE_LABELS[user.role] : 'Conta';
+  const roleSubtitle = isAdmin
+    ? roleLabel
+    : trialDaysRemaining !== null
+      ? `${roleLabel} · ${trialDaysRemaining} ${trialDaysRemaining === 1 ? 'dia restante' : 'dias restantes'}`
+      : roleLabel;
+
+  const handleLogout = async () => {
+    await logout();
+    void navigate({ to: '/login' });
+  };
 
   return (
     <aside
@@ -81,13 +124,16 @@ export const AppSidebar: React.FC = () => {
         </div>
 
         {/* Navigation Links */}
-        <nav className={cn('flex flex-col gap-1 py-6 transition-all', isCollapsed ? 'px-2' : 'px-4')}>
-          {navItems.map((item) => {
+        <nav
+          className={cn('flex flex-col gap-1 py-6 transition-all', isCollapsed ? 'px-2' : 'px-4')}
+        >
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const isActive =
               currentPath === item.to ||
               (item.to === '/calendar' && currentPath.startsWith('/calendar')) ||
-              (item.to === '/deadlines' && currentPath.startsWith('/deadlines'));
+              (item.to === '/deadlines' && currentPath.startsWith('/deadlines')) ||
+              (item.to === '/equipe' && currentPath.startsWith('/equipe'));
 
             return (
               <Link
@@ -134,32 +180,56 @@ export const AppSidebar: React.FC = () => {
         </nav>
       </div>
 
-      {/* Footer: User Profile */}
-      <div className={cn('border-t border-border/30 bg-muted/20 transition-all', isCollapsed ? 'p-2' : 'p-4')}>
-        <button
-          type="button"
-          title={isCollapsed ? 'Dr. Alberto – Advogado Titular (OAB/PE)' : undefined}
+      {/* Footer: Authenticated User, Office & Logout */}
+      <div
+        className={cn(
+          'border-t border-border/30 bg-muted/20 transition-all',
+          isCollapsed ? 'p-2' : 'p-4'
+        )}
+      >
+        <div
           className={cn(
-            'flex w-full items-center rounded-xl text-left transition-colors hover:bg-muted/80',
-            isCollapsed ? 'justify-center p-2' : 'justify-between p-2'
+            'flex w-full items-center rounded-xl',
+            isCollapsed ? 'flex-col gap-2 p-1' : 'justify-between gap-2 p-2'
           )}
         >
           <div className="flex items-center gap-3 min-w-0">
             <Avatar className="h-9 w-9 shrink-0">
-              <AvatarImage src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80" />
-              <AvatarFallback>DA</AvatarFallback>
+              <AvatarFallback>{initials}</AvatarFallback>
             </Avatar>
             {!isCollapsed && (
               <div className="flex flex-col min-w-0">
-                <span className="truncate text-xs font-semibold text-foreground">Dr. Alberto</span>
-                <span className="truncate text-[11px] text-muted-foreground">
-                  Advogado Titular – OAB/PE
+                <span className="truncate text-xs font-semibold text-foreground">
+                  {displayName}
                 </span>
+                {escritorio?.nome && (
+                  <span className="truncate text-[11px] text-muted-foreground">
+                    {escritorio.nome}
+                  </span>
+                )}
+                {!isAdmin ? (
+                  <Link
+                    to="/planos"
+                    className="truncate text-[11px] text-muted-foreground hover:text-foreground underline-offset-2 hover:underline"
+                  >
+                    {roleSubtitle}
+                  </Link>
+                ) : (
+                  <span className="truncate text-[11px] text-muted-foreground">{roleSubtitle}</span>
+                )}
               </div>
             )}
           </div>
-          {!isCollapsed && <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />}
-        </button>
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            title="Sair da conta"
+            aria-label="Sair da conta"
+            className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground shrink-0"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
       </div>
     </aside>
   );
