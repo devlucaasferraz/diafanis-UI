@@ -5,25 +5,54 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { router } from '@/app/App';
 import { AuthProvider } from './AuthContext';
-import type { AuthSessionResponse, AuthUser } from './types';
+import type { AuthSessionResponse, AuthUser, UserRole } from './types';
 
 vi.mock('./AuthLayout', () => ({
   AuthLayout: ({ children }: { children: ReactNode }) => <main>{children}</main>,
 }));
 
+function makePermissions(role: UserRole) {
+  return {
+    can_access_financial: role !== 'ASSISTENTE',
+    can_manage_team: role === 'ADMIN' || role === 'GESTOR',
+    can_manage_plans: role === 'ADMIN' || role === 'GESTOR',
+    can_delete_records: role !== 'ASSISTENTE',
+  };
+}
+
 function makeUser(overrides: Partial<AuthUser> = {}): AuthUser {
+  const role: UserRole = overrides.role ?? 'GESTOR';
+  const isAdmin = role === 'ADMIN';
   return {
     id: '11111111-1111-4111-8111-111111111111',
+    escritorio_id: isAdmin ? null : '22222222-2222-4222-8222-222222222222',
+    escritorio: isAdmin
+      ? null
+      : {
+          id: '22222222-2222-4222-8222-222222222222',
+          nome: 'Escritório Alfa Advocacia',
+          cnpj: null,
+          ativo: true,
+          is_mock: false,
+          trial_started_at: '2026-11-29T00:00:00Z',
+          trial_expires_at: '2026-12-29T00:00:00Z',
+          trial_days_remaining: overrides.trial_days_remaining ?? 30,
+          is_trial_expired: overrides.is_trial_expired ?? false,
+          max_colaboradores: 5,
+          colaboradores_ativos_count: 1,
+        },
     nome: 'Ana Costa',
     email: 'ana@example.com',
     reg_oab: '',
-    role: 'CLIENTE',
+    role,
     is_active: true,
     is_mock: false,
-    is_admin: false,
-    trial_started_at: '2026-11-29T00:00:00Z',
-    trial_expires_at: '2026-12-29T00:00:00Z',
-    trial_days_remaining: 30,
+    is_admin: isAdmin,
+    is_gestor: role === 'GESTOR',
+    permissions: makePermissions(role),
+    trial_started_at: isAdmin ? null : '2026-11-29T00:00:00Z',
+    trial_expires_at: isAdmin ? null : '2026-12-29T00:00:00Z',
+    trial_days_remaining: isAdmin ? null : 30,
     is_trial_expired: false,
     last_login_at: '2026-11-29T00:00:00Z',
     created_at: '2026-11-29T00:00:00Z',
@@ -47,13 +76,20 @@ function jsonResponse(payload: unknown, status = 200) {
   });
 }
 
-function mockAuthApi(options: {
-  meUser?: AuthUser | null;
-  loginSession?: AuthSessionResponse;
-  registerSession?: AuthSessionResponse;
-} = {}) {
+function mockAuthApi(
+  options: {
+    meUser?: AuthUser | null;
+    loginSession?: AuthSessionResponse;
+    registerSession?: AuthSessionResponse;
+  } = {}
+) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    const url =
+      typeof input === 'string'
+        ? input
+        : input instanceof URL
+          ? input.toString()
+          : input.url;
     if (url.includes('/api/auth/me/')) {
       return options.meUser
         ? jsonResponse(options.meUser, 200)
@@ -67,6 +103,9 @@ function mockAuthApi(options: {
     }
     if (url.includes('/api/auth/logout/')) {
       return jsonResponse({ detail: 'Sessão encerrada.' }, 200);
+    }
+    if (url.includes('/api/auth/colaboradores/')) {
+      return jsonResponse([], 200);
     }
     return jsonResponse({}, 404);
   });
@@ -101,7 +140,7 @@ async function open(path: string, emailStep = true) {
   return user;
 }
 
-describe('Fluxos de autenticação JWT (Cookie HttpOnly), Trial 30 dias e Planos', () => {
+describe('Fluxos de autenticação JWT (Cookie HttpOnly), Multi-Tenant Escritório e RBAC', () => {
   it('redireciona rota protegida para /login quando não há sessão em cookie HttpOnly', async () => {
     mockAuthApi({ meUser: null });
     const testRouter = createRouter({
@@ -113,7 +152,9 @@ describe('Fluxos de autenticação JWT (Cookie HttpOnly), Trial 30 dias e Planos
         <RouterProvider router={testRouter} />
       </AuthProvider>
     );
-    expect(await screen.findByRole('heading', { name: 'Boas-vindas ao Diafanís.' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Boas-vindas ao Diafanís.' })
+    ).toBeInTheDocument();
   });
 
   it('hidrata sessão ativa via cookie HttpOnly (/api/auth/me/) e remove token legado do localStorage', async () => {
@@ -148,7 +189,7 @@ describe('Fluxos de autenticação JWT (Cookie HttpOnly), Trial 30 dias e Planos
     expect(screen.getByLabelText('Senha', { exact: true })).toHaveValue('');
   });
 
-  it('valida login via API com cookie HttpOnly (sem salvar JWT no localStorage) e abre o dashboard', async () => {
+  it('valida login via API com cookie HttpOnly e abre o dashboard', async () => {
     const fetchSpy = mockAuthApi({ meUser: null, loginSession: makeSession() });
     const user = await open('/login');
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
@@ -167,16 +208,17 @@ describe('Fluxos de autenticação JWT (Cookie HttpOnly), Trial 30 dias e Planos
     expect(loginCall?.[1]?.credentials).toBe('include');
   });
 
-  it('redireciona automaticamente para /planos quando o trial de 30 dias expirou', async () => {
+  it('redireciona GESTOR expirado para /planos com copy de contratação', async () => {
     mockAuthApi({
       meUser: null,
       loginSession: makeSession({
+        role: 'GESTOR',
         is_trial_expired: true,
         trial_days_remaining: 0,
       }),
     });
     const user = await open('/login');
-    await user.type(screen.getByLabelText('E-mail'), 'expirado@example.com');
+    await user.type(screen.getByLabelText('E-mail'), 'gestor.exp@example.com');
     await user.type(screen.getByLabelText('Senha', { exact: true }), 'Senha123');
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
@@ -188,10 +230,82 @@ describe('Fluxos de autenticação JWT (Cookie HttpOnly), Trial 30 dias e Planos
     expect(screen.getByRole('heading', { name: 'Corporativo' })).toBeInTheDocument();
   });
 
-  it('cadastra conta trial de 30 dias via API (cookie HttpOnly) e autentica no dashboard', async () => {
-    mockAuthApi({ meUser: null, registerSession: makeSession() });
+  it('redireciona ADVOGADO/ASSISTENTE expirado para /planos orientando contato com gestor', async () => {
+    mockAuthApi({
+      meUser: makeUser({
+        role: 'ADVOGADO',
+        is_trial_expired: true,
+        trial_days_remaining: 0,
+      }),
+    });
+    const testRouter = createRouter({
+      routeTree: router.routeTree,
+      history: createMemoryHistory({ initialEntries: ['/dashboard'] }),
+    });
+    render(
+      <AuthProvider>
+        <RouterProvider router={testRouter} />
+      </AuthProvider>
+    );
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'O período de teste do seu escritório foi encerrado.',
+      })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Solicite ao gestor responsável/)).toBeInTheDocument();
+  });
+
+  it('bloqueia /financial e oculta Financeiro e Equipe na UI para ASSISTENTE', async () => {
+    mockAuthApi({
+      meUser: makeUser({
+        nome: 'Camila Assistente',
+        role: 'ASSISTENTE',
+      }),
+    });
+    const testRouter = createRouter({
+      routeTree: router.routeTree,
+      history: createMemoryHistory({ initialEntries: ['/financial'] }),
+    });
+    render(
+      <AuthProvider>
+        <RouterProvider router={testRouter} />
+      </AuthProvider>
+    );
+
+    // Guard redireciona ASSISTENTE de /financial para /dashboard
+    expect(await screen.findByRole('heading', { name: 'Visão geral' })).toBeInTheDocument();
+    expect(screen.queryByText('Gestão Financeira')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Equipe' })).not.toBeInTheDocument();
+  });
+
+  it('bloqueia /equipe para ADVOGADO mas mantém acesso à Gestão Financeira na navegação', async () => {
+    mockAuthApi({
+      meUser: makeUser({
+        nome: 'Dr. Rafael Advogado',
+        role: 'ADVOGADO',
+      }),
+    });
+    const testRouter = createRouter({
+      routeTree: router.routeTree,
+      history: createMemoryHistory({ initialEntries: ['/equipe'] }),
+    });
+    render(
+      <AuthProvider>
+        <RouterProvider router={testRouter} />
+      </AuthProvider>
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Visão geral' })).toBeInTheDocument();
+    expect(screen.getByText('Gestão Financeira')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Equipe' })).not.toBeInTheDocument();
+  });
+
+  it('cadastra escritório e gestor no trial de 30 dias enviando escritorio_nome', async () => {
+    const fetchSpy = mockAuthApi({ meUser: null, registerSession: makeSession() });
     const user = await open('/cadastro');
     await user.type(screen.getByLabelText('Seu nome'), 'Ana Costa');
+    await user.type(screen.getByLabelText('Nome do escritório'), 'Costa & Silva Advocacia');
     await user.type(screen.getByLabelText('E-mail'), 'ana@example.com');
     await user.type(screen.getByLabelText('Senha', { exact: true }), 'Senha123');
     await user.type(screen.getByLabelText('Confirmar senha'), 'Outra123');
@@ -203,7 +317,12 @@ describe('Fluxos de autenticação JWT (Cookie HttpOnly), Trial 30 dias e Planos
     await user.click(screen.getByRole('button', { name: 'Iniciar teste de 30 dias' }));
 
     expect(await screen.findByRole('heading', { name: 'Visão geral' })).toBeInTheDocument();
-    expect(window.localStorage.getItem('diafanis.auth.token')).toBeNull();
+    const regCall = fetchSpy.mock.calls.find(([url]) => String(url).includes('/api/auth/register/'));
+    expect(JSON.parse(String(regCall?.[1]?.body))).toMatchObject({
+      nome: 'Ana Costa',
+      escritorio_nome: 'Costa & Silva Advocacia',
+      email: 'ana@example.com',
+    });
   });
 
   it('percorre recuperação e redefinição por código PIN de 6 dígitos', async () => {

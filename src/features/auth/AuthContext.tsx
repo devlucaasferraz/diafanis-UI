@@ -11,13 +11,24 @@ import {
   logoutSession,
   registerTrialAccount,
 } from './api';
-import type { AuthUser, LoginPayload, RegisterTrialPayload } from './types';
+import type {
+  AuthUser,
+  EscritorioSummary,
+  LoginPayload,
+  RegisterTrialPayload,
+} from './types';
 
 export interface AuthContextValue {
   user: AuthUser | null;
+  escritorio: EscritorioSummary | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   isAdmin: boolean;
+  isGestor: boolean;
+  canAccessFinancial: boolean;
+  canManageTeam: boolean;
+  canManagePlans: boolean;
+  canDeleteRecords: boolean;
   isTrialExpired: boolean;
   trialDaysRemaining: number | null;
   login: (payload: LoginPayload) => Promise<AuthUser>;
@@ -62,7 +73,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     const unsubTrialExpired = onApiTrialExpired(() => {
       setUser((prev) =>
-        prev ? { ...prev, is_trial_expired: true, trial_days_remaining: 0 } : prev
+        prev
+          ? {
+              ...prev,
+              is_trial_expired: true,
+              trial_days_remaining: 0,
+              escritorio: prev.escritorio
+                ? {
+                    ...prev.escritorio,
+                    is_trial_expired: true,
+                    trial_days_remaining: 0,
+                  }
+                : null,
+            }
+          : prev
       );
     });
     return () => {
@@ -101,21 +125,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   }, [clearLocalSession]);
 
-  const value = React.useMemo<AuthContextValue>(
-    () => ({
+  const value = React.useMemo<AuthContextValue>(() => {
+    const isAdmin = Boolean(user?.is_admin || user?.role === 'ADMIN');
+    const isGestor = Boolean(user?.is_gestor || user?.role === 'GESTOR');
+    const canAccessFinancial = Boolean(
+      user && (user.permissions?.can_access_financial ?? user.role !== 'ASSISTENTE')
+    );
+    const canManageTeam = Boolean(
+      user && (user.permissions?.can_manage_team ?? (isAdmin || isGestor))
+    );
+    const canManagePlans = Boolean(
+      user && (user.permissions?.can_manage_plans ?? (isAdmin || isGestor))
+    );
+    const canDeleteRecords = Boolean(
+      user && (user.permissions?.can_delete_records ?? user.role !== 'ASSISTENTE')
+    );
+
+    return {
       user,
+      escritorio: user?.escritorio ?? null,
       isAuthenticated: Boolean(user),
       isLoading,
-      isAdmin: Boolean(user?.is_admin),
-      isTrialExpired: Boolean(user && !user.is_admin && user.is_trial_expired),
+      isAdmin,
+      isGestor,
+      canAccessFinancial,
+      canManageTeam,
+      canManagePlans,
+      canDeleteRecords,
+      isTrialExpired: Boolean(user && !isAdmin && user.is_trial_expired),
       trialDaysRemaining: user?.trial_days_remaining ?? null,
       login,
       registerTrial,
       logout,
       refreshProfile,
-    }),
-    [user, isLoading, login, registerTrial, logout, refreshProfile]
-  );
+    };
+  }, [user, isLoading, login, registerTrial, logout, refreshProfile]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

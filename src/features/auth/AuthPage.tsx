@@ -76,11 +76,17 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
         return;
       }
 
-      const parsed = result.data as { name: string; email: string; password: string };
+      const parsed = result.data as {
+        name: string;
+        escritorioName?: string;
+        email: string;
+        password: string;
+      };
       await registerTrial({
         nome: parsed.name,
         email: parsed.email,
         password: parsed.password,
+        ...(parsed.escritorioName ? { escritorio_nome: parsed.escritorioName } : {}),
       });
       form.reset();
       void navigate({ to: '/dashboard' });
@@ -88,6 +94,9 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
       if (err instanceof ApiError) {
         const mappedFields: Record<string, string> = {};
         if (err.fieldErrors.nome) mappedFields.name = err.fieldErrors.nome;
+        if (err.fieldErrors.escritorio_nome) {
+          mappedFields.escritorioName = err.fieldErrors.escritorio_nome;
+        }
         if (err.fieldErrors.email) mappedFields.email = err.fieldErrors.email;
         if (err.fieldErrors.password) mappedFields.password = err.fieldErrors.password;
         if (Object.keys(mappedFields).length > 0) {
@@ -183,16 +192,27 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
               </p>
             )}
             {mode === 'signup' && (
-              <AuthField
-                id="auth-name"
-                name="name"
-                label="Seu nome"
-                autoComplete="name"
-                placeholder="Nome completo"
-                required
-                maxLength={100}
-                error={errors.name}
-              />
+              <>
+                <AuthField
+                  id="auth-name"
+                  name="name"
+                  label="Seu nome"
+                  autoComplete="name"
+                  placeholder="Nome completo"
+                  required
+                  maxLength={100}
+                  error={errors.name}
+                />
+                <AuthField
+                  id="auth-office"
+                  name="escritorioName"
+                  label="Nome do escritório"
+                  autoComplete="organization"
+                  placeholder="Ex.: Silva & Associados (opcional)"
+                  maxLength={150}
+                  error={errors.escritorioName}
+                />
+              </>
             )}
             <AuthField
               id="auth-email"

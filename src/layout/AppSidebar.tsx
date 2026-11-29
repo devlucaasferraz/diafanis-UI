@@ -7,11 +7,13 @@ import {
   FolderClosed,
   MessageSquare,
   Wallet,
+  Users,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
 } from 'lucide-react';
 import { useAuth } from '@/features/auth/AuthContext';
+import { USER_ROLE_LABELS } from '@/features/auth/types';
 import { BrandLogo } from '@/features/ui/brand-logo';
 import { Avatar, AvatarFallback } from '@/features/ui/avatar';
 import { useSidebar } from './SidebarContext';
@@ -22,6 +24,8 @@ interface NavItem {
   to: string;
   icon: React.ElementType;
   badge?: string | number;
+  requiresFinancial?: boolean;
+  requiresTeam?: boolean;
 }
 
 const navItems: NavItem[] = [
@@ -30,7 +34,8 @@ const navItems: NavItem[] = [
   { label: 'Motor de Prazos', to: '/deadlines', icon: Timer },
   { label: 'Central de Documentos', to: '/triage', icon: FolderClosed },
   { label: 'Notificações & Mensagens', to: '/messages', icon: MessageSquare },
-  { label: 'Gestão Financeira', to: '/financial', icon: Wallet },
+  { label: 'Gestão Financeira', to: '/financial', icon: Wallet, requiresFinancial: true },
+  { label: 'Equipe', to: '/equipe', icon: Users, requiresTeam: true },
 ];
 
 function getInitials(name: string): string {
@@ -45,15 +50,30 @@ export const AppSidebar: React.FC = () => {
   const navigate = useNavigate();
   const currentPath = routerState.location.pathname;
   const { isCollapsed, toggleCollapsed } = useSidebar();
-  const { user, isAdmin, trialDaysRemaining, logout } = useAuth();
+  const {
+    user,
+    escritorio,
+    isAdmin,
+    canAccessFinancial,
+    canManageTeam,
+    trialDaysRemaining,
+    logout,
+  } = useAuth();
+
+  const visibleNavItems = navItems.filter((item) => {
+    if (item.requiresFinancial && !canAccessFinancial) return false;
+    if (item.requiresTeam && !canManageTeam) return false;
+    return true;
+  });
 
   const displayName = user?.nome || 'Conta Diafanís';
   const initials = getInitials(displayName);
+  const roleLabel = user ? USER_ROLE_LABELS[user.role] : 'Conta';
   const roleSubtitle = isAdmin
-    ? 'Administrador'
+    ? roleLabel
     : trialDaysRemaining !== null
-      ? `Trial · ${trialDaysRemaining} ${trialDaysRemaining === 1 ? 'dia restante' : 'dias restantes'}`
-      : 'Cliente';
+      ? `${roleLabel} · ${trialDaysRemaining} ${trialDaysRemaining === 1 ? 'dia restante' : 'dias restantes'}`
+      : roleLabel;
 
   const handleLogout = async () => {
     await logout();
@@ -104,13 +124,16 @@ export const AppSidebar: React.FC = () => {
         </div>
 
         {/* Navigation Links */}
-        <nav className={cn('flex flex-col gap-1 py-6 transition-all', isCollapsed ? 'px-2' : 'px-4')}>
-          {navItems.map((item) => {
+        <nav
+          className={cn('flex flex-col gap-1 py-6 transition-all', isCollapsed ? 'px-2' : 'px-4')}
+        >
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const isActive =
               currentPath === item.to ||
               (item.to === '/calendar' && currentPath.startsWith('/calendar')) ||
-              (item.to === '/deadlines' && currentPath.startsWith('/deadlines'));
+              (item.to === '/deadlines' && currentPath.startsWith('/deadlines')) ||
+              (item.to === '/equipe' && currentPath.startsWith('/equipe'));
 
             return (
               <Link
@@ -157,8 +180,13 @@ export const AppSidebar: React.FC = () => {
         </nav>
       </div>
 
-      {/* Footer: Authenticated User & Logout */}
-      <div className={cn('border-t border-border/30 bg-muted/20 transition-all', isCollapsed ? 'p-2' : 'p-4')}>
+      {/* Footer: Authenticated User, Office & Logout */}
+      <div
+        className={cn(
+          'border-t border-border/30 bg-muted/20 transition-all',
+          isCollapsed ? 'p-2' : 'p-4'
+        )}
+      >
         <div
           className={cn(
             'flex w-full items-center rounded-xl',
@@ -174,6 +202,11 @@ export const AppSidebar: React.FC = () => {
                 <span className="truncate text-xs font-semibold text-foreground">
                   {displayName}
                 </span>
+                {escritorio?.nome && (
+                  <span className="truncate text-[11px] text-muted-foreground">
+                    {escritorio.nome}
+                  </span>
+                )}
                 {!isAdmin ? (
                   <Link
                     to="/planos"
