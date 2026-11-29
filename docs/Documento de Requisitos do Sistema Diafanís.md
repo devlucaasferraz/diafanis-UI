@@ -1,3 +1,5 @@
+> **Direção visual (26/11/2026):** a landing page e a página Sobre nós definem a nova UI do produto. As features internas ainda aguardam migração visual. Para aparência e composição, consultar o [design system](design_system.md); para o estado implementado, consultar a [arquitetura](architecture.md). Os requisitos abaixo descrevem o escopo funcional e não garantem sua implementação atual.
+
 ## Visão Geral do Produto
 O Diafanís é um sistema de gestão voltado para escritórios de advocacia com atuação regional (comarcas de Petrolina-PE e Juazeiro-BA). Esta versão de Prova de Conceito (PoC) visa validar a usabilidade, a organização visual dos prazos e o fluxo de documentos antes de integrar automações complexas de tribunais ou bots externos.
 

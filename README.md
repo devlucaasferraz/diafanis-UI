@@ -2,6 +2,16 @@
 
 Interface web da plataforma **Diafanís — Sistema de Gestão para Escritórios de Advocacia**.
 
+## Documentação e identidade visual
+
+A **landing page (`/`) e a página Sobre nós (`/sobre-nos`) são a referência da nova UI do Diafanís**. As features internas ainda usam o visual anterior e têm migração visual pendente. Novas interfaces devem seguir essa direção, adaptada ao uso operacional.
+
+- [Design system e migração visual](docs/design_system.md)
+- [Arquitetura e estado atual dos módulos](docs/architecture.md)
+- [Requisitos funcionais](docs/Documento%20de%20Requisitos%20do%20Sistema%20Diafanís.md)
+
+As imagens em `references/` são referências históricas da PoC. A migração visual não implica que fluxos simulados já estejam integrados à API.
+
 ---
 
 ## 🚀 Como Executar e Buildar
