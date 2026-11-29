@@ -31,7 +31,7 @@ import {
   buildWhatsAppUrl,
   getInitials,
   summarizeCnj,
-} from './mock-data';
+} from './utils';
 import { cn } from '@/shared/cn';
 
 interface TriageTableProps {

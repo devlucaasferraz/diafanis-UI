@@ -11,21 +11,13 @@ import {
   FileCheck2,
 } from 'lucide-react';
 import { Button } from '@/features/ui/button';
-import {
-  Cliente,
-  Processo,
-  LegalPackageId,
-} from './types';
-import {
-  registeredClients,
-  availableProcesses,
-  legalPackages,
-  formatPhoneBR,
-} from './mock-data';
+import { Cliente, Processo, LegalPackageId } from './types';
+import { legalPackages, formatPhoneBR } from './utils';
 import { cn } from '@/shared/cn';
 
 export interface NewTriageSessionPayload {
   cliente: Cliente;
+  isNewClient?: boolean;
   processo: Processo | null;
   area_motivo: string;
   documentosSolicitados: string[];
@@ -34,19 +26,25 @@ export interface NewTriageSessionPayload {
 
 interface NewTriageModalProps {
   isOpen: boolean;
+  clients: Cliente[];
+  processes: Processo[];
   onClose: () => void;
-  onCreateSession: (payload: NewTriageSessionPayload) => void;
+  onCreateSession: (payload: NewTriageSessionPayload) => void | Promise<void>;
 }
 
 export const NewTriageModal: React.FC<NewTriageModalProps> = ({
   isOpen,
+  clients,
+  processes,
   onClose,
   onCreateSession,
 }) => {
-  const [clientMode, setClientMode] = React.useState<'existing' | 'new'>('existing');
+  const [clientMode, setClientMode] = React.useState<'existing' | 'new'>(
+    clients.length > 0 ? 'existing' : 'new'
+  );
   const [clientSearch, setClientSearch] = React.useState('');
   const [selectedClientId, setSelectedClientId] = React.useState<string>(
-    registeredClients[6]?.id || registeredClients[0].id
+    clients[0]?.id || ''
   );
 
   // New client fields
@@ -67,13 +65,14 @@ export const NewTriageModal: React.FC<NewTriageModalProps> = ({
 
   // Dispatch WhatsApp immediately
   const [dispatchWhatsApp, setDispatchWhatsApp] = React.useState(true);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [error, setError] = React.useState('');
 
   React.useEffect(() => {
     if (isOpen) {
-      setClientMode('existing');
+      setClientMode(clients.length > 0 ? 'existing' : 'new');
       setClientSearch('');
-      setSelectedClientId(registeredClients[6]?.id || registeredClients[0].id);
+      setSelectedClientId(clients[0]?.id || '');
       setNewClientName('');
       setNewClientPhone('');
       setNewClientCpf('');
@@ -82,9 +81,10 @@ export const NewTriageModal: React.FC<NewTriageModalProps> = ({
       setChecklistItems([...legalPackages[0].documentos_padrao]);
       setNewDocItemInput('');
       setDispatchWhatsApp(true);
+      setIsSubmitting(false);
       setError('');
     }
-  }, [isOpen]);
+  }, [isOpen, clients]);
 
   const handlePackageChange = (pkgId: LegalPackageId) => {
     setSelectedPackageId(pkgId);
@@ -108,23 +108,25 @@ export const NewTriageModal: React.FC<NewTriageModalProps> = ({
   };
 
   const filteredClients = React.useMemo(() => {
-    if (!clientSearch.trim()) return registeredClients;
+    if (!clientSearch.trim()) return clients;
     const q = clientSearch.toLowerCase().trim();
-    return registeredClients.filter(
+    return clients.filter(
       (c) =>
         c.nome.toLowerCase().includes(q) ||
         c.cpf.toLowerCase().includes(q) ||
         c.telefone.includes(q)
     );
-  }, [clientSearch]);
+  }, [clientSearch, clients]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
     let finalClient: Cliente;
+    let isNewClient = false;
+
     if (clientMode === 'existing') {
-      const found = registeredClients.find((c) => c.id === selectedClientId);
+      const found = clients.find((c) => c.id === selectedClientId);
       if (!found) {
         setError('Selecione um cliente válido na lista.');
         return;
@@ -135,11 +137,12 @@ export const NewTriageModal: React.FC<NewTriageModalProps> = ({
         setError('Informe o nome e o telefone WhatsApp do cliente.');
         return;
       }
+      isNewClient = true;
       finalClient = {
-        id: `cli-new-${Date.now()}`,
+        id: '',
         nome: newClientName.trim(),
         telefone: newClientPhone.trim(),
-        cpf: newClientCpf.trim() || '000.000.000-00',
+        cpf: newClientCpf.trim(),
       };
     }
 
@@ -153,17 +156,28 @@ export const NewTriageModal: React.FC<NewTriageModalProps> = ({
     const linkedProcess =
       selectedProcessId === 'none'
         ? null
-        : availableProcesses.find((p) => p.id === selectedProcessId) || null;
+        : processes.find((p) => p.id === selectedProcessId) || null;
 
-    onCreateSession({
-      cliente: finalClient,
-      processo: linkedProcess,
-      area_motivo: selectedPkg.area_motivo,
-      documentosSolicitados: checklistItems,
-      dispararWhatsAppImediatamente: dispatchWhatsApp,
-    });
-
-    onClose();
+    setIsSubmitting(true);
+    try {
+      await onCreateSession({
+        cliente: finalClient,
+        isNewClient,
+        processo: linkedProcess,
+        area_motivo: selectedPkg.area_motivo,
+        documentosSolicitados: checklistItems,
+        dispararWhatsAppImediatamente: dispatchWhatsApp,
+      });
+      onClose();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível criar a sessão de coleta.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -212,9 +226,10 @@ export const NewTriageModal: React.FC<NewTriageModalProps> = ({
                 <div className="inline-flex rounded-lg bg-muted p-0.5 border border-border/50">
                   <button
                     type="button"
+                    disabled={clients.length === 0}
                     onClick={() => setClientMode('existing')}
                     className={cn(
-                      'inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-all',
+                      'inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-all disabled:opacity-50',
                       clientMode === 'existing'
                         ? 'bg-card text-foreground shadow-sm'
                         : 'text-muted-foreground hover:text-foreground'
@@ -309,7 +324,7 @@ export const NewTriageModal: React.FC<NewTriageModalProps> = ({
                 <option value="none">
                   Pré-processual / Novo Caso (Sem processo vinculado)
                 </option>
-                {availableProcesses.map((proc) => (
+                {processes.map((proc) => (
                   <option key={proc.id} value={proc.id}>
                     {proc.numero_cnj} — {proc.vara}
                   </option>
@@ -429,12 +444,26 @@ export const NewTriageModal: React.FC<NewTriageModalProps> = ({
 
             {/* Footer */}
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-border/40">
-              <Button type="button" variant="outline" size="default" onClick={onClose}>
+              <Button
+                type="button"
+                variant="outline"
+                size="default"
+                onClick={onClose}
+                disabled={isSubmitting}
+              >
                 Cancelar
               </Button>
-              <Button type="submit" variant="default" size="default" className="gap-1.5">
+              <Button
+                type="submit"
+                variant="default"
+                size="default"
+                disabled={isSubmitting}
+                className="gap-1.5"
+              >
                 <Plus className="size-4" />
-                <span>Iniciar Sessão de Coleta</span>
+                <span>
+                  {isSubmitting ? 'Criando sessão...' : 'Iniciar Sessão de Coleta'}
+                </span>
               </Button>
             </div>
           </form>
