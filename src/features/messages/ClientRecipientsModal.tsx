@@ -3,7 +3,6 @@ import { X, Search, Trash2, UserPlus, Users, Calendar } from 'lucide-react';
 import { Button } from '@/features/ui/button';
 import { Avatar, AvatarFallback } from '@/features/ui/avatar';
 import { ClientRecipient } from './types';
-import { allOfficeClients } from './mock-data';
 import { listarClientesMensagens } from './api';
 
 export interface ClientRecipientsModalProps {
@@ -23,7 +22,7 @@ export const ClientRecipientsModal: React.FC<ClientRecipientsModalProps> = ({
   onRemoveClient,
   onAddClient,
 }) => {
-  const [officeClients, setOfficeClients] = React.useState<ClientRecipient[]>(allOfficeClients);
+  const [officeClients, setOfficeClients] = React.useState<ClientRecipient[]>([]);
   const [searchTerm, setSearchTerm] = React.useState('');
   const [isAddingMode, setIsAddingMode] = React.useState(false);
   const [addSearchTerm, setAddSearchTerm] = React.useState('');
@@ -34,9 +33,12 @@ export const ClientRecipientsModal: React.FC<ClientRecipientsModalProps> = ({
     let isMounted = true;
     listarClientesMensagens()
       .then((res) => {
-        if (isMounted && res && res.length > 0) setOfficeClients(res);
+        if (isMounted) setOfficeClients(res || []);
       })
-      .catch((err) => console.warn('Falha ao listar clientes em ClientRecipientsModal:', err));
+      .catch((err) => {
+        console.warn('Falha ao listar clientes em ClientRecipientsModal:', err);
+        if (isMounted) setOfficeClients([]);
+      });
 
     return () => {
       isMounted = false;

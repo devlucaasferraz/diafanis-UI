@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { FloatingTabNav } from './FloatingTabNav';
 import { NotificationListItem } from './NotificationListItem';
 import { MessageListItem } from './MessageListItem';
@@ -11,8 +11,33 @@ import { SendConfirmationModal } from './SendConfirmationModal';
 import { ScheduleDispatchModal } from './ScheduleDispatchModal';
 import { MessagesContainer } from './MessagesContainer';
 import { MessageItem, TemplateItem, ClientRecipient, NotificationItem } from './types';
-import { allOfficeClients, availableLawsuits, availableFinancials, availableHearingDates, initialNotifications } from './mock-data';
+import {
+  allOfficeClients,
+  availableLawsuits,
+  availableFinancials,
+  availableHearingDates,
+  initialMessages,
+  initialTemplates,
+  initialNotifications,
+} from './mock-data';
 import * as messagesApi from './api';
+
+beforeEach(() => {
+  vi.spyOn(messagesApi, 'listarNotificacoes').mockResolvedValue(initialNotifications);
+  vi.spyOn(messagesApi, 'listarMensagens').mockResolvedValue(initialMessages);
+  vi.spyOn(messagesApi, 'listarModelos').mockResolvedValue(initialTemplates);
+  vi.spyOn(messagesApi, 'listarClientesMensagens').mockResolvedValue(allOfficeClients);
+  vi.spyOn(messagesApi, 'listarProcessosMensagens').mockResolvedValue(availableLawsuits);
+  vi.spyOn(messagesApi, 'listarFaturasMensagens').mockResolvedValue(availableFinancials);
+  vi.spyOn(messagesApi, 'listarDatasAudiencias').mockResolvedValue(availableHearingDates);
+  vi.spyOn(messagesApi, 'marcarTodasNotificacoesLidas').mockResolvedValue(undefined);
+  vi.spyOn(messagesApi, 'executarAcaoEmMassaMensagens').mockResolvedValue(undefined);
+  vi.spyOn(messagesApi, 'deletarMensagem').mockResolvedValue(undefined);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('FloatingTabNav', () => {
   it('deve renderizar as três abas principais: Notificações, Mensagens e Modelos', () => {
@@ -365,12 +390,13 @@ describe('SendConfirmationModal (Confirmação de Envio)', () => {
 });
 
 describe('MessageModal & Sistema de Pills Dinâmicas', () => {
-  const selectFirstClientInWizard = () => {
+  const selectFirstClientInWizard = async () => {
     fireEvent.click(screen.getByTestId('add-client-mode-btn'));
-    fireEvent.click(screen.getByTestId(`add-client-${allOfficeClients[0].id}`));
+    const firstClientBtn = await screen.findByTestId(`add-client-${allOfficeClients[0].id}`);
+    fireEvent.click(firstClientBtn);
   };
 
-  it('deve abrir no modo de preview por padrão, sem exibir o bloco de adição de pills', () => {
+  it('deve abrir no modo de preview por padrão, sem exibir o bloco de adição de pills', async () => {
     render(
       <MessageModal
         isOpen={true}
@@ -382,7 +408,7 @@ describe('MessageModal & Sistema de Pills Dinâmicas', () => {
     );
 
     // Na criação de nova mensagem, seleciona 1 cliente e avança para a Etapa 3 (Conteúdo) do Wizard
-    selectFirstClientInWizard();
+    await selectFirstClientInWizard();
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
 
@@ -392,7 +418,7 @@ describe('MessageModal & Sistema de Pills Dinâmicas', () => {
     expect(screen.queryByTestId('pill-cliente-nome')).not.toBeInTheDocument();
   });
 
-  it('ao alternar para a aba "Escrever", deve exibir o bloco de pills e permitir inserção no textarea', () => {
+  it('ao alternar para a aba "Escrever", deve exibir o bloco de pills e permitir inserção no textarea', async () => {
     render(
       <MessageModal
         isOpen={true}
@@ -404,7 +430,7 @@ describe('MessageModal & Sistema de Pills Dinâmicas', () => {
     );
 
     // Avança para a Etapa 3 (Conteúdo)
-    selectFirstClientInWizard();
+    await selectFirstClientInWizard();
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
 
@@ -422,7 +448,7 @@ describe('MessageModal & Sistema de Pills Dinâmicas', () => {
     expect(textarea.value).toContain('@cliente.nome');
   });
 
-  it('deve exibir ícones de referência em cinza quando não selecionados, e ocultar suas pills no modo Escrever', () => {
+  it('deve exibir ícones de referência em cinza quando não selecionados, e ocultar suas pills no modo Escrever', async () => {
     render(
       <MessageModal
         isOpen={true}
@@ -434,7 +460,7 @@ describe('MessageModal & Sistema de Pills Dinâmicas', () => {
     );
 
     // Avança para a Etapa 3 (Conteúdo)
-    selectFirstClientInWizard();
+    await selectFirstClientInWizard();
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
 
@@ -483,7 +509,7 @@ describe('MessageModal & Sistema de Pills Dinâmicas', () => {
     expect(screen.getByTestId('pill-processo-comarca')).toBeInTheDocument();
   });
 
-  it('deve permitir alternar entre Escrever e Prévia e visualizar as pills azuis formatadas', () => {
+  it('deve permitir alternar entre Escrever e Prévia e visualizar as pills azuis formatadas', async () => {
     render(
       <MessageModal
         isOpen={true}
@@ -495,7 +521,7 @@ describe('MessageModal & Sistema de Pills Dinâmicas', () => {
     );
 
     // Avança para a Etapa 3 (Conteúdo)
-    selectFirstClientInWizard();
+    await selectFirstClientInWizard();
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
 
@@ -517,7 +543,7 @@ describe('MessageModal & Sistema de Pills Dinâmicas', () => {
     expect(previewPill).toHaveClass('text-blue-700');
   });
 
-  it('deve permitir pesquisar opções no seletor de objetos de referência', () => {
+  it('deve permitir pesquisar opções no seletor de objetos de referência', async () => {
     render(
       <MessageModal
         isOpen={true}
@@ -529,7 +555,7 @@ describe('MessageModal & Sistema de Pills Dinâmicas', () => {
     );
 
     // Avança para a Etapa 3 (Conteúdo)
-    selectFirstClientInWizard();
+    await selectFirstClientInWizard();
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
 
@@ -547,7 +573,7 @@ describe('MessageModal & Sistema de Pills Dinâmicas', () => {
     expect(screen.queryByText(/0012345-89.2026.8.19.0001/i)).not.toBeInTheDocument();
   });
 
-  it('deve fechar o carrossel/popover de referência ao clicar fora ou pressionar Escape', () => {
+  it('deve fechar o carrossel/popover de referência ao clicar fora ou pressionar Escape', async () => {
     render(
       <MessageModal
         isOpen={true}
@@ -559,7 +585,7 @@ describe('MessageModal & Sistema de Pills Dinâmicas', () => {
     );
 
     // Avança para a Etapa 3 (Conteúdo)
-    selectFirstClientInWizard();
+    await selectFirstClientInWizard();
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
 
@@ -646,7 +672,7 @@ describe('MessageModal Wizard (Criação de Nova Mensagem em 4 Etapas com Destin
     spy.mockRestore();
   });
 
-  it('deve gerenciar destinatários no Passo 1 (adicionar cliente do escritório, pesquisar e remover)', () => {
+  it('deve gerenciar destinatários no Passo 1 (adicionar cliente do escritório, pesquisar e remover)', async () => {
     render(
       <MessageModal
         isOpen={true}
@@ -664,13 +690,13 @@ describe('MessageModal Wizard (Criação de Nova Mensagem em 4 Etapas com Destin
 
     // Abre modo de adição e adiciona o primeiro cliente -> habilita o botão Avançar
     fireEvent.click(screen.getByTestId('add-client-mode-btn'));
-    fireEvent.click(screen.getByTestId(`add-client-${allOfficeClients[0].id}`));
+    fireEvent.click(await screen.findByTestId(`add-client-${allOfficeClients[0].id}`));
     expect(screen.getByTestId(`msg-client-${allOfficeClients[0].id}`)).toBeInTheDocument();
     expect(screen.getByTestId('wizard-next-btn')).not.toBeDisabled();
 
     // Abre modo de adição novamente e adiciona o segundo cliente
     fireEvent.click(screen.getByTestId('add-client-mode-btn'));
-    const addBtnSecond = screen.getByTestId(`add-client-${allOfficeClients[1].id}`);
+    const addBtnSecond = await screen.findByTestId(`add-client-${allOfficeClients[1].id}`);
     expect(addBtnSecond).toBeInTheDocument();
     fireEvent.click(addBtnSecond);
 
@@ -683,7 +709,7 @@ describe('MessageModal Wizard (Criação de Nova Mensagem em 4 Etapas com Destin
     expect(screen.getByTestId(`msg-client-${allOfficeClients[1].id}`)).toBeInTheDocument();
   });
 
-  it('deve percorrer as 4 etapas com agendamento global e disparar onSave com mensagem configurada', () => {
+  it('deve percorrer as 4 etapas com agendamento global e disparar onSave com mensagem configurada', async () => {
     const handleSave = vi.fn();
     render(
       <MessageModal
@@ -698,7 +724,7 @@ describe('MessageModal Wizard (Criação de Nova Mensagem em 4 Etapas com Destin
     // Etapa 1: Destinatários (inicia vazio; adiciona 1 cliente)
     expect(screen.getByTestId('wizard-step-recipients')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('add-client-mode-btn'));
-    fireEvent.click(screen.getByTestId(`add-client-${allOfficeClients[0].id}`));
+    fireEvent.click(await screen.findByTestId(`add-client-${allOfficeClients[0].id}`));
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
 
     // Etapa 2: Agendamento
@@ -738,7 +764,7 @@ describe('MessageModal Wizard (Criação de Nova Mensagem em 4 Etapas com Destin
     );
   });
 
-  it('deve permitir agendamento individual e criar mensagens separadas formatando o título com o nome de cada cliente', () => {
+  it('deve permitir agendamento individual e criar mensagens separadas formatando o título com o nome de cada cliente', async () => {
     const handleSave = vi.fn();
     render(
       <MessageModal
@@ -752,9 +778,9 @@ describe('MessageModal Wizard (Criação de Nova Mensagem em 4 Etapas com Destin
 
     // Etapa 1: Adicionar dois clientes
     fireEvent.click(screen.getByTestId('add-client-mode-btn'));
-    fireEvent.click(screen.getByTestId(`add-client-${allOfficeClients[0].id}`));
+    fireEvent.click(await screen.findByTestId(`add-client-${allOfficeClients[0].id}`));
     fireEvent.click(screen.getByTestId('add-client-mode-btn'));
-    fireEvent.click(screen.getByTestId(`add-client-${allOfficeClients[1].id}`));
+    fireEvent.click(await screen.findByTestId(`add-client-${allOfficeClients[1].id}`));
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
 
     // Etapa 2: Agendamento individual
@@ -786,7 +812,7 @@ describe('MessageModal Wizard (Criação de Nova Mensagem em 4 Etapas com Destin
     expect(savedPayload[1].title).toContain('Felicitações - Mariana');
   });
 
-  it('deve permitir voltar entre as etapas do Wizard usando o botão Voltar', () => {
+  it('deve permitir voltar entre as etapas do Wizard usando o botão Voltar', async () => {
     render(
       <MessageModal
         isOpen={true}
@@ -799,7 +825,7 @@ describe('MessageModal Wizard (Criação de Nova Mensagem em 4 Etapas com Destin
 
     expect(screen.getByTestId('wizard-step-recipients')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('add-client-mode-btn'));
-    fireEvent.click(screen.getByTestId(`add-client-${allOfficeClients[0].id}`));
+    fireEvent.click(await screen.findByTestId(`add-client-${allOfficeClients[0].id}`));
     fireEvent.click(screen.getByTestId('wizard-next-btn'));
 
     expect(screen.getByTestId('wizard-step-scheduling')).toBeInTheDocument();
@@ -1071,28 +1097,39 @@ describe('UseTemplateModal (Fluxo em 4 Etapas: Destinatários, Agendamento, Refe
 });
 
 describe('MessagesContainer (Integração Completa)', () => {
-  it('deve renderizar a tela de mensagens com o grid atualizado', () => {
+  it('deve iniciar vazio e exibir erro mantendo as listas vazias quando a API falhar', async () => {
+    vi.spyOn(messagesApi, 'listarNotificacoes').mockRejectedValueOnce(new Error('Falha de conexão'));
+    vi.spyOn(messagesApi, 'listarMensagens').mockRejectedValueOnce(new Error('Falha de conexão'));
+    vi.spyOn(messagesApi, 'listarModelos').mockRejectedValueOnce(new Error('Falha de conexão'));
+
     render(<MessagesContainer />);
 
-    expect(screen.getByRole('heading', { name: /^mensagens$/i })).toBeInTheDocument();
-    expect(screen.getAllByTestId('message-list-item').length).toBeGreaterThan(0);
+    expect(await screen.findByText(/falha de conexão/i)).toBeInTheDocument();
+    expect(screen.queryAllByTestId('message-list-item')).toHaveLength(0);
   });
 
-  it('deve abrir o modal de prévia ao clicar no card da mensagem', () => {
+  it('deve renderizar a tela de mensagens com o grid atualizado', async () => {
     render(<MessagesContainer />);
 
-    const messageCards = screen.getAllByTestId('message-list-item');
+    expect(await screen.findByRole('heading', { name: /^mensagens$/i })).toBeInTheDocument();
+    expect((await screen.findAllByTestId('message-list-item')).length).toBeGreaterThan(0);
+  });
+
+  it('deve abrir o modal de prévia ao clicar no card da mensagem', async () => {
+    render(<MessagesContainer />);
+
+    const messageCards = await screen.findAllByTestId('message-list-item');
     fireEvent.click(messageCards[0]);
 
     expect(screen.getByTestId('message-preview-modal')).toBeInTheDocument();
     expect(screen.getByTestId('preview-edit-btn')).toBeInTheDocument();
   });
 
-  it('deve abrir o modal de edição ao clicar no botão "Editar" dentro do modal de prévia', () => {
+  it('deve abrir o modal de edição ao clicar no botão "Editar" dentro do modal de prévia', async () => {
     render(<MessagesContainer />);
 
     // Clica na mensagem para abrir a prévia
-    const messageCards = screen.getAllByTestId('message-list-item');
+    const messageCards = await screen.findAllByTestId('message-list-item');
     fireEvent.click(messageCards[0]);
 
     // Clica em Editar dentro da prévia
@@ -1102,34 +1139,35 @@ describe('MessagesContainer (Integração Completa)', () => {
     expect(screen.getByRole('heading', { name: /editar mensagem/i })).toBeInTheDocument();
   });
 
-  it('deve abrir o modal de confirmação de envio ao clicar no ícone de Envio', () => {
+  it('deve abrir o modal de confirmação de envio ao clicar no ícone de Envio', async () => {
     render(<MessagesContainer />);
 
-    const sendBtns = screen.getAllByTestId('open-send-btn');
+    const sendBtns = await screen.findAllByTestId('open-send-btn');
     fireEvent.click(sendBtns[0]);
 
     expect(screen.getByText(/confirmar disparo/i)).toBeInTheDocument();
   });
 
-  it('deve abrir o modal de "Usar Modelo" ao clicar no botão correspondente na aba de modelos', () => {
+  it('deve abrir o modal de "Usar Modelo" ao clicar no botão correspondente na aba de modelos', async () => {
     render(<MessagesContainer />);
+    await screen.findAllByTestId('message-list-item');
 
     // Alterna para a aba de modelos
     const templatesTab = screen.getByRole('tab', { name: /modelos/i });
     fireEvent.click(templatesTab);
 
     // Localiza e clica no botão "Usar Modelo"
-    const useTemplateBtns = screen.getAllByTestId('use-template-btn');
+    const useTemplateBtns = await screen.findAllByTestId('use-template-btn');
     fireEvent.click(useTemplateBtns[0]);
 
     expect(screen.getByTestId('use-template-modal')).toBeInTheDocument();
     expect(screen.getByTestId('wizard-step-recipients')).toBeInTheDocument();
   });
 
-  it('deve permitir ordenar mensagens por título, data de envio e cliente', () => {
+  it('deve permitir ordenar mensagens por título, data de envio e cliente', async () => {
     render(<MessagesContainer />);
 
-    const sortSelect = screen.getByTestId('messages-sort-select') as HTMLSelectElement;
+    const sortSelect = (await screen.findByTestId('messages-sort-select')) as HTMLSelectElement;
     expect(sortSelect).toBeInTheDocument();
 
     // Por padrão está ordenado por Título ('title')
@@ -1153,8 +1191,9 @@ describe('MessagesContainer (Integração Completa)', () => {
     expect(titles[titles.length - 1]).toContain('Beatriz Vasconcelos');
   });
 
-  it('deve exibir ações em massa (urgência, enviar, excluir) e caixas de seleção visíveis somente quando ao menos uma mensagem estiver selecionada', () => {
+  it('deve exibir ações em massa (urgência, enviar, excluir) e caixas de seleção visíveis somente quando ao menos uma mensagem estiver selecionada', async () => {
     render(<MessagesContainer />);
+    await screen.findAllByTestId('message-list-item');
 
     // Inicialmente nenhuma mensagem está selecionada -> barra de ações em massa oculta
     expect(screen.queryByTestId('bulk-actions-bar')).not.toBeInTheDocument();
@@ -1186,14 +1225,18 @@ describe('MessagesContainer (Integração Completa)', () => {
     // Seleciona novamente a primeira mensagem e exclui em massa
     fireEvent.click(screen.getByTestId('select-message-msg-1'));
     fireEvent.click(screen.getByTestId('bulk-delete-btn'));
-    expect(screen.queryByTestId('select-message-msg-1')).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByTestId('select-message-msg-1')).not.toBeInTheDocument();
+    });
     expect(screen.queryByTestId('bulk-actions-bar')).not.toBeInTheDocument();
   });
 
-  it('deve filtrar mensagens pelo nome/código dos objetos de vínculo (processo, financeiro e data)', () => {
+  it('deve filtrar mensagens pelo nome/código dos objetos de vínculo (processo, financeiro e data)', async () => {
     render(<MessagesContainer />);
 
-    const searchInput = screen.getByPlaceholderText(/buscar mensagens por título, conteúdo, cliente ou vínculo/i);
+    const searchInput = await screen.findByPlaceholderText(
+      /buscar mensagens por título, conteúdo, cliente ou vínculo/i
+    );
 
     // Busca pelo código da fatura vinculada (FAT-2026-042 -> msg-2)
     fireEvent.change(searchInput, { target: { value: 'FAT-2026-042' } });
@@ -1214,8 +1257,9 @@ describe('MessagesContainer (Integração Completa)', () => {
     expect(items[0]).toHaveTextContent('Aviso de Audiência de Instrução - Roberto A. D. Silva');
   });
 
-  it('deve renderizar o grid de notificações na aba de Notificações e permitir marcar como lidas', () => {
+  it('deve renderizar o grid de notificações na aba de Notificações e permitir marcar como lidas', async () => {
     render(<MessagesContainer />);
+    await screen.findAllByTestId('message-list-item');
 
     const notificationsTab = screen.getByRole('tab', { name: /notificações/i });
     fireEvent.click(notificationsTab);
@@ -1224,7 +1268,9 @@ describe('MessagesContainer (Integração Completa)', () => {
     expect(screen.getAllByTestId('notification-list-item').length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByTestId('mark-all-read-btn'));
-    expect(screen.queryByTestId('urgency-dot-notifications')).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByTestId('urgency-dot-notifications')).not.toBeInTheDocument();
+    });
   });
 });
 

@@ -35,12 +35,12 @@ import {
   ClientScheduleConfig,
 } from './types';
 import {
-  allOfficeClients,
-  availableLawsuits,
-  availableFinancials,
-  availableHearingDates,
-} from './mock-data';
-import { listarClientesMensagens, MAX_TITLE_LENGTH } from './api';
+  listarClientesMensagens,
+  listarProcessosMensagens,
+  listarFaturasMensagens,
+  listarDatasAudiencias,
+  MAX_TITLE_LENGTH,
+} from './api';
 import { getNextBirthdayDate } from './ScheduleDispatchModal';
 import { formatClientShortName } from './UseTemplateModal';
 
@@ -101,8 +101,11 @@ export const MessageModal: React.FC<MessageModalProps> = ({
   const [content, setContent] = React.useState('');
   const [hasAlert, setHasAlert] = React.useState(false);
 
-  // Destinatários (clientes)
-  const [officeClients, setOfficeClients] = React.useState<ClientRecipient[]>(allOfficeClients);
+  // Destinatários (clientes) e catálogos de referência (iniciam vazios até resposta da API)
+  const [officeClients, setOfficeClients] = React.useState<ClientRecipient[]>([]);
+  const [lawsuitOptions, setLawsuitOptions] = React.useState<LawsuitOption[]>([]);
+  const [financialOptions, setFinancialOptions] = React.useState<FinancialOption[]>([]);
+  const [hearingDateOptions, setHearingDateOptions] = React.useState<HearingDateOption[]>([]);
   const [isLoadingClients, setIsLoadingClients] = React.useState<boolean>(false);
   const [selectedClients, setSelectedClients] = React.useState<ClientRecipient[]>([]);
   const [clientSearchTerm, setClientSearchTerm] = React.useState('');
@@ -226,15 +229,27 @@ export const MessageModal: React.FC<MessageModalProps> = ({
     let isMounted = true;
     setIsLoadingClients(true);
 
-    listarClientesMensagens()
-      .then((clients) => {
+    Promise.all([
+      listarClientesMensagens(),
+      listarProcessosMensagens(),
+      listarFaturasMensagens(),
+      listarDatasAudiencias(),
+    ])
+      .then(([clients, lawsuits, financials, dates]) => {
         if (!isMounted) return;
-        if (clients && clients.length > 0) {
-          setOfficeClients(clients);
-        }
+        setOfficeClients(clients || []);
+        setLawsuitOptions(lawsuits || []);
+        setFinancialOptions(financials || []);
+        setHearingDateOptions(dates || []);
       })
       .catch((err) => {
-        console.warn('Falha ao listar clientes da API em MessageModal:', err);
+        console.warn('Falha ao listar catálogos da API em MessageModal:', err);
+        if (isMounted) {
+          setOfficeClients([]);
+          setLawsuitOptions([]);
+          setFinancialOptions([]);
+          setHearingDateOptions([]);
+        }
       })
       .finally(() => {
         if (isMounted) {
@@ -362,7 +377,7 @@ export const MessageModal: React.FC<MessageModalProps> = ({
     });
   };
 
-  const filteredFinancials = availableFinancials.filter(
+  const filteredFinancials = financialOptions.filter(
     (f) =>
       !financialSearch.trim() ||
       f.code.toLowerCase().includes(financialSearch.toLowerCase()) ||
@@ -370,7 +385,7 @@ export const MessageModal: React.FC<MessageModalProps> = ({
       f.dueDate.toLowerCase().includes(financialSearch.toLowerCase())
   );
 
-  const filteredLawsuits = availableLawsuits.filter(
+  const filteredLawsuits = lawsuitOptions.filter(
     (l) =>
       !lawsuitSearch.trim() ||
       l.number.toLowerCase().includes(lawsuitSearch.toLowerCase()) ||
@@ -379,7 +394,7 @@ export const MessageModal: React.FC<MessageModalProps> = ({
       (l.title && l.title.toLowerCase().includes(lawsuitSearch.toLowerCase()))
   );
 
-  const filteredDates = availableHearingDates.filter(
+  const filteredDates = hearingDateOptions.filter(
     (d) =>
       !dateSearch.trim() ||
       d.title.toLowerCase().includes(dateSearch.toLowerCase()) ||

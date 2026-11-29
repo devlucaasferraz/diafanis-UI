@@ -40,7 +40,6 @@ import {
   atualizarModelo,
   usarModelo,
 } from './api';
-import { initialMessages, initialTemplates, initialNotifications } from './mock-data';
 import {
   MessageItem,
   TemplateItem,
@@ -62,17 +61,18 @@ export const MessagesContainer: React.FC = () => {
     return 'messages';
   });
 
-  // Listas de notificações, mensagens e modelos (inicializadas com mock para render instantâneo e robustez de testes)
-  const [notifications, setNotifications] = React.useState<NotificationItem[]>(initialNotifications);
-  const [messages, setMessages] = React.useState<MessageItem[]>(initialMessages);
-  const [templates, setTemplates] = React.useState<TemplateItem[]>(initialTemplates);
+  // Listas iniciam vazias até o carregamento da API (e permanecem vazias em caso de erro)
+  const [notifications, setNotifications] = React.useState<NotificationItem[]>([]);
+  const [messages, setMessages] = React.useState<MessageItem[]>([]);
+  const [templates, setTemplates] = React.useState<TemplateItem[]>([]);
 
   // Estados de carregamento e erro de API (idêntico ao padrão de financial)
-  const [isLoading, setIsLoading] = React.useState<boolean>(false);
+  const [isLoading, setIsLoading] = React.useState<boolean>(true);
   const [apiError, setApiError] = React.useState<string | null>(null);
 
   // Carregamento dos dados via API com tratamento de erro
   const loadData = React.useCallback(async () => {
+    setIsLoading(true);
     setApiError(null);
     try {
       const [fetchedNotifications, fetchedMessages, fetchedTemplates] = await Promise.all([
@@ -84,6 +84,9 @@ export const MessagesContainer: React.FC = () => {
       setMessages(fetchedMessages);
       setTemplates(fetchedTemplates);
     } catch (err) {
+      setNotifications([]);
+      setMessages([]);
+      setTemplates([]);
       setApiError(
         err instanceof Error ? err.message : 'Não foi possível carregar os dados de mensagens e notificações da API.'
       );

@@ -23,6 +23,8 @@
  * ============================================================================
  */
 
+import { apiFetch, getApiBaseUrl, parseApiError } from '@/shared/api-client';
+import { fetchCurrentUser } from '@/features/auth/api';
 import {
   NotificationItem,
   MessageItem,
@@ -39,38 +41,25 @@ import {
   TemplateAPIResponse,
 } from './types';
 import {
-  initialTemplates,
-  allOfficeClients,
-  availableLawsuits,
-  availableFinancials,
-  availableHearingDates,
-} from './mock-data';
-import {
   mapClientFromAPI,
   mapMessageFromAPI,
   mapNotificationFromAPI,
   mapTemplateFromAPI,
 } from './utils';
 
+export { getApiBaseUrl };
+
 // ============================================================================
 // CONFIGURAÇÃO BASE DE URL, USUÁRIO E VALIDAÇÕES
 // ============================================================================
 
-const DEFAULT_API_URL = 'http://localhost:8080';
 const DEFAULT_USER_ID = '51a03fca-9084-4a12-ad90-2c5faa89040e';
 
 /** Limite máximo de caracteres para o campo `titulo` na API Django (max_length=50). */
 export const MAX_TITLE_LENGTH = 50;
 
-export function getApiBaseUrl(): string {
-  const envUrl = import.meta.env?.VITE_API_URL;
-  const base = typeof envUrl === 'string' && envUrl.trim().length > 0 ? envUrl.trim() : DEFAULT_API_URL;
-  return base.replace(/\/+$/, '').replace(/\/api$/, '');
-}
-
 /**
- * Retorna o UUID do usuário atual utilizado como `rcp`, `remetente` ou `criador`
- * enquanto a autenticação não estiver integrada ao contexto da aplicação.
+ * Retorna o UUID padrão de fallback apenas para testes/ambientes sem sessão autenticada.
  */
 export function getCurrentUserId(): string {
   const envUserId = import.meta.env?.VITE_DEFAULT_USER_ID;
@@ -110,32 +99,16 @@ export function formatDateTimeForAPI(value?: string | null): string | undefined 
 }
 
 /**
- * Função utilitária para requisições com suporte a proxy relativo (Vercel/Vite)
- * para evitar erros de CORS no navegador e apontar para a nuvem quando necessário.
+ * Função utilitária para requisições autenticadas via cliente compartilhado (`apiFetch`),
+ * com cookies HttpOnly (`credentials: 'include'`), header anti-CSRF e proxy relativo do Vite.
  */
 export async function fetchWithFallback(path: string, options?: RequestInit): Promise<Response> {
-  const baseUrl = getApiBaseUrl();
-  return await fetch(`${baseUrl}${path}`, options);
+  return apiFetch(path, options);
 }
 
 export async function parseErrorMessage(response: Response): Promise<string> {
-  try {
-    const data = await response.json();
-    if (typeof data === 'object' && data !== null) {
-      const messages = Object.entries(data)
-        .map(([field, val]) => {
-          const text = Array.isArray(val) ? val.join(', ') : String(val);
-          return field === 'detail' || field === 'non_field_errors' || field === 'erro'
-            ? text
-            : `${field}: ${text}`;
-        })
-        .join(' | ');
-      if (messages) return messages;
-    }
-  } catch {
-    // Ignora erro de JSON
-  }
-  return `Erro na comunicação com a API (HTTP ${response.status})`;
+  const err = await parseApiError(response);
+  return err.message;
 }
 
 // ============================================================================
@@ -158,17 +131,18 @@ export async function parseErrorMessage(response: Response): Promise<string> {
  *  - Em caso de erro, faça fallback para `initialNotifications` ou dispare erro formatado com `parseErrorMessage`.
  */
 export async function listarNotificacoes(): Promise<NotificationItem[]> {
-  const userId = encodeURIComponent(getCurrentUserId());
-  const response = await fetchWithFallback(`/api/notificacoes/?rcp=${userId}`, {
+  const response = await fetchWithFallback('/api/notificacoes/', {
     method: 'GET',
     headers: { Accept: 'application/json' },
   });
 
-  if (response.ok) {
-    const data: NotificationAPIResponse[] = await response.json();
-    return data.map(mapNotificationFromAPI);
+  if (!response.ok) {
+    throw new Error(await parseErrorMessage(response));
   }
-  return [];
+
+  const data = await response.json();
+  const list: NotificationAPIResponse[] = Array.isArray(data) ? data : data?.results || [];
+  return list.map(mapNotificationFromAPI);
 }
 
 /**
@@ -204,11 +178,10 @@ export async function alternarLeituraNotificacao(
  * Retorno: Promise<void>
  */
 export async function marcarTodasNotificacoesLidas(): Promise<void> {
-  const userId = encodeURIComponent(getCurrentUserId());
-  const response = await fetchWithFallback(
-    `/api/notificacoes/marcar-todas-lidas/?rcp=${userId}`,
-    { method: 'PATCH', headers: { Accept: 'application/json' } }
-  );
+  const response = await fetchWithFallback('/api/notificacoes/marcar-todas-lidas/', {
+    method: 'PATCH',
+    headers: { Accept: 'application/json' },
+  });
 
   if (!response.ok) {
     throw new Error(await parseErrorMessage(response));
@@ -222,7 +195,7 @@ export async function marcarTodasNotificacoesLidas(): Promise<void> {
 /**
  * [REQUISIÇÃO 4] Listar Mensagens
  * Método: GET
- * Endpoint: /api/mensagens/?rmtnt=<uuid> (paliativo até integração do JWT)
+ * Endpoint: /api/mensagens/
  * Retorno: Promise<MessageItem[]>
  *
  * Consome `destinatario_detalhes`, `fatura_detalhes` e `documento_detalhes`
@@ -233,9 +206,7 @@ export async function listarMensagens(context?: {
   faturasMap?: Record<string, FinancialOption>;
   documentosMap?: Record<string, LawsuitOption>;
 }): Promise<MessageItem[]> {
-  // TODO [Auth/JWT]: remover query param paliativo `?rmtnt=` quando a sessão JWT estiver ativa.
-  const userId = encodeURIComponent(getCurrentUserId());
-  const response = await fetchWithFallback(`/api/mensagens/?rmtnt=${userId}`, {
+  const response = await fetchWithFallback('/api/mensagens/', {
     method: 'GET',
     headers: { Accept: 'application/json' },
   });
@@ -269,13 +240,12 @@ export async function criarMensagem(payload: MessagePayload): Promise<MessageIte
 
   const dataDisparo = formatDateTimeForAPI(payload.scheduledAt);
 
-  // TODO [Auth/JWT]: remover `remetente` manual quando a API extrair o usuário do token JWT.
+  // `remetente` é preenchido automaticamente no backend pelo usuário autenticado (RLS).
   // TODO [Catálogos]: `toValidUuidOrNull` ignora IDs mock de fatura/documento até os catálogos reais entrarem.
   const body: Record<string, unknown> = {
     titulo: normalizeTitle(payload.title, 'Nova Mensagem'),
     texto,
     urgente: Boolean(payload.hasAlert),
-    remetente: getCurrentUserId(),
     destinatario: destinatarioId,
     fatura: toValidUuidOrNull(payload.selectedFinancial?.id),
     documento: toValidUuidOrNull(payload.selectedLawsuit?.id),
@@ -479,12 +449,13 @@ export async function listarModelos(): Promise<TemplateItem[]> {
     headers: { Accept: 'application/json' },
   });
 
-  if (response.ok) {
-    const data = await response.json();
-    const list: TemplateAPIResponse[] = Array.isArray(data) ? data : data?.results || [];
-    return list.map(mapTemplateFromAPI);
+  if (!response.ok) {
+    throw new Error(await parseErrorMessage(response));
   }
-  return [...initialTemplates];
+
+  const data = await response.json();
+  const list: TemplateAPIResponse[] = Array.isArray(data) ? data : data?.results || [];
+  return list.map(mapTemplateFromAPI);
 }
 
 /**
@@ -500,11 +471,10 @@ export async function criarModelo(payload: TemplatePayload): Promise<TemplateIte
     throw new Error('O texto do modelo deve conter ao menos um caractere.');
   }
 
-  // TODO [Auth/JWT]: remover `criador` manual quando a API extrair o usuário do token JWT.
+  // `criador` é preenchido automaticamente no backend pelo usuário autenticado (RLS).
   const body = {
     titulo: normalizeTitle(payload.title, 'Novo Modelo'),
     texto,
-    criador: getCurrentUserId(),
   };
 
   const response = await fetchWithFallback('/api/mensagens/modelos/', {
@@ -587,6 +557,7 @@ export async function usarModelo(params: {
   modeloId: string;
   titulo?: string;
   incluirNomeCliente?: boolean;
+  remetenteId?: string;
   faturaId?: string | null;
   documentoId?: string | null;
   destinatarios: Array<{
@@ -602,17 +573,26 @@ export async function usarModelo(params: {
     throw new Error('Selecione ao menos um destinatário para usar o modelo.');
   }
 
+  let remetente = params.remetenteId;
+  if (!remetente) {
+    try {
+      const currentUser = await fetchCurrentUser();
+      remetente = currentUser.id;
+    } catch {
+      remetente = getCurrentUserId();
+    }
+  }
+
   const defaultFutureDate = new Date(Date.now() + 60_000).toISOString();
   const dest_e_data = params.destinatarios.map(({ client, scheduledAt }) => ({
     destinatario: client.id,
     data_disparo: formatDateTimeForAPI(scheduledAt) ?? defaultFutureDate,
   }));
 
-  // TODO [Auth/JWT]: remover `remetente` manual quando a API extrair o usuário do token JWT.
   // TODO [Catálogos]: `toValidUuidOrNull` ignora IDs mock até os catálogos reais entrarem.
   const body: Record<string, unknown> = {
     modelo: modeloUuid,
-    remetente: getCurrentUserId(),
+    remetente,
     fatura: toValidUuidOrNull(params.faturaId),
     documento: toValidUuidOrNull(params.documentoId),
     incluir_nome_cliente: params.incluirNomeCliente ?? true,
@@ -660,20 +640,20 @@ export async function listarClientesMensagens(): Promise<ClientRecipient[]> {
       return list.map(mapClientFromAPI);
     }
   } catch (err) {
-    console.warn('Falha ao buscar clientes da API, usando dados mock:', err);
+    console.warn('Falha ao buscar clientes da API:', err);
   }
 
-  return allOfficeClients;
+  return [];
 }
 
 export async function listarProcessosMensagens(): Promise<LawsuitOption[]> {
-  return availableLawsuits;
+  return [];
 }
 
 export async function listarFaturasMensagens(): Promise<FinancialOption[]> {
-  return availableFinancials;
+  return [];
 }
 
 export async function listarDatasAudiencias(): Promise<HearingDateOption[]> {
-  return availableHearingDates;
+  return [];
 }
