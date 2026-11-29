@@ -13,7 +13,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'https://api.diafanis.app.br',
+        target: process.env.VITE_API_PROXY_TARGET || 'https://api.diafanis.app.br',
         changeOrigin: true,
         secure: true,
       },

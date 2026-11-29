@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Link, useRouterState } from '@tanstack/react-router';
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import {
   LayoutDashboard,
   Calendar,
@@ -7,12 +7,13 @@ import {
   FolderClosed,
   MessageSquare,
   Wallet,
-  ChevronDown,
+  LogOut,
   PanelLeftClose,
   PanelLeftOpen,
 } from 'lucide-react';
+import { useAuth } from '@/features/auth/AuthContext';
 import { BrandLogo } from '@/features/ui/brand-logo';
-import { Avatar, AvatarFallback, AvatarImage } from '@/features/ui/avatar';
+import { Avatar, AvatarFallback } from '@/features/ui/avatar';
 import { useSidebar } from './SidebarContext';
 import { cn } from '@/shared/cn';
 
@@ -32,10 +33,32 @@ const navItems: NavItem[] = [
   { label: 'Gestão Financeira', to: '/financial', icon: Wallet },
 ];
 
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'DF';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export const AppSidebar: React.FC = () => {
   const routerState = useRouterState();
+  const navigate = useNavigate();
   const currentPath = routerState.location.pathname;
   const { isCollapsed, toggleCollapsed } = useSidebar();
+  const { user, isAdmin, trialDaysRemaining, logout } = useAuth();
+
+  const displayName = user?.nome || 'Conta Diafanís';
+  const initials = getInitials(displayName);
+  const roleSubtitle = isAdmin
+    ? 'Administrador'
+    : trialDaysRemaining !== null
+      ? `Trial · ${trialDaysRemaining} ${trialDaysRemaining === 1 ? 'dia restante' : 'dias restantes'}`
+      : 'Cliente';
+
+  const handleLogout = async () => {
+    await logout();
+    void navigate({ to: '/login' });
+  };
 
   return (
     <aside
@@ -134,32 +157,46 @@ export const AppSidebar: React.FC = () => {
         </nav>
       </div>
 
-      {/* Footer: User Profile */}
+      {/* Footer: Authenticated User & Logout */}
       <div className={cn('border-t border-border/30 bg-muted/20 transition-all', isCollapsed ? 'p-2' : 'p-4')}>
-        <button
-          type="button"
-          title={isCollapsed ? 'Dr. Alberto – Advogado Titular (OAB/PE)' : undefined}
+        <div
           className={cn(
-            'flex w-full items-center rounded-xl text-left transition-colors hover:bg-muted/80',
-            isCollapsed ? 'justify-center p-2' : 'justify-between p-2'
+            'flex w-full items-center rounded-xl',
+            isCollapsed ? 'flex-col gap-2 p-1' : 'justify-between gap-2 p-2'
           )}
         >
           <div className="flex items-center gap-3 min-w-0">
             <Avatar className="h-9 w-9 shrink-0">
-              <AvatarImage src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80" />
-              <AvatarFallback>DA</AvatarFallback>
+              <AvatarFallback>{initials}</AvatarFallback>
             </Avatar>
             {!isCollapsed && (
               <div className="flex flex-col min-w-0">
-                <span className="truncate text-xs font-semibold text-foreground">Dr. Alberto</span>
-                <span className="truncate text-[11px] text-muted-foreground">
-                  Advogado Titular – OAB/PE
+                <span className="truncate text-xs font-semibold text-foreground">
+                  {displayName}
                 </span>
+                {!isAdmin ? (
+                  <Link
+                    to="/planos"
+                    className="truncate text-[11px] text-muted-foreground hover:text-foreground underline-offset-2 hover:underline"
+                  >
+                    {roleSubtitle}
+                  </Link>
+                ) : (
+                  <span className="truncate text-[11px] text-muted-foreground">{roleSubtitle}</span>
+                )}
               </div>
             )}
           </div>
-          {!isCollapsed && <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />}
-        </button>
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            title="Sair da conta"
+            aria-label="Sair da conta"
+            className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground shrink-0"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
       </div>
     </aside>
   );

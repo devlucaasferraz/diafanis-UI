@@ -42,6 +42,7 @@
 .auth-eye{position:absolute;right:4px;top:3px;display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:#a3a3a3}
 .auth-error,.auth-hint{font-size:12px;line-height:1.6;margin:6px 0 0}
 .auth-error{color:#f0b3aa}.auth-hint{color:#969696}
+.auth-form-alert{margin:0;padding:12px 14px;border:1px solid #eaa9a14d;border-radius:8px;background:#261311;color:#f5c2ba;font-size:13px;line-height:1.55}
 .auth-forgot{align-self:flex-end;font-size:13px;margin-top:-4px;text-underline-offset:4px}
 .auth-forgot:hover{text-decoration:underline}
 .auth-form>.auth-primary{margin-top:6px}

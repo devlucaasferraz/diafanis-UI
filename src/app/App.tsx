@@ -2,6 +2,7 @@ import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { Route as rootRoute } from '@/routes/__root';
 import { Route as indexRoute } from '@/routes/index';
 import { Route as aboutRoute } from '@/routes/about';
+import { Route as plansRoute } from '@/routes/plans';
 import { Route as dashboardRoute } from '@/routes/dashboard';
 import { Route as calendarRoute } from '@/routes/calendar';
 import { Route as deadlinesRoute } from '@/routes/deadlines';
@@ -18,6 +19,7 @@ const routeTree = rootRoute.addChildren([
   signupRoute,
   recoveryRoute,
   resetRoute,
+  plansRoute,
   dashboardRoute,
   calendarRoute,
   deadlinesRoute,

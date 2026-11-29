@@ -1,11 +1,21 @@
 import * as React from 'react';
-import { createRootRoute, Outlet, useRouterState } from '@tanstack/react-router';
+import { createRootRoute, Navigate, Outlet, useRouterState } from '@tanstack/react-router';
+import { useAuth } from '@/features/auth/AuthContext';
 import { FeatureInProgress } from '@/features/ui/feature-in-progress';
 import { AppSidebar } from '@/layout/AppSidebar';
 import { AppHeader } from '@/layout/AppHeader';
 import { MobileNavDrawer } from '@/layout/MobileNavDrawer';
 import { SidebarProvider, useSidebar } from '@/layout/SidebarContext';
 import { cn } from '@/shared/cn';
+
+const PUBLIC_PATHS = new Set([
+  '/',
+  '/sobre-nos',
+  '/login',
+  '/cadastro',
+  '/esqueci-senha',
+  '/redefinir-senha',
+]);
 
 export const Route = createRootRoute({
   component: RootComponent,
@@ -37,9 +47,42 @@ function RootContent() {
   );
 }
 
+function SessionLoadingScreen() {
+  return (
+    <div
+      className="flex min-h-screen items-center justify-center bg-black text-sm text-[#a0a4ab]"
+      role="status"
+      aria-live="polite"
+    >
+      Validando acesso...
+    </div>
+  );
+}
+
 function RootComponent() {
-  const pathname = useRouterState({ select: state => state.location.pathname });
-  if (['/', '/sobre-nos', '/login', '/cadastro', '/esqueci-senha', '/redefinir-senha'].includes(pathname)) return <Outlet />;
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const { isAuthenticated, isLoading, isAdmin, isTrialExpired } = useAuth();
+
+  if (PUBLIC_PATHS.has(pathname)) {
+    return <Outlet />;
+  }
+
+  if (isLoading) {
+    return <SessionLoadingScreen />;
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (pathname === '/planos') {
+    return <Outlet />;
+  }
+
+  if (!isAdmin && isTrialExpired) {
+    return <Navigate to="/planos" replace />;
+  }
+
   return (
     <SidebarProvider>
       <RootContent />

@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { ThemeProvider as NextThemesProvider } from 'next-themes';
+import { AuthProvider } from '@/features/auth/AuthContext';
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -9,7 +10,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       enableSystem={true}
       disableTransitionOnChange={false}
     >
-      {children}
+      <AuthProvider>{children}</AuthProvider>
     </NextThemesProvider>
   );
 }
