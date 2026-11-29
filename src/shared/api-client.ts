@@ -1,5 +1,5 @@
 const DEFAULT_API_URL = 'https://api.diafanis.app.br';
-export const AUTH_TOKEN_STORAGE_KEY = 'diafanis.auth.token';
+const LEGACY_TOKEN_STORAGE_KEY = 'diafanis.auth.token';
 
 export interface ApiErrorPayload {
   erro?: string;
@@ -63,28 +63,14 @@ function notifyTrialExpired(): void {
   trialExpiredListeners.forEach((fn) => fn());
 }
 
-export function getStoredAccessToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    return window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-export function setStoredAccessToken(token: string): void {
+/**
+ * Remove qualquer token legado que tenha ficado no localStorage antes da migração
+ * para cookies HttpOnly (proteção contra exfiltração via XSS).
+ */
+export function scrubLegacyStoredToken(): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token);
-  } catch {
-    // Ignora falhas de storage (modo privado/quota)
-  }
-}
-
-export function clearStoredAccessToken(): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+    window.localStorage.removeItem(LEGACY_TOKEN_STORAGE_KEY);
   } catch {
     // Ignora falhas de storage
   }
@@ -126,15 +112,14 @@ export async function apiFetch(path: string, options: ApiFetchOptions = {}): Pro
   if (!headers.has('Accept')) {
     headers.set('Accept', 'application/json');
   }
-  if (attachAuth && !headers.has('Authorization')) {
-    const token = getStoredAccessToken();
-    if (token) {
-      headers.set('Authorization', `Bearer ${token}`);
-    }
+  // Cabeçalho anti-CSRF validado pelo backend quando a sessão usa cookie HttpOnly
+  if (!headers.has('X-Requested-With')) {
+    headers.set('X-Requested-With', 'XMLHttpRequest');
   }
 
   const requestInit: RequestInit = {
     ...restOptions,
+    credentials: 'include',
     headers,
   };
 

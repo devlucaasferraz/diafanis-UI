@@ -40,13 +40,36 @@ function makeSession(overrides: Partial<AuthUser> = {}): AuthSessionResponse {
   };
 }
 
-function mockFetchJson(payload: unknown, status = 200) {
-  return vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-    new Response(JSON.stringify(payload), {
-      status,
-      headers: { 'Content-Type': 'application/json' },
-    })
-  );
+function jsonResponse(payload: unknown, status = 200) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+function mockAuthApi(options: {
+  meUser?: AuthUser | null;
+  loginSession?: AuthSessionResponse;
+  registerSession?: AuthSessionResponse;
+} = {}) {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    if (url.includes('/api/auth/me/')) {
+      return options.meUser
+        ? jsonResponse(options.meUser, 200)
+        : jsonResponse({ detail: 'Não autenticado.' }, 401);
+    }
+    if (url.includes('/api/auth/login/')) {
+      return jsonResponse(options.loginSession ?? makeSession(), 200);
+    }
+    if (url.includes('/api/auth/register/')) {
+      return jsonResponse(options.registerSession ?? makeSession(), 201);
+    }
+    if (url.includes('/api/auth/logout/')) {
+      return jsonResponse({ detail: 'Sessão encerrada.' }, 200);
+    }
+    return jsonResponse({}, 404);
+  });
 }
 
 beforeEach(() => {
@@ -78,8 +101,9 @@ async function open(path: string, emailStep = true) {
   return user;
 }
 
-describe('Fluxos de autenticação JWT, Trial 30 dias e Planos', () => {
-  it('redireciona rota protegida para /login quando não autenticado', async () => {
+describe('Fluxos de autenticação JWT (Cookie HttpOnly), Trial 30 dias e Planos', () => {
+  it('redireciona rota protegida para /login quando não há sessão em cookie HttpOnly', async () => {
+    mockAuthApi({ meUser: null });
     const testRouter = createRouter({
       routeTree: router.routeTree,
       history: createMemoryHistory({ initialEntries: ['/dashboard'] }),
@@ -92,7 +116,28 @@ describe('Fluxos de autenticação JWT, Trial 30 dias e Planos', () => {
     expect(await screen.findByRole('heading', { name: 'Boas-vindas ao Diafanís.' })).toBeInTheDocument();
   });
 
+  it('hidrata sessão ativa via cookie HttpOnly (/api/auth/me/) e remove token legado do localStorage', async () => {
+    window.localStorage.setItem('diafanis.auth.token', 'legacy-token');
+    const fetchSpy = mockAuthApi({ meUser: makeUser() });
+    const testRouter = createRouter({
+      routeTree: router.routeTree,
+      history: createMemoryHistory({ initialEntries: ['/dashboard'] }),
+    });
+    render(
+      <AuthProvider>
+        <RouterProvider router={testRouter} />
+      </AuthProvider>
+    );
+    expect(await screen.findByRole('heading', { name: 'Visão geral' })).toBeInTheDocument();
+    expect(window.localStorage.getItem('diafanis.auth.token')).toBeNull();
+    const meCall = fetchSpy.mock.calls.find(([url]) => String(url).includes('/api/auth/me/'));
+    expect(meCall?.[1]?.credentials).toBe('include');
+    const headers = new Headers(meCall?.[1]?.headers);
+    expect(headers.get('X-Requested-With')).toBe('XMLHttpRequest');
+  });
+
   it('começa pela escolha de acesso e permite voltar sem manter a senha', async () => {
+    mockAuthApi({ meUser: null });
     const user = await open('/login', false);
     expect(screen.queryByLabelText('E-mail')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Continuar com e-mail' }));
@@ -103,8 +148,8 @@ describe('Fluxos de autenticação JWT, Trial 30 dias e Planos', () => {
     expect(screen.getByLabelText('Senha', { exact: true })).toHaveValue('');
   });
 
-  it('valida login via API JWT e abre o dashboard com sessão autenticada', async () => {
-    mockFetchJson(makeSession());
+  it('valida login via API com cookie HttpOnly (sem salvar JWT no localStorage) e abre o dashboard', async () => {
+    const fetchSpy = mockAuthApi({ meUser: null, loginSession: makeSession() });
     const user = await open('/login');
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
     expect(screen.getByText('Informe um e-mail válido.')).toBeInTheDocument();
@@ -117,16 +162,19 @@ describe('Fluxos de autenticação JWT, Trial 30 dias e Planos', () => {
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
     expect(await screen.findByRole('heading', { name: 'Visão geral' })).toBeInTheDocument();
-    expect(window.localStorage.getItem('diafanis.auth.token')).toBe('jwt-test-token-7d');
+    expect(window.localStorage.getItem('diafanis.auth.token')).toBeNull();
+    const loginCall = fetchSpy.mock.calls.find(([url]) => String(url).includes('/api/auth/login/'));
+    expect(loginCall?.[1]?.credentials).toBe('include');
   });
 
   it('redireciona automaticamente para /planos quando o trial de 30 dias expirou', async () => {
-    mockFetchJson(
-      makeSession({
+    mockAuthApi({
+      meUser: null,
+      loginSession: makeSession({
         is_trial_expired: true,
         trial_days_remaining: 0,
-      })
-    );
+      }),
+    });
     const user = await open('/login');
     await user.type(screen.getByLabelText('E-mail'), 'expirado@example.com');
     await user.type(screen.getByLabelText('Senha', { exact: true }), 'Senha123');
@@ -140,8 +188,8 @@ describe('Fluxos de autenticação JWT, Trial 30 dias e Planos', () => {
     expect(screen.getByRole('heading', { name: 'Corporativo' })).toBeInTheDocument();
   });
 
-  it('cadastra conta trial de 30 dias via API e autentica no dashboard', async () => {
-    mockFetchJson(makeSession(), 201);
+  it('cadastra conta trial de 30 dias via API (cookie HttpOnly) e autentica no dashboard', async () => {
+    mockAuthApi({ meUser: null, registerSession: makeSession() });
     const user = await open('/cadastro');
     await user.type(screen.getByLabelText('Seu nome'), 'Ana Costa');
     await user.type(screen.getByLabelText('E-mail'), 'ana@example.com');
@@ -155,10 +203,11 @@ describe('Fluxos de autenticação JWT, Trial 30 dias e Planos', () => {
     await user.click(screen.getByRole('button', { name: 'Iniciar teste de 30 dias' }));
 
     expect(await screen.findByRole('heading', { name: 'Visão geral' })).toBeInTheDocument();
-    expect(window.localStorage.getItem('diafanis.auth.token')).toBe('jwt-test-token-7d');
+    expect(window.localStorage.getItem('diafanis.auth.token')).toBeNull();
   });
 
   it('percorre recuperação e redefinição por código PIN de 6 dígitos', async () => {
+    mockAuthApi({ meUser: null });
     const user = await open('/login');
     await user.click(screen.getByRole('link', { name: 'Esqueci minha senha' }));
     await screen.findByRole('heading', { name: 'Esqueceu sua senha?' });
@@ -189,6 +238,7 @@ describe('Fluxos de autenticação JWT, Trial 30 dias e Planos', () => {
   it.each(['Google', 'Apple', 'Microsoft'])(
     'informa que %s está em breve sem bypass para o dashboard',
     async (provider) => {
+      mockAuthApi({ meUser: null });
       const user = await open('/login', false);
       await user.click(screen.getByRole('button', { name: `Continuar com ${provider}` }));
       expect(

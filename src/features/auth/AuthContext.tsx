@@ -1,11 +1,9 @@
 import * as React from 'react';
 import { flushSync } from 'react-dom';
 import {
-  clearStoredAccessToken,
-  getStoredAccessToken,
   onApiTrialExpired,
   onApiUnauthorized,
-  setStoredAccessToken,
+  scrubLegacyStoredToken,
 } from '@/shared/api-client';
 import {
   fetchCurrentUser,
@@ -17,7 +15,6 @@ import type { AuthUser, LoginPayload, RegisterTrialPayload } from './types';
 
 export interface AuthContextValue {
   user: AuthUser | null;
-  token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   isAdmin: boolean;
@@ -32,47 +29,32 @@ export interface AuthContextValue {
 const AuthContext = React.createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [token, setToken] = React.useState<string | null>(() => getStoredAccessToken());
   const [user, setUser] = React.useState<AuthUser | null>(null);
-  const [isLoading, setIsLoading] = React.useState<boolean>(() => Boolean(getStoredAccessToken()));
+  const [isLoading, setIsLoading] = React.useState<boolean>(true);
 
   const clearLocalSession = React.useCallback(() => {
-    clearStoredAccessToken();
-    setToken(null);
+    scrubLegacyStoredToken();
     setUser(null);
     setIsLoading(false);
   }, []);
 
   const refreshProfile = React.useCallback(async (): Promise<AuthUser | null> => {
-    const activeToken = getStoredAccessToken();
-    if (!activeToken) {
-      clearLocalSession();
-      return null;
-    }
     try {
       const profile = await fetchCurrentUser();
-      setToken(activeToken);
       setUser(profile);
       return profile;
     } catch {
-      clearLocalSession();
+      setUser(null);
       return null;
     } finally {
       setIsLoading(false);
     }
-  }, [clearLocalSession]);
+  }, []);
 
   React.useEffect(() => {
-    if (!token) {
-      setIsLoading(false);
-      return;
-    }
-    if (user) {
-      setIsLoading(false);
-      return;
-    }
+    scrubLegacyStoredToken();
     void refreshProfile();
-  }, [token, user, refreshProfile]);
+  }, [refreshProfile]);
 
   React.useEffect(() => {
     const unsubUnauthorized = onApiUnauthorized(() => {
@@ -91,9 +73,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = React.useCallback(async (payload: LoginPayload): Promise<AuthUser> => {
     const session = await loginWithEmail(payload);
-    setStoredAccessToken(session.access_token);
+    scrubLegacyStoredToken();
     flushSync(() => {
-      setToken(session.access_token);
       setUser(session.user);
       setIsLoading(false);
     });
@@ -103,9 +84,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const registerTrial = React.useCallback(
     async (payload: RegisterTrialPayload): Promise<AuthUser> => {
       const session = await registerTrialAccount(payload);
-      setStoredAccessToken(session.access_token);
+      scrubLegacyStoredToken();
       flushSync(() => {
-        setToken(session.access_token);
         setUser(session.user);
         setIsLoading(false);
       });
@@ -115,9 +95,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logout = React.useCallback(async (): Promise<void> => {
-    if (getStoredAccessToken()) {
-      await logoutSession();
-    }
+    await logoutSession();
     flushSync(() => {
       clearLocalSession();
     });
@@ -126,8 +104,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const value = React.useMemo<AuthContextValue>(
     () => ({
       user,
-      token,
-      isAuthenticated: Boolean(token && user),
+      isAuthenticated: Boolean(user),
       isLoading,
       isAdmin: Boolean(user?.is_admin),
       isTrialExpired: Boolean(user && !user.is_admin && user.is_trial_expired),
@@ -137,7 +114,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       logout,
       refreshProfile,
     }),
-    [user, token, isLoading, login, registerTrial, logout, refreshProfile]
+    [user, isLoading, login, registerTrial, logout, refreshProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
