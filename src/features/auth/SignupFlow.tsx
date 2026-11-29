@@ -5,7 +5,6 @@ import {
   Building2,
   Check,
   ClipboardList,
-  Copy,
   Mail,
   Scale,
   Wrench,
@@ -160,16 +159,17 @@ export function SignupFlow() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [emailConflict, setEmailConflict] = useState(false);
+  const [roleMismatch, setRoleMismatch] = useState(false);
   const [resent, setResent] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdUser, setCreatedUser] = useState<AuthUser | null>(null);
-  const [copiedCode, setCopiedCode] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const goToStep = (next: SignupStep) => {
     setErrors({});
     setFormError(null);
     setEmailConflict(false);
+    setRoleMismatch(false);
     setStep(next);
     requestAnimationFrame(() => {
       if (next === 'account') document.getElementById('signup-name')?.focus();
@@ -240,6 +240,7 @@ export function SignupFlow() {
     setErrors({});
     setFormError(null);
     setEmailConflict(false);
+    setRoleMismatch(false);
 
     if (selectedRole === 'GESTOR') {
       const parsed = signupOrgSchema.safeParse(raw);
@@ -323,9 +324,12 @@ export function SignupFlow() {
       if (err.fieldErrors.uf) mapped.uf = err.fieldErrors.uf;
       if (err.fieldErrors.codigo_convite) mapped.codigoConvite = err.fieldErrors.codigo_convite;
 
-      if (err.fieldErrors.email) {
+      if (err.code === 'invite_role_mismatch') {
+        setRoleMismatch(true);
+        setFormError(err.message);
+      } else if (err.code === 'invite_email_mismatch' || err.fieldErrors.email) {
         setEmailConflict(true);
-        setFormError(err.fieldErrors.email);
+        setFormError(err.fieldErrors.email || err.message);
       } else if (Object.keys(mapped).length > 0) {
         setErrors(mapped);
       } else {
@@ -337,18 +341,6 @@ export function SignupFlow() {
           ? err.message
           : 'Não foi possível concluir o cadastro. Tente novamente.'
       );
-    }
-  };
-
-  const handleCopyInviteCode = async () => {
-    const code = createdUser?.escritorio?.codigo_convite;
-    if (!code) return;
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopiedCode(true);
-      window.setTimeout(() => setCopiedCode(false), 2000);
-    } catch {
-      setCopiedCode(false);
     }
   };
 
@@ -774,6 +766,15 @@ export function SignupFlow() {
             {formError && (
               <div role="alert" className="auth-form-alert">
                 <span>{formError}</span>
+                {roleMismatch && (
+                  <button
+                    type="button"
+                    className="auth-inline-link"
+                    onClick={() => goToStep('role')}
+                  >
+                    Alterar perfil na Etapa 3
+                  </button>
+                )}
                 {emailConflict && (
                   <button
                     type="button"
@@ -789,13 +790,13 @@ export function SignupFlow() {
               <AuthField
                 id="signup-invite-code"
                 name="codigoConvite"
-                label="Código de convite do escritório"
-                placeholder="Ex.: ALFA-2026 ou DFN-8K4P2M"
+                label="Código de convite de uso único"
+                placeholder="Ex.: DFN-8K4P-2M9Q"
                 defaultValue={inviteCode}
                 required
                 maxLength={20}
                 error={errors.codigoConvite}
-                hint="O gestor encontra este código na aba Equipe do sistema."
+                hint="Código aleatório de uso único emitido pelo gestor especificamente para o seu perfil."
               />
             </div>
             {selectedRole === 'ADVOGADO' && (
@@ -848,29 +849,22 @@ export function SignupFlow() {
             breve.
           </p>
 
-          {createdUser?.escritorio?.codigo_convite && (
-            <div className="auth-dev-invite-box">
-              <span className="auth-dev-invite-label">Código de convite da sua organização</span>
-              <div className="auth-dev-invite-row">
-                <span className="auth-dev-invite-code">
-                  {createdUser.escritorio.codigo_convite}
-                </span>
-                <button
-                  type="button"
-                  className="auth-dev-copy-btn"
-                  onClick={() => void handleCopyInviteCode()}
-                >
-                  {copiedCode ? <Check size={14} /> : <Copy size={14} />}
-                  <span>{copiedCode ? 'Copiado' : 'Copiar'}</span>
-                </button>
-              </div>
-            </div>
+          {createdUser?.is_gestor && (
+            <p className="auth-demo-note">
+              Para convidar advogados ou assistentes, gere códigos individuais de uso único travados
+              por perfil na aba <strong>Equipe</strong>.
+            </p>
           )}
 
           <div className="auth-dev-actions">
             <BrandButton shape="rectangular" fullWidth asChild>
               <Link to="/dashboard">Ir para o dashboard</Link>
             </BrandButton>
+            {createdUser?.is_gestor && (
+              <Link to="/equipe" className="auth-text-button">
+                Gerenciar equipe e convites
+              </Link>
+            )}
             <Link to="/" className="auth-text-button">
               <ArrowLeft size={16} aria-hidden="true" />
               Voltar ao site institucional

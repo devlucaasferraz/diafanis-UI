@@ -31,6 +31,33 @@ export interface UpdateCollaboratorPayload {
   password?: string;
 }
 
+export type OfficeInviteStatus = 'DISPONIVEL' | 'UTILIZADO' | 'EXPIRADO' | 'REVOGADO';
+
+export interface OfficeInvite {
+  id: string;
+  escritorio_id: string;
+  escritorio_nome: string;
+  codigo: string;
+  role: OfficeRole;
+  email_destino: string;
+  status: OfficeInviteStatus;
+  is_valid: boolean;
+  expires_at: string;
+  used_at: string | null;
+  used_by_nome: string;
+  used_by_email: string;
+  revogado: boolean;
+  criado_por_nome: string;
+  created_at: string;
+}
+
+export interface CreateOfficeInvitePayload {
+  role: OfficeRole;
+  email_destino?: string;
+  validade_dias?: number;
+  escritorio?: string;
+}
+
 export async function fetchCollaborators(escritorioId?: string): Promise<Collaborator[]> {
   const query = escritorioId ? `?escritorio=${encodeURIComponent(escritorioId)}` : '';
   const response = await apiFetch(`/api/auth/colaboradores/${query}`, {
@@ -96,12 +123,37 @@ export async function fetchAdminEscritorios(): Promise<EscritorioSummary[]> {
   return response.json();
 }
 
-export async function regenerateInviteCode(escritorioId?: string): Promise<EscritorioSummary> {
-  const response = await apiFetch('/api/auth/escritorio/regenerar-convite/', {
+export async function fetchOfficeInvites(escritorioId?: string): Promise<OfficeInvite[]> {
+  const query = escritorioId ? `?escritorio=${encodeURIComponent(escritorioId)}` : '';
+  const response = await apiFetch(`/api/auth/convites/${query}`, {
+    method: 'GET',
+    attachAuth: true,
+  });
+  if (!response.ok) {
+    throw await parseApiError(response, false);
+  }
+  return response.json();
+}
+
+export async function createOfficeInvite(
+  payload: CreateOfficeInvitePayload
+): Promise<OfficeInvite> {
+  const response = await apiFetch('/api/auth/convites/', {
     method: 'POST',
     attachAuth: true,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(escritorioId ? { escritorio: escritorioId } : {}),
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw await parseApiError(response, false);
+  }
+  return response.json();
+}
+
+export async function revokeOfficeInvite(id: string): Promise<OfficeInvite> {
+  const response = await apiFetch(`/api/auth/convites/${encodeURIComponent(id)}/`, {
+    method: 'DELETE',
+    attachAuth: true,
   });
   if (!response.ok) {
     throw await parseApiError(response, false);

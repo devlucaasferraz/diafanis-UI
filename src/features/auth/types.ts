@@ -12,7 +12,6 @@ export interface EscritorioSummary {
   id: string;
   nome: string;
   cnpj: string | null;
-  codigo_convite?: string | null;
   telefone?: string;
   cep?: string;
   endereco?: string;
@@ -45,6 +44,7 @@ export interface AuthUser {
   role: UserRole;
   is_active: boolean;
   is_mock: boolean;
+  email_verified?: boolean;
   is_admin: boolean;
   is_gestor: boolean;
   permissions: UserPermissions;
@@ -58,8 +58,11 @@ export interface AuthUser {
 
 export interface AuthSessionResponse {
   access_token: string;
+  refresh_token?: string;
   token_type: 'Bearer';
+  expires_in?: number;
   expires_at: string;
+  scope?: string;
   user: AuthUser;
 }
 

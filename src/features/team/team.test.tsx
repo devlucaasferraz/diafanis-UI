@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { router } from '@/app/App';
 import { AuthProvider } from '@/features/auth/AuthContext';
 import type { AuthUser } from '@/features/auth/types';
-import type { Collaborator } from './api';
+import type { Collaborator, OfficeInvite } from './api';
 
 const gestorUser: AuthUser = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -14,7 +14,6 @@ const gestorUser: AuthUser = {
     id: '22222222-2222-4222-8222-222222222222',
     nome: 'Escritório Alfa Advocacia',
     cnpj: '11222333000181',
-    codigo_convite: 'ALFA-2026',
     ativo: true,
     is_mock: false,
     trial_started_at: '2026-11-29T00:00:00Z',
@@ -73,6 +72,26 @@ const initialCollaborators: Collaborator[] = [
   },
 ];
 
+const initialInvites: OfficeInvite[] = [
+  {
+    id: 'aaaa1111-1111-4111-8111-111111111111',
+    escritorio_id: gestorUser.escritorio_id!,
+    escritorio_nome: 'Escritório Alfa Advocacia',
+    codigo: 'DFN-ADV1-2026',
+    role: 'ADVOGADO',
+    email_destino: '',
+    status: 'DISPONIVEL',
+    is_valid: true,
+    expires_at: '2026-12-06T00:00:00Z',
+    used_at: null,
+    used_by_nome: '',
+    used_by_email: '',
+    revogado: false,
+    criado_por_nome: gestorUser.nome,
+    created_at: '2026-11-29T00:00:00Z',
+  },
+];
+
 function jsonResponse(payload: unknown, status = 200) {
   return new Response(JSON.stringify(payload), {
     status,
@@ -90,9 +109,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('Gestão de Equipe (/equipe) para GESTOR', () => {
-  it('lista colaboradores, cadastra novo assistente e desativa membro existente', async () => {
+describe('Gestão de Equipe (/equipe) e Convites de Uso Único para GESTOR', () => {
+  it('gera e revoga convites travados por perfil, cadastra colaborador e desativa membro', async () => {
     let members = [...initialCollaborators];
+    let invites = [...initialInvites];
+
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url =
         typeof input === 'string'
@@ -105,8 +126,41 @@ describe('Gestão de Equipe (/equipe) para GESTOR', () => {
       if (url.includes('/api/auth/me/')) {
         return jsonResponse(gestorUser, 200);
       }
-      if (url.includes('/api/auth/escritorio/regenerar-convite/') && method === 'POST') {
-        return jsonResponse({ ...gestorUser.escritorio, codigo_convite: 'DFN-NEW999' }, 200);
+      if (url.includes('/api/auth/convites/') && method === 'GET') {
+        return jsonResponse(invites, 200);
+      }
+      if (url.includes('/api/auth/convites/') && method === 'POST') {
+        const body = JSON.parse(String(init?.body ?? '{}'));
+        const created: OfficeInvite = {
+          id: 'bbbb2222-2222-4222-8222-222222222222',
+          escritorio_id: gestorUser.escritorio_id!,
+          escritorio_nome: 'Escritório Alfa Advocacia',
+          codigo: 'DFN-SEC9-8877',
+          role: body.role,
+          email_destino: body.email_destino ?? '',
+          status: 'DISPONIVEL',
+          is_valid: true,
+          expires_at: '2026-12-06T00:00:00Z',
+          used_at: null,
+          used_by_nome: '',
+          used_by_email: '',
+          revogado: false,
+          criado_por_nome: gestorUser.nome,
+          created_at: '2026-11-29T00:00:00Z',
+        };
+        invites = [created, ...invites];
+        return jsonResponse(created, 201);
+      }
+      if (url.includes('/api/auth/convites/') && method === 'DELETE') {
+        const targetId = url.split('/convites/')[1]?.replace(/\/$/, '');
+        const updated: OfficeInvite = {
+          ...invites.find((inv) => inv.id === targetId)!,
+          revogado: true,
+          status: 'REVOGADO',
+          is_valid: false,
+        };
+        invites = invites.map((inv) => (inv.id === targetId ? updated : inv));
+        return jsonResponse(updated, 200);
       }
       if (url.includes('/api/auth/colaboradores/') && method === 'GET') {
         return jsonResponse(members, 200);
@@ -152,12 +206,24 @@ describe('Gestão de Equipe (/equipe) para GESTOR', () => {
 
     expect(await screen.findByRole('heading', { name: 'Equipe do escritório' })).toBeInTheDocument();
     expect(await screen.findByText('Dr. Rafael Advogado')).toBeInTheDocument();
-    expect(screen.getByText('ALFA-2026')).toBeInTheDocument();
+    expect(screen.getByText('DFN-ADV1-2026')).toBeInTheDocument();
     expect(screen.getByText('2 / 5')).toBeInTheDocument();
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Gerar novo' }));
-    expect(await screen.findByText('DFN-NEW999')).toBeInTheDocument();
+    // Gera convite único travado para ASSISTENTE + e-mail restrito
+    await user.selectOptions(screen.getByLabelText('Perfil autorizado'), 'ASSISTENTE');
+    await user.type(screen.getByLabelText('Restringir a e-mail (opcional)'), 'sec@alfa.test');
+    await user.click(screen.getByRole('button', { name: 'Gerar código único' }));
+
+    expect(await screen.findByText('DFN-SEC9-8877')).toBeInTheDocument();
+    expect(screen.getByText(/Restrito a sec@alfa\.test/i)).toBeInTheDocument();
+
+    // Revoga o convite recém-criado
+    const revokeButtons = screen.getAllByRole('button', { name: 'Revogar' });
+    await user.click(revokeButtons[0]);
+    expect(await screen.findByText(/Convite DFN-SEC9-8877 revogado com sucesso/i)).toBeInTheDocument();
+
+    // Cadastro direto de colaborador
     await user.type(screen.getByLabelText('Nome completo'), 'Camila Rocha');
     await user.type(screen.getByLabelText('E-mail corporativo'), 'camila@alfa.test');
     await user.selectOptions(screen.getByLabelText('Perfil'), 'ASSISTENTE');
@@ -168,7 +234,6 @@ describe('Gestão de Equipe (/equipe) para GESTOR', () => {
     expect(screen.getByText('3 / 5')).toBeInTheDocument();
 
     const deactivateButtons = screen.getAllByRole('button', { name: 'Desativar' });
-    // Desativa o primeiro membro da lista recém-adicionado (Camila)
     await user.click(deactivateButtons[0]);
 
     await waitFor(() => {

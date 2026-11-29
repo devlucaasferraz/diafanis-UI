@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Check, Copy, KeyRound, RefreshCw, UserPlus } from 'lucide-react';
+import { Ban, Check, Copy, KeyRound, Plus, UserPlus } from 'lucide-react';
 import { useAuth } from '@/features/auth/AuthContext';
 import {
   USER_ROLE_LABELS,
@@ -10,12 +10,16 @@ import { Button } from '@/features/ui/button';
 import { ApiError } from '@/shared/api-client';
 import {
   createCollaborator,
+  createOfficeInvite,
   deactivateCollaborator,
   fetchAdminEscritorios,
   fetchCollaborators,
-  regenerateInviteCode,
+  fetchOfficeInvites,
+  revokeOfficeInvite,
   updateCollaborator,
   type Collaborator,
+  type OfficeInvite,
+  type OfficeInviteStatus,
 } from './api';
 
 const OFFICE_ROLE_OPTIONS: { value: OfficeRole; label: string; hint: string }[] = [
@@ -36,9 +40,24 @@ const OFFICE_ROLE_OPTIONS: { value: OfficeRole; label: string; hint: string }[] 
   },
 ];
 
+const INVITE_STATUS_LABELS: Record<OfficeInviteStatus, string> = {
+  DISPONIVEL: 'Disponível',
+  UTILIZADO: 'Utilizado',
+  EXPIRADO: 'Expirado',
+  REVOGADO: 'Revogado',
+};
+
+function formatShortDate(iso: string | null): string {
+  if (!iso) return '—';
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return '—';
+  return parsed.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
 export function TeamPage() {
   const { user, escritorio, isAdmin, refreshProfile } = useAuth();
   const [collaborators, setCollaborators] = React.useState<Collaborator[]>([]);
+  const [invites, setInvites] = React.useState<OfficeInvite[]>([]);
   const [adminOffices, setAdminOffices] = React.useState<EscritorioSummary[]>([]);
   const [selectedOfficeId, setSelectedOfficeId] = React.useState<string>('');
   const [isLoading, setIsLoading] = React.useState(true);
@@ -46,10 +65,15 @@ export function TeamPage() {
   const [successMessage, setSuccessMessage] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [busyId, setBusyId] = React.useState<string | null>(null);
-  const [copiedInvite, setCopiedInvite] = React.useState(false);
-  const [regeneratingInvite, setRegeneratingInvite] = React.useState(false);
-  const [overrideInviteCode, setOverrideInviteCode] = React.useState<string | null>(null);
 
+  // Convites de uso único
+  const [inviteRole, setInviteRole] = React.useState<OfficeRole>('ADVOGADO');
+  const [inviteEmail, setInviteEmail] = React.useState('');
+  const [isCreatingInvite, setIsCreatingInvite] = React.useState(false);
+  const [copiedInviteId, setCopiedInviteId] = React.useState<string | null>(null);
+  const [busyInviteId, setBusyInviteId] = React.useState<string | null>(null);
+
+  // Cadastro direto de colaborador
   const [nome, setNome] = React.useState('');
   const [email, setEmail] = React.useState('');
   const [regOab, setRegOab] = React.useState('');
@@ -62,18 +86,24 @@ export function TeamPage() {
       setErrorMessage(null);
       try {
         if (isAdmin) {
-          const [offices, list] = await Promise.all([
+          const [offices, list, inviteList] = await Promise.all([
             fetchAdminEscritorios(),
             fetchCollaborators(officeFilter || undefined),
+            fetchOfficeInvites(officeFilter || undefined),
           ]);
           setAdminOffices(offices);
           setCollaborators(list);
+          setInvites(inviteList);
           if (!officeFilter && offices.length > 0 && !selectedOfficeId) {
             setSelectedOfficeId(offices[0].id);
           }
         } else {
-          const list = await fetchCollaborators();
+          const [list, inviteList] = await Promise.all([
+            fetchCollaborators(),
+            fetchOfficeInvites(),
+          ]);
           setCollaborators(list);
+          setInvites(inviteList);
         }
       } catch (err) {
         setErrorMessage(
@@ -94,50 +124,74 @@ export function TeamPage() {
     ? adminOffices.find((o) => o.id === selectedOfficeId) ?? null
     : escritorio;
 
-  const displayedInviteCode =
-    overrideInviteCode && !isAdmin
-      ? overrideInviteCode
-      : activeOffice?.codigo_convite ?? null;
-
-  const handleCopyInvite = async () => {
-    if (!displayedInviteCode) return;
-    try {
-      await navigator.clipboard.writeText(displayedInviteCode);
-      setCopiedInvite(true);
-      window.setTimeout(() => setCopiedInvite(false), 2000);
-    } catch {
-      setCopiedInvite(false);
-    }
-  };
-
-  const handleRegenerateInvite = async () => {
-    if (regeneratingInvite) return;
-    setRegeneratingInvite(true);
-    setErrorMessage(null);
-    setSuccessMessage(null);
-    try {
-      const updatedOffice = await regenerateInviteCode(isAdmin ? selectedOfficeId : undefined);
-      if (isAdmin) {
-        setAdminOffices((prev) =>
-          prev.map((office) => (office.id === updatedOffice.id ? updatedOffice : office))
-        );
-      } else {
-        setOverrideInviteCode(updatedOffice.codigo_convite ?? null);
-        void refreshProfile();
-      }
-      setSuccessMessage('Novo código de convite gerado. O código anterior foi invalidado.');
-    } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Não foi possível gerar um novo código de convite.'
-      );
-    } finally {
-      setRegeneratingInvite(false);
-    }
-  };
-
   const activeCount = collaborators.filter((c) => c.is_active).length;
   const maxColaboradores = activeOffice?.max_colaboradores ?? 5;
   const isAtLimit = !isAdmin && activeCount >= maxColaboradores;
+
+  const handleCreateInvite = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isCreatingInvite) return;
+    if (isAdmin && !selectedOfficeId) {
+      setErrorMessage('Selecione o escritório para gerar o convite.');
+      return;
+    }
+
+    setIsCreatingInvite(true);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    try {
+      const created = await createOfficeInvite({
+        role: inviteRole,
+        email_destino: inviteEmail.trim() || undefined,
+        ...(isAdmin && selectedOfficeId ? { escritorio: selectedOfficeId } : {}),
+      });
+      setInvites((prev) => [created, ...prev]);
+      setInviteEmail('');
+      setSuccessMessage(
+        `Convite único ${created.codigo} gerado para o perfil ${USER_ROLE_LABELS[created.role]}.`
+      );
+    } catch (err) {
+      if (err instanceof ApiError) {
+        const firstField = Object.values(err.fieldErrors)[0];
+        setErrorMessage(firstField || err.message);
+      } else {
+        setErrorMessage(
+          err instanceof Error ? err.message : 'Não foi possível gerar o convite de uso único.'
+        );
+      }
+    } finally {
+      setIsCreatingInvite(false);
+    }
+  };
+
+  const handleCopyInvite = async (invite: OfficeInvite) => {
+    try {
+      await navigator.clipboard.writeText(invite.codigo);
+      setCopiedInviteId(invite.id);
+      window.setTimeout(() => {
+        setCopiedInviteId((current) => (current === invite.id ? null : current));
+      }, 2000);
+    } catch {
+      setCopiedInviteId(null);
+    }
+  };
+
+  const handleRevokeInvite = async (invite: OfficeInvite) => {
+    setBusyInviteId(invite.id);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    try {
+      const updated = await revokeOfficeInvite(invite.id);
+      setInvites((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      setSuccessMessage(`Convite ${updated.codigo} revogado com sucesso.`);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Não foi possível revogar o convite.'
+      );
+    } finally {
+      setBusyInviteId(null);
+    }
+  };
 
   const handleCreate = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -225,7 +279,7 @@ export function TeamPage() {
       setSuccessMessage(
         updated.is_active
           ? `Acesso de ${updated.nome} reativado.`
-          : `Acesso de ${updated.nome} desativado e sessões revogadas.`
+          : `Acesso de ${updated.nome} desativado e sessões OAuth 2.0 revogadas.`
       );
       void refreshProfile();
     } catch (err) {
@@ -248,7 +302,7 @@ export function TeamPage() {
             Equipe do escritório
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Cadastre advogados, assistentes e sócios com isolamento automático por escritório.
+            Gere convites de uso único travados por perfil ou gerencie colaboradores do escritório.
           </p>
         </div>
 
@@ -297,45 +351,149 @@ export function TeamPage() {
         </div>
       )}
 
-      {displayedInviteCode && (
-        <section
-          aria-label="Código de convite do escritório"
-          className="mt-6 flex flex-col gap-3 rounded-xl border border-border/60 bg-card px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div className="flex items-start gap-3">
-            <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-            <div>
-              <p className="text-xs font-semibold text-foreground">
-                Código de convite da organização
-              </p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
-                Compartilhe este código com advogados e assistentes para entrarem direto no
-                escritório pelo cadastro.
-              </p>
+      {/* Convites de uso único travados por role */}
+      <section
+        aria-labelledby="office-invites-heading"
+        className="mt-6 rounded-xl border border-border/60 bg-card overflow-hidden"
+      >
+        <div className="flex flex-col gap-4 border-b border-border/50 px-6 py-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-xl">
+            <div className="flex items-center gap-2">
+              <KeyRound className="h-4 w-4 text-primary" aria-hidden="true" />
+              <h2 id="office-invites-heading" className="text-sm font-semibold text-foreground">
+                Convites de uso único
+              </h2>
             </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Cada código aleatório expira em 7 dias, funciona uma única vez e só pode ser utilizado
+              por quem selecionar exatamente o perfil autorizado.
+            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <code className="rounded-lg border border-border bg-background px-3 py-1.5 font-mono text-xs font-semibold tracking-widest text-foreground">
-              {displayedInviteCode}
-            </code>
-            <Button type="button" variant="outline" size="sm" onClick={() => void handleCopyInvite()}>
-              {copiedInvite ? <Check className="mr-1.5 h-3.5 w-3.5" /> : <Copy className="mr-1.5 h-3.5 w-3.5" />}
-              {copiedInvite ? 'Copiado' : 'Copiar código'}
+          <form
+            onSubmit={(e) => void handleCreateInvite(e)}
+            className="flex flex-col gap-2.5 sm:flex-row sm:items-end"
+          >
+            <div>
+              <label htmlFor="invite-role" className="block text-[11px] font-medium text-foreground">
+                Perfil autorizado
+              </label>
+              <select
+                id="invite-role"
+                value={inviteRole}
+                onChange={(e) => setInviteRole(e.target.value as OfficeRole)}
+                className="mt-1 h-9 rounded-lg border border-border bg-background px-2.5 text-xs text-foreground focus:border-primary focus:outline-none"
+              >
+                {OFFICE_ROLE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="invite-email" className="block text-[11px] font-medium text-foreground">
+                Restringir a e-mail (opcional)
+              </label>
+              <input
+                id="invite-email"
+                type="email"
+                maxLength={100}
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                placeholder="colaborador@escritorio.com.br"
+                className="mt-1 h-9 w-full sm:w-56 rounded-lg border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+              />
+            </div>
+
+            <Button type="submit" size="sm" disabled={isCreatingInvite} className="h-9 shrink-0">
+              <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+              {isCreatingInvite ? 'Gerando...' : 'Gerar código único'}
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={regeneratingInvite}
-              onClick={() => void handleRegenerateInvite()}
-            >
-              <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-              {regeneratingInvite ? 'Gerando...' : 'Gerar novo'}
-            </Button>
+          </form>
+        </div>
+
+        {isLoading ? (
+          <div className="px-6 py-8 text-center text-xs text-muted-foreground">
+            Carregando convites...
           </div>
-        </section>
-      )}
+        ) : invites.length === 0 ? (
+          <div className="px-6 py-8 text-center text-xs text-muted-foreground">
+            Nenhum convite de uso único emitido ainda. Selecione o perfil acima para gerar o
+            primeiro código.
+          </div>
+        ) : (
+          <div className="divide-y divide-border/40">
+            {invites.map((invite) => {
+              const isBusy = busyInviteId === invite.id;
+              const isAvailable = invite.status === 'DISPONIVEL';
+              return (
+                <div
+                  key={invite.id}
+                  className="flex flex-col gap-3 px-6 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex flex-wrap items-center gap-3 min-w-0">
+                    <code
+                      className={
+                        isAvailable
+                          ? 'rounded-lg border border-border bg-background px-2.5 py-1 font-mono text-xs font-semibold tracking-wider text-foreground'
+                          : 'rounded-lg border border-border/50 bg-muted/40 px-2.5 py-1 font-mono text-xs tracking-wider text-muted-foreground line-through'
+                      }
+                    >
+                      {invite.codigo}
+                    </code>
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-foreground">
+                        {USER_ROLE_LABELS[invite.role]}
+                        <span className="font-normal text-muted-foreground">
+                          {' '}
+                          · {INVITE_STATUS_LABELS[invite.status]}
+                        </span>
+                      </p>
+                      <p className="text-[11px] text-muted-foreground truncate">
+                        {invite.status === 'UTILIZADO' && invite.used_by_nome
+                          ? `Usado por ${invite.used_by_nome} (${invite.used_by_email}) em ${formatShortDate(invite.used_at)}`
+                          : invite.email_destino
+                            ? `Restrito a ${invite.email_destino} · Validade: ${formatShortDate(invite.expires_at)}`
+                            : `Uso único · Validade: ${formatShortDate(invite.expires_at)}`}
+                      </p>
+                    </div>
+                  </div>
+
+                  {isAvailable && (
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void handleCopyInvite(invite)}
+                      >
+                        {copiedInviteId === invite.id ? (
+                          <Check className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          <Copy className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        {copiedInviteId === invite.id ? 'Copiado' : 'Copiar'}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={isBusy}
+                        onClick={() => void handleRevokeInvite(invite)}
+                      >
+                        <Ban className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                        Revogar
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[340px_1fr]">
         {/* Form: New Collaborator */}

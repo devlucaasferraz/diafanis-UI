@@ -32,7 +32,6 @@ function makeUser(overrides: Partial<AuthUser> = {}): AuthUser {
           id: '22222222-2222-4222-8222-222222222222',
           nome: 'Escritório Alfa Advocacia',
           cnpj: null,
-          codigo_convite: role === 'GESTOR' ? 'DFN-TEST01' : null,
           ativo: true,
           is_mock: false,
           trial_started_at: '2026-11-29T00:00:00Z',
@@ -344,11 +343,11 @@ describe('Fluxos de autenticação JWT (Cookie HttpOnly), Multi-Tenant Escritór
     await user.type(screen.getByLabelText('UF'), 'SP');
     await user.click(screen.getByRole('button', { name: 'Criar escritório e prosseguir' }));
 
-    // Etapa 5: página em desenvolvimento + código de convite + saída para /dashboard
+    // Etapa 5: página em desenvolvimento + orientação de convites únicos + saída para /dashboard
     expect(
       await screen.findByRole('heading', { name: 'Etapa de boas-vindas em desenvolvimento.' })
     ).toBeInTheDocument();
-    expect(screen.getByText('DFN-TEST01')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Gerenciar equipe e convites' })).toBeInTheDocument();
 
     const regCall = fetchSpy.mock.calls.find(([url]) => String(url).includes('/api/auth/register/'));
     expect(JSON.parse(String(regCall?.[1]?.body))).toMatchObject({
@@ -387,11 +386,11 @@ describe('Fluxos de autenticação JWT (Cookie HttpOnly), Multi-Tenant Escritór
     await user.click(screen.getByRole('radio', { name: /Sou advogado/i }));
     await user.click(screen.getByRole('button', { name: 'Prosseguir' }));
 
-    // Etapa 4B: código de convite
+    // Etapa 4B: código de convite de uso único
     expect(
       await screen.findByRole('heading', { name: 'Entre na sua organização.' })
     ).toBeInTheDocument();
-    await user.type(screen.getByLabelText('Código de convite do escritório'), 'alfa-2026');
+    await user.type(screen.getByLabelText('Código de convite de uso único'), 'dfn-8k4p-2m9q');
     await user.click(screen.getByRole('button', { name: 'Entrar no escritório e prosseguir' }));
 
     expect(
@@ -403,8 +402,60 @@ describe('Fluxos de autenticação JWT (Cookie HttpOnly), Multi-Tenant Escritór
       nome: 'Dr. Rafael Nogueira',
       email: 'rafael.novo@alfa.test',
       role: 'ADVOGADO',
-      codigo_convite: 'ALFA-2026',
+      codigo_convite: 'DFN-8K4P-2M9Q',
     });
+  });
+
+  it('exibe erro claro e atalho para Etapa 3 quando convite não corresponde ao perfil selecionado', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url =
+        typeof input === 'string'
+          ? input
+          : input instanceof URL
+            ? input.toString()
+            : input.url;
+      if (url.includes('/api/auth/me/')) {
+        return jsonResponse({ detail: 'Não autenticado.' }, 401);
+      }
+      if (url.includes('/api/auth/register/')) {
+        return jsonResponse(
+          {
+            erro: 'Perfil incompatível com o convite.',
+            detail: 'Este código de convite não está autorizado para o perfil selecionado.',
+            code: 'invite_role_mismatch',
+          },
+          403
+        );
+      }
+      return jsonResponse({}, 404);
+    });
+
+    const user = await open('/cadastro');
+    await user.type(screen.getByLabelText('Nome completo'), 'Camila Secretária');
+    await user.type(screen.getByLabelText('E-mail'), 'camila.nova@alfa.test');
+    await user.type(screen.getByLabelText('Senha', { exact: true }), 'Senha123');
+    await user.type(screen.getByLabelText('Confirmar senha'), 'Senha123');
+    await user.click(screen.getByRole('button', { name: 'Prosseguir' }));
+
+    await screen.findByRole('heading', { name: 'Verifique seu e-mail.' });
+    await user.type(screen.getByLabelText('Dígito 1 de 6'), '123456');
+    await user.click(screen.getByRole('button', { name: 'Prosseguir' }));
+
+    await screen.findByRole('heading', { name: 'Como você atua no escritório?' });
+    await user.click(screen.getByRole('radio', { name: /Sou advogado/i }));
+    await user.click(screen.getByRole('button', { name: 'Prosseguir' }));
+
+    await screen.findByRole('heading', { name: 'Entre na sua organização.' });
+    await user.type(screen.getByLabelText('Código de convite de uso único'), 'DFN-SECR-0001');
+    await user.click(screen.getByRole('button', { name: 'Entrar no escritório e prosseguir' }));
+
+    expect(
+      await screen.findByText(/Este código de convite não está autorizado para o perfil selecionado/i)
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Alterar perfil na Etapa 3' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Como você atua no escritório?' })
+    ).toBeInTheDocument();
   });
 
   it('percorre recuperação e redefinição por código PIN de 6 dígitos', async () => {
