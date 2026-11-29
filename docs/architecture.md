@@ -1,5 +1,8 @@
 # Arquitetura Frontend — Diafanís
 
+Referência: 29/11/2026. Este documento descreve o estado observado no código.
+O [system design](system_design.md) define o alvo e o [plano de implementação](implementation_plan.md) organiza a evolução; propostas nesses documentos ainda não são recursos disponíveis.
+
 ## Contexto e direção
 
 O Diafanís é uma PoC de gestão para escritórios de advocacia, com foco regional em Petrolina/PE e Juazeiro/BA. O workspace reúne dois repositórios independentes: `diafanis-UI` (frontend) e `diafanis-api` (Django REST Framework).
@@ -31,6 +34,8 @@ src/
     triage/            Central de documentos com dados simulados
     messages/          Mensagens, modelos e notificações simuladas
     financial/         Integração de clientes e faturas com a API
+    team/              Equipe e convites integrados à API
+    plans/             Placeholder de planos; sem cobrança integrada
     events/            Diálogo compartilhado de evento
     ui/                Componentes reutilizáveis e elementos da marca
   shared/              Utilitários compartilhados
@@ -51,24 +56,73 @@ src/
 
 As rotas `/`, `/sobre-nos`, `/login`, `/cadastro`, `/esqueci-senha` e `/redefinir-senha` são renderizadas sem o shell operacional. A decisão está em `src/routes/__root.tsx`.
 
-As rotas `/dashboard`, `/calendar`, `/deadlines`, `/triage`, `/messages` e `/financial` usam sidebar, header e menu mobile. Esse shell ainda pertence ao visual anterior e faz parte da migração.
+As rotas `/dashboard`, `/calendar`, `/deadlines`, `/triage`, `/messages`, `/financial`, `/equipe` e `/planos` usam sidebar, header e menu mobile. Esse shell ainda pertence ao visual anterior e faz parte da migração.
 
-Não há proteção de acesso nas rotas atuais. Login e cadastro validam campos localmente; não estabelecem sessão autenticada. A rota de redefinição redireciona para recuperação de senha.
+O `AuthProvider` consulta `/api/auth/me/` para hidratar a sessão por cookie HttpOnly.
+As rotas operacionais exigem autenticação e trial ativo; financeiro e equipe também
+verificam as permissões do perfil. `/planos` continua acessível a contas com trial
+expirado. A autorização efetiva permanece no backend.
+
+O cadastro verifica o e-mail antes de escolher perfil e organização. A interface
+solicita um código real, confirma no backend e envia a comprovação opaca como
+`email_verification_token` ao concluir o cadastro. Contas antigas não verificadas
+também podem confirmar o e-mail no login. Não existe PIN de demonstração na aplicação.
+
+A recuperação solicita um código em `/api/auth/password-reset/start/`, confirma em
+`/confirm/` e envia a nova senha e a comprovação para `/complete/`. Sucesso só é
+mostrado após a API confirmar a alteração; as sessões anteriores são revogadas.
+Reenvio e falhas de envio/validação têm feedback da API. Códigos e comprovações
+ficam apenas no estado em memória da interface. A rota `/redefinir-senha` direciona
+para esse fluxo de recuperação.
+
+## Base de produção
+
+O frontend é publicado diretamente no Cloudflare Workers; não há deploy automático
+por push configurado por esta documentação. A API usa Nginx, Gunicorn e PostgreSQL
+na EC2 via Docker Compose. O runtime usa a role `diafanis_app`, sem superusuário ou
+bypass de RLS. SQLite foi removido.
+
+A permissão compartilhada da API exige `read` para GET/HEAD/OPTIONS e `write` para
+POST/PUT/PATCH/DELETE, tanto com Bearer quanto com cookie, inclusive para ADMIN.
+Escopos insuficientes retornam 403 `insufficient_scope`. RBAC, trial e RLS continuam
+sendo verificações adicionais. Os endpoints públicos de autenticação têm seu
+contrato próprio.
+
+E-mails de autenticação são reais, enviados via Resend SMTP; templates HTML/TXT
+ficam em `accounts/templates/accounts/emails/` no backend. O fluxo de cadastro
+aprovado não mostra etapas numeradas, mantém os campos no formato existente e usa
+títulos/textos à esquerda e a frase lateral fixa “Clareza em cada detalhe.”.
 
 ## Dados e integrações atuais
 
-| Módulo | Fonte de dados e comportamento |
-| --- | --- |
-| Dashboard | Atalhos; indicadores gerenciais previstos ainda pendentes |
-| Calendário | Dados de exemplo e `localStorage`; estrutura mensal fixada em setembro de 2026 |
-| Prazos | Cálculo local simplificado de dias úteis ou corridos; agendamento via `localStorage` |
-| Triagem | Dados simulados e estado local |
-| Mensagens | Dados simulados e estado local; sem disparo real pela UI |
-| Financeiro | CRUD HTTP de faturas e consulta de clientes em `features/financial/api.ts` |
+| Módulo | Interface atual | API atual / lacuna |
+| --- | --- | --- |
+| Dashboard | Atalhos | Sem agregado gerencial integrado |
+| Calendário | Exemplos e localStorage; grade mensal de setembro/2026 | CRUD real de `Evento` e filtros existem; tela não os usa |
+| Prazos | Cálculo local de fins de semana; agenda via localStorage | Motor com feriados cadastrados, memória, simulação e evento vinculado existe; falta integrar e homologar |
+| Documentos/triagem | Exemplos e estado local | Sessões, processos, revisão, histórico e upload/download privados existem; WhatsApp é simulado |
+| Relacionamento/mensagens | Exemplos e estado local | CRUD de mensagens/modelos existe; ação `enviar` só altera timestamp, sem provedor |
+| Financeiro | Faturas/clientes por HTTP; resumo/filtros na UI | CRUD real; método/histórico de recebimento e agregado por período ainda faltam |
+| Equipe e convites | Integração real | Perfis, convites de uso único e gestão do escritório |
+| Planos | Placeholder após trial | Sem assinatura, checkout ou cobrança automática |
+| WhatsApp/bot | Apenas demonstração | Não existe integração, worker nem pipeline de webhook nestes repositórios; confirmado pelo produto |
 
-O simulador exclui apenas sábados e domingos na contagem útil. Feriados e suspensões não são calculados. Demonstrações institucionais não devem ser interpretadas como evidência de capacidades implementadas nos módulos.
+O simulador **da UI operacional** exclui apenas sábados e domingos na contagem útil. Feriados e suspensões não são calculados. O backend já considera feriados/suspensões cadastrados, mas isso não fornece
+calendários automaticamente atualizados nem garante regras homologadas. As quatro
+divergências conhecidas na suíte de prazos precisam ser reavaliadas antes da integração.
+Demonstrações institucionais não devem ser interpretadas como evidência de capacidades implementadas nos módulos.
 
-O cliente financeiro usa `VITE_API_URL` com fallback para a URL remota definida no código. Em localhost e domínios `vercel.app`, prioriza `/api` relativo. O proxy de desenvolvimento em `vite.config.ts` e os rewrites em `vercel.json` apontam para Cloud Run. Há compatibilidade com caminhos legados em caso de 404. Ao trocar o backend, revisar cliente, proxy e rewrites em conjunto.
+Há confirmação fictícia também no backend: `mensagens/views.py::enviar` marca
+`enviado` sem disparo; `triagem/services.py` preenche mensagens/histórico e
+`enviado_whatsapp` a partir de flags. A fase de canal real deve corrigir esses
+contratos e preservar o legado como sem evidência de entrega, sem apagá-lo.
+
+O cliente compartilhado usa `VITE_API_URL` com fallback para `https://api.diafanis.app.br`.
+Em localhost e domínios `vercel.app`, prioriza `/api` relativo. O proxy de desenvolvimento
+e os rewrites da Vercel também apontam para esse domínio. As requisições incluem
+cookies e o cabeçalho `X-Requested-With`. Há compatibilidade com caminhos legados
+de clientes/faturas em caso de 404. Ao trocar o backend, revisar cliente, proxy e
+rewrites em conjunto.
 
 ## Diretrizes de evolução
 

@@ -8,6 +8,9 @@ A **landing page (`/`) e a página Sobre nós (`/sobre-nos`) são a referência 
 
 - [Design system e migração visual](docs/design_system.md)
 - [Arquitetura e estado atual dos módulos](docs/architecture.md)
+- [System design alvo](docs/system_design.md)
+- [Plano de implementação das funcionalidades da landing](docs/implementation_plan.md)
+- [Contribuição e padrão de commits com emojis](CONTRIBUTING.md)
 - [Requisitos funcionais](docs/Documento%20de%20Requisitos%20do%20Sistema%20Diafanís.md)
 
 As imagens em `references/` são referências históricas da PoC. A migração visual não implica que fluxos simulados já estejam integrados à API.
@@ -50,7 +53,7 @@ As imagens em `references/` são referências históricas da PoC. A migração v
 
 Adotamos o seguinte padrão para organização do repositório:
 
-- `main` *(produção)*: Branch principal estável. Responsável pelo pipeline de CI/CD. **Recebe PRs exclusivamente da `develop`**.
+- `main` *(produção)*: Branch principal estável. O frontend é publicado por deploy direto no Cloudflare Workers; não presumir publicação automática por push. **Recebe PRs exclusivamente da `develop`**.
 - `develop` *(desenvolvimento)*: Branch de integração. Aceita PRs vindos das branches de feature.
 - `feature/<nome-da-feature>`: Branches de trabalho criadas para cada funcionalidade ou tela. PRs abertos para `develop` com merge condicionado à aprovação em Code Review.
 
@@ -61,7 +64,7 @@ Trabalhamos em pares para revisão cruzada de código.
 
 ### Para quem abre o PR (Bom senso e atomicidade):
 - **PRs atômicos:** Foque em uma única tela, funcionalidade ou correção.
-- **Commits claros:** Mensagens descritivas explicando o que cada commit realizou.
+- **Commits claros:** Emoji descritivo + tipo + resultado em português, conforme [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Evite PRs gigantescos:** Não acumule milhares de linhas alteradas em poucos commits.
 
 ### Diretrizes para a Revisão (Code Review criterioso):
