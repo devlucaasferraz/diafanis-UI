@@ -1,0 +1,67 @@
+/* Fechamento — conexão humana com o cliente */
+.about-contact {
+  position: relative;
+  isolation: isolate;
+  padding-top: clamp(104px, 11vw, 176px);
+  padding-bottom: clamp(120px, 12vw, 196px);
+}
+
+.about-contact::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 22% 52%, rgba(75, 128, 176, 0.14), transparent 58%);
+}
+
+.about-contact-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: clamp(32px, 7vw, 112px);
+  align-items: end;
+}
+
+.about-contact-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.about-page .about-contact-action > p {
+  font-size: clamp(18px, 1.45vw, 23px);
+  line-height: 1.62;
+  color: #c5cdd8;
+  max-width: 40ch;
+}
+
+.about-contact-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px 32px;
+  margin-top: 32px;
+}
+
+.about-page .about-contact-cta,
+.about-page .about-contact-cta:hover {
+  text-decoration: none;
+}
+
+.about-contact-email {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 16px;
+  color: var(--about-muted);
+  overflow-wrap: anywhere;
+  transition: color 0.2s ease;
+}
+
+.about-contact-email:hover {
+  color: var(--about-ink);
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+

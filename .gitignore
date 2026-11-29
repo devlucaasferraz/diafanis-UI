@@ -18,9 +18,27 @@ dist-ssr/
 
 # Environment variables & secrets
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 *.env
+secrets/
+.secrets/
+.ssh/
+id_rsa
+id_ed25519
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+
+# Local deployment state and backups
+.wrangler/
+.releases/
+backups/
+*.dump
+*.backup
+*.sql.gz
 
 # Logs
 npm-debug.log*

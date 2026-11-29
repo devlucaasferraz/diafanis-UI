@@ -1,68 +1,12 @@
 {
   "rewrites": [
     {
-      "source": "/api/faturas/:id/",
-      "destination": "https://api.diafanis.app.br/api/faturas/:id/"
+      "source": "/api/:path*/",
+      "destination": "https://api.diafanis.app.br/api/:path*/"
     },
     {
-      "source": "/api/faturas/:id",
-      "destination": "https://api.diafanis.app.br/api/faturas/:id/"
-    },
-    {
-      "source": "/api/faturas/",
-      "destination": "https://api.diafanis.app.br/api/faturas/"
-    },
-    {
-      "source": "/api/faturas",
-      "destination": "https://api.diafanis.app.br/api/faturas/"
-    },
-    {
-      "source": "/api/faturasfaturas/:id/",
-      "destination": "https://api.diafanis.app.br/api/faturasfaturas/:id/"
-    },
-    {
-      "source": "/api/faturasfaturas/:id",
-      "destination": "https://api.diafanis.app.br/api/faturasfaturas/:id/"
-    },
-    {
-      "source": "/api/faturasfaturas/",
-      "destination": "https://api.diafanis.app.br/api/faturasfaturas/"
-    },
-    {
-      "source": "/api/faturasfaturas",
-      "destination": "https://api.diafanis.app.br/api/faturasfaturas/"
-    },
-    {
-      "source": "/api/clientes/:id/",
-      "destination": "https://api.diafanis.app.br/api/clientes/:id/"
-    },
-    {
-      "source": "/api/clientes/:id",
-      "destination": "https://api.diafanis.app.br/api/clientes/:id/"
-    },
-    {
-      "source": "/api/clientes/",
-      "destination": "https://api.diafanis.app.br/api/clientes/"
-    },
-    {
-      "source": "/api/clientes",
-      "destination": "https://api.diafanis.app.br/api/clientes/"
-    },
-    {
-      "source": "/api/clientesclientes/:id/",
-      "destination": "https://api.diafanis.app.br/api/clientesclientes/:id/"
-    },
-    {
-      "source": "/api/clientesclientes/:id",
-      "destination": "https://api.diafanis.app.br/api/clientesclientes/:id/"
-    },
-    {
-      "source": "/api/clientesclientes/",
-      "destination": "https://api.diafanis.app.br/api/clientesclientes/"
-    },
-    {
-      "source": "/api/clientesclientes",
-      "destination": "https://api.diafanis.app.br/api/clientesclientes/"
+      "source": "/api/:path*",
+      "destination": "https://api.diafanis.app.br/api/:path*/"
     },
     {
       "source": "/api/triagens/:path*",

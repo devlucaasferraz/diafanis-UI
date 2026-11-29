@@ -1,0 +1,107 @@
+/* Hero full-width alinhada à landing page, com SideRays em full-bleed */
+.about-hero {
+  position: relative;
+  min-height: 760px;
+  height: 100svh;
+  max-height: 1080px;
+  padding: 145px var(--about-gutter) 84px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.about-hero-visual {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 78% 24%, rgba(75, 128, 176, 0.22), transparent 62%);
+}
+
+.about-hero-rays {
+  position: absolute;
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  will-change: transform;
+}
+
+.about-hero-veil {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(0deg, #000 2%, transparent 38%, transparent 82%, rgba(0, 0, 0, 0.45) 100%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.52) 0%, transparent 52%);
+}
+
+.about-hero-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 6%;
+  align-items: end;
+  width: 100%;
+}
+
+.about-page h1 {
+  font-size: clamp(48px, 6vw, 98px);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  word-spacing: 0.02em;
+  line-height: 1.06;
+  color: var(--about-ink);
+}
+
+.about-page h2 {
+  font-size: clamp(36px, 4.4vw, 68px);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  word-spacing: 0.02em;
+  line-height: 1.12;
+  color: var(--about-ink);
+}
+
+.about-hero-aside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-bottom: 6px;
+}
+
+.about-page .about-lead {
+  font-size: clamp(18px, 1.55vw, 24px);
+  line-height: 1.58;
+  letter-spacing: -0.015em;
+  color: #cfd6e0;
+  max-width: 34ch;
+}
+
+.about-hero-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 28px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.45);
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--about-ink);
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.about-hero-link svg {
+  transition: transform 0.22s ease;
+}
+
+.about-hero-link:hover {
+  color: #fff;
+  border-bottom-color: var(--about-accent);
+}
+
+.about-hero-link:hover svg {
+  transform: translateY(3px);
+}
+
