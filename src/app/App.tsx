@@ -9,6 +9,7 @@ import { Route as deadlinesRoute } from '@/routes/deadlines';
 import { Route as triageRoute } from '@/routes/triage';
 import { Route as messagesRoute } from '@/routes/messages';
 import { Route as financialRoute } from '@/routes/financial';
+import { Route as teamRoute } from '@/routes/team';
 import { loginRoute, signupRoute, recoveryRoute, resetRoute } from '@/routes/auth';
 import { FeatureInProgress } from '@/features/ui/feature-in-progress';
 
@@ -26,6 +27,7 @@ const routeTree = rootRoute.addChildren([
   triageRoute,
   messagesRoute,
   financialRoute,
+  teamRoute,
 ]);
 
 export const router = createRouter({

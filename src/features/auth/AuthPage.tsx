@@ -8,36 +8,33 @@ import { useAuth } from './AuthContext';
 import { AuthResult } from './AuthResult';
 import { AuthLayout } from './AuthLayout';
 import { AuthField } from './AuthFields';
+import { SignupFlow } from './SignupFlow';
 import { SocialLogin, type SocialProvider } from './SocialLogin';
-import { loginSchema, signupSchema } from './validation';
+import { loginSchema } from './validation';
+import { requestEmailCode } from './api';
+import type { LoginPayload } from './types';
+import { VerifyLoginEmail } from './VerifyLoginEmail';
 
 export type AuthMode = 'login' | 'signup';
-const copy = {
-  login: {
-    title: 'Bom ter você de volta.',
-    description: 'Entre na sua conta para continuar.',
-    action: 'Entrar',
-    pending: 'Entrando...',
-  },
-  signup: {
-    title: 'Comece seus 30 dias de teste.',
-    description: 'Crie sua conta no Diafanís e experimente a plataforma com ambiente isolado.',
-    action: 'Iniciar teste de 30 dias',
-    pending: 'Criando conta...',
-  },
-};
 
 export function AuthPage({ mode }: { mode: AuthMode }) {
+  if (mode === 'signup') {
+    return <SignupFlow />;
+  }
+  return <LoginFlow />;
+}
+
+function LoginFlow() {
   const navigate = useNavigate();
-  const { login, registerTrial } = useAuth();
+  const { login } = useAuth();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [emailStep, setEmailStep] = useState(false);
   const [provider, setProvider] = useState<SocialProvider | null>(null);
+  const [pendingVerification, setPendingVerification] = useState<{ payload: LoginPayload; challengeId: string } | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const isAccess = mode === 'login' || mode === 'signup';
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -45,8 +42,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
 
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form));
-    const schema = { login: loginSchema, signup: signupSchema }[mode];
-    const result = schema.safeParse(values);
+    const result = loginSchema.safeParse(values);
     if (!result.success) {
       const next: Record<string, string> = {};
       result.error.issues.forEach((issue) => {
@@ -64,30 +60,25 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
     setIsSubmitting(true);
 
     try {
-      if (mode === 'login') {
-        const parsed = result.data as { email: string; password: string };
-        const user = await login({ email: parsed.email, password: parsed.password });
-        form.reset();
-        if (!user.is_admin && user.is_trial_expired) {
-          void navigate({ to: '/planos' });
-        } else {
-          void navigate({ to: '/dashboard' });
-        }
-        return;
-      }
-
-      const parsed = result.data as { name: string; email: string; password: string };
-      await registerTrial({
-        nome: parsed.name,
-        email: parsed.email,
-        password: parsed.password,
-      });
+      const user = await login({ email: result.data.email, password: result.data.password });
       form.reset();
-      void navigate({ to: '/dashboard' });
+      if (!user.is_admin && user.is_trial_expired) {
+        void navigate({ to: '/planos' });
+      } else {
+        void navigate({ to: '/dashboard' });
+      }
     } catch (err) {
       if (err instanceof ApiError) {
+        if (err.code === 'email_not_verified') {
+          try {
+            const challenge = await requestEmailCode(result.data.email);
+            setPendingVerification({ payload: result.data, challengeId: challenge.challenge_id });
+          } catch (sendError) {
+            setFormError(sendError instanceof Error ? sendError.message : 'Não foi possível enviar o código.');
+          }
+          return;
+        }
         const mappedFields: Record<string, string> = {};
-        if (err.fieldErrors.nome) mappedFields.name = err.fieldErrors.nome;
         if (err.fieldErrors.email) mappedFields.email = err.fieldErrors.email;
         if (err.fieldErrors.password) mappedFields.password = err.fieldErrors.password;
         if (Object.keys(mappedFields).length > 0) {
@@ -115,27 +106,31 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
     requestAnimationFrame(() => heading.current?.focus());
   };
 
-  const accessSwitch = isAccess ? (
+  const accessSwitch = (
     <p className="auth-switch">
-      {mode === 'login' ? 'Não tem uma conta?' : 'Já tem uma conta?'}{' '}
-      <Link to={mode === 'login' ? '/cadastro' : '/login'}>
-        {mode === 'login' ? 'Criar conta' : 'Entrar'}
-      </Link>
+      Não tem uma conta? <Link to="/cadastro">Criar conta</Link>
     </p>
-  ) : undefined;
+  );
 
   const chooseEmail = () => {
     setProvider(null);
     setEmailStep(true);
     setFormError(null);
-    requestAnimationFrame(() =>
-      document.getElementById(mode === 'signup' ? 'auth-name' : 'auth-email')?.focus()
-    );
+    requestAnimationFrame(() => document.getElementById('auth-email')?.focus());
   };
 
   return (
     <AuthLayout headerAction={accessSwitch}>
-      {provider ? (
+      {pendingVerification ? <VerifyLoginEmail
+        email={pendingVerification.payload.email}
+        initialChallengeId={pendingVerification.challengeId}
+        onBack={() => setPendingVerification(null)}
+        onVerified={async () => {
+          const user = await login(pendingVerification.payload);
+          setPendingVerification(null);
+          void navigate({ to: !user.is_admin && user.is_trial_expired ? '/planos' : '/dashboard' });
+        }}
+      /> : provider ? (
         <AuthResult title={`Acesso com ${provider} em breve.`} headingRef={heading}>
           <p>
             No momento, o acesso ao Diafanís é realizado por e-mail e senha para garantir o
@@ -154,12 +149,10 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
             Voltar às opções
           </button>
         </AuthResult>
-      ) : isAccess && !emailStep ? (
+      ) : !emailStep ? (
         <div className="auth-welcome">
           <BrandMark className="auth-brand-prism auth-welcome-mark" />
-          <h1>
-            {mode === 'login' ? 'Boas-vindas ao Diafanís.' : 'Comece seu teste de 30 dias.'}
-          </h1>
+          <h1>Boas-vindas ao Diafanís.</h1>
           <div className="auth-methods">
             <SocialLogin onSelect={selectProvider} />
             <button type="button" className="auth-email-option" onClick={chooseEmail}>
@@ -173,26 +166,14 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
       ) : (
         <>
           <header className="auth-heading">
-            <h1>{copy[mode].title}</h1>
-            <p>{copy[mode].description}</p>
+            <h1>Bom ter você de volta.</h1>
+            <p>Entre na sua conta para continuar.</p>
           </header>
           <form ref={formRef} onSubmit={(e) => void submit(e)} noValidate className="auth-form">
             {formError && (
               <p role="alert" className="auth-form-alert">
                 {formError}
               </p>
-            )}
-            {mode === 'signup' && (
-              <AuthField
-                id="auth-name"
-                name="name"
-                label="Seu nome"
-                autoComplete="name"
-                placeholder="Nome completo"
-                required
-                maxLength={100}
-                error={errors.name}
-              />
             )}
             <AuthField
               id="auth-email"
@@ -210,29 +191,14 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
               name="password"
               label="Senha"
               type="password"
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              placeholder={mode === 'login' ? 'Sua senha' : 'Crie sua senha'}
+              autoComplete="current-password"
+              placeholder="Sua senha"
               required
               error={errors.password}
-              hint={mode !== 'login' ? 'Pelo menos 8 caracteres, com letra e número.' : undefined}
             />
-            {mode === 'signup' && (
-              <AuthField
-                id="auth-confirm"
-                name="confirmPassword"
-                label="Confirmar senha"
-                type="password"
-                autoComplete="new-password"
-                placeholder="Repita a senha"
-                required
-                error={errors.confirmPassword}
-              />
-            )}
-            {mode === 'login' && (
-              <Link to="/esqueci-senha" className="auth-forgot">
-                Esqueci minha senha
-              </Link>
-            )}
+            <Link to="/esqueci-senha" className="auth-forgot">
+              Esqueci minha senha
+            </Link>
             <BrandButton
               shape="rectangular"
               type="submit"
@@ -240,28 +206,21 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
               disabled={isSubmitting}
               className="auth-primary"
             >
-              {isSubmitting ? copy[mode].pending : copy[mode].action}
+              {isSubmitting ? 'Entrando...' : 'Entrar'}
             </BrandButton>
           </form>
-          {isAccess ? (
-            <button
-              type="button"
-              className="auth-text-button"
-              onClick={() => {
-                setEmailStep(false);
-                setErrors({});
-                setFormError(null);
-              }}
-            >
-              <ArrowLeft size={16} aria-hidden="true" />
-              Outras formas de acesso
-            </button>
-          ) : (
-            <Link to="/login" className="auth-text-button">
-              <ArrowLeft size={16} aria-hidden="true" />
-              Voltar para o login
-            </Link>
-          )}
+          <button
+            type="button"
+            className="auth-text-button"
+            onClick={() => {
+              setEmailStep(false);
+              setErrors({});
+              setFormError(null);
+            }}
+          >
+            <ArrowLeft size={16} aria-hidden="true" />
+            Outras formas de acesso
+          </button>
         </>
       )}
     </AuthLayout>

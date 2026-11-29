@@ -15,6 +15,7 @@ const getPageTitle = (path: string): string => {
   if (path.startsWith('/triage')) return 'Central de Documentos';
   if (path.startsWith('/messages')) return 'Notificações & Mensagens';
   if (path.startsWith('/financial')) return 'Gestão Financeira';
+  if (path.startsWith('/equipe')) return 'Equipe do Escritório';
   return 'Dashboard Executivo';
 };
 
