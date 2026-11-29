@@ -63,12 +63,58 @@ Radix/shadcn continua sendo uma base técnica de composição e acessibilidade. 
 
 A identidade institucional atual é escura independentemente do tema global. O suporte claro/escuro das features anteriores existe, mas ainda não há uma especificação consolidada da nova identidade em tema claro.
 
+## Especificação operacional alvo (29/11/2026)
+
+Esta seção orienta a migração; ainda não representa CSS/componentes instalados.
+O cadastro aprovado é a referência de minimalismo: textos e títulos à esquerda,
+campos com disposição funcional, frase lateral fixa e nenhuma etapa decorativa.
+A landing define a identidade; as cenas de Soluções definem a composição de cada tarefa.
+
+| Elemento | Direção operacional |
+| --- | --- |
+| Canvas/superfície | Base `#000`, superfície `#131313`, texto `#f4f4f1`; bordas neutras discretas, sem azul como cor estrutural |
+| Tipografia | Manrope compartilhada; corpo 14–16px, metadados 12–13px, títulos 28–36px/400–500; números monetários alinhados e legíveis |
+| Espaçamento | Escala proposta 4/8/12/16/24/32/48px; respiro entre seções sem criar hero dentro de toda tela |
+| Cabeçalho de tela | Título e contexto curto à esquerda; ação principal clara; filtros junto ao conteúdo, sem parágrafos instrutivos redundantes |
+| Listas e tabelas | Cabeçalho estável, seleção/filtros/paginação, detalhes sob demanda; indicadores apenas quando ajudam uma decisão |
+| Estados | Carregando, vazio, sem resultado, erro recuperável, sem permissão e sucesso real; nunca popular vazio com mock |
+| Cor | Reservada a status, prioridade, foco e ação destrutiva; rótulo/ícone acompanha a cor; validar contraste, não copiar tons translúcidos da animação cegamente |
+| Movimento | Feedback curto; sem cursor roteirizado, autoplay, transições por etapa ou WebGL no caminho operacional |
+
+### Componentes a consolidar
+
+- `AppShell`: navegação desktop/mobile e contexto do escritório. Rótulos curtos: Visão geral, Calendário, Prazos, Financeiro, Documentos, Clientes e Equipe. Nomes de rotas existentes podem ser preservados durante a migração; mensagens ficam ligadas ao relacionamento do cliente, sem sumir com notificações internas.
+- `PageHeader`, `Toolbar`, `DataTable`, `EntityList` e `DetailPane`: base comum para listas/detalhes. Sem cards adicionais para envolver cada bloco de informação.
+- `FormField`, `Dialog/Drawer`, `DateTimeField`, `EmptyState`, `InlineAlert` e `StatusLabel`: acessibilidade e estados consistentes. Avaliar os componentes existentes antes de criar duplicatas.
+- `EventDialog` existente: reaproveitar sua interação/estética, substituindo o salvamento local por contrato de domínio na tela operacional. A demo continua isolada da API de produção.
+- Tokens semânticos propostos: `--app-bg`, `--app-surface`, `--app-text`, `--app-muted`, `--app-border`, `--app-focus` e estados semânticos. Consolidar valores compartilhados sem importar a folha inteira da landing nas features.
+
+### Aplicação às cinco cenas
+
+| Tela | Composição de referência | Adaptação necessária |
+| --- | --- | --- |
+| Calendário | Semana, eventos discretos e detalhe de audiência | Semana/mês/lista reais, filtros e criação acessível |
+| Prazos | Formulário lateral, memória e resultado com adicionar evento | Dados/resultado do backend, fonte e cobertura do calendário |
+| Financeiro | Dois totais, tabela limpa e drawer de recebimento | Período claro, estados completos e confirmação persistida |
+| Documentos | Clientes à esquerda e documentos/histórico no detalhe | Paginação/busca, permissão de arquivo e atendimento com responsável |
+| Relacionamento | Sugestões à esquerda e edição por cliente | Rascunho, revisão, envio com estados reais e falhas parciais |
+
+Migrar primeiro o shell e uma tela representativa, depois os módulos em fatias
+verticais do [plano](implementation_plan.md). Não usar um find/replace global de
+cores nem envolver componentes antigos em uma superfície escura para considerar a
+migração concluída. Tema claro antigo não serve como especificação de tema claro
+novo; essa variante requer tokens e revisão próprios antes de ser anunciada.
+
+Revisar cada tela em desktop (incluindo 1280px), mobile de 360–390px e zoom de 200%,
+com teclado, foco no retorno de modais e leitor de tela nos controles relevantes.
+Critérios de aceite incluem estados reais e autorização, além do print visual.
+
 ## Migração das features
 
 | Área | Situação visual |
 | --- | --- |
 | Landing e Sobre nós | Referências vigentes da nova UI |
-| Autenticação | Já incorpora elementos da marca; deve ser conferida junto às referências principais |
+| Autenticação | Cadastro/recovery e e-mails revisados e aprovados; preservar a composição dos campos e o alinhamento à esquerda |
 | Dashboard, calendário, prazos, triagem, mensagens e financeiro | Migração visual pendente; não usar como referência estética para novas telas |
 | Sidebar e header internos | Estrutura existente a adaptar à nova identidade |
 

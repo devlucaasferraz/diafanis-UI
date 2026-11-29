@@ -7,23 +7,29 @@ import { AuthLayout } from './AuthLayout';
 import { PinInput } from './PinInput';
 import { AuthField } from './AuthFields';
 import { pinSchema, recoverySchema, resetSchema } from './validation';
+import { completePasswordReset, confirmEmailCode, requestEmailCode } from './api';
+import { useAuth } from './AuthContext';
 
 type Step = 'email' | 'sent' | 'pin' | 'password' | 'complete';
-const DEMO_PIN = '123456';
 
 export function PasswordRecovery() {
+  const { refreshProfile } = useAuth();
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [resent, setResent] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [challengeId, setChallengeId] = useState('');
+  const [verificationToken, setVerificationToken] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   const changeStep = (next: Step) => {
     setErrors({});
     setStep(next);
     requestAnimationFrame(() => next === 'pin' ? document.getElementById('pin-0')?.focus() : heading.current?.focus());
   };
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isSubmitting) return;
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form));
     const schema = step === 'email' ? recoverySchema : step === 'pin' ? pinSchema : resetSchema;
@@ -39,13 +45,47 @@ export function PasswordRecovery() {
       showErrors(next);
       return;
     }
-    if (step === 'pin' && values.pin !== DEMO_PIN) {
-      showErrors({ pin: 'Código inválido. Confira os 6 dígitos.' });
-      return;
+    setIsSubmitting(true);
+    setErrors({});
+    try {
+      if (step === 'email') {
+        const address = String(values.email).trim();
+        const challenge = await requestEmailCode(address, 'password-reset');
+        setEmail(address);
+        setChallengeId(challenge.challenge_id);
+        setVerificationToken('');
+        setResent(false);
+      } else if (step === 'pin') {
+        setVerificationToken(await confirmEmailCode(challengeId, String(values.pin), 'password-reset'));
+      } else {
+        await completePasswordReset(email, verificationToken, String(values.password));
+        await refreshProfile();
+        setVerificationToken('');
+      }
+      form.reset();
+      changeStep(step === 'email' ? 'sent' : step === 'pin' ? 'password' : 'complete');
+    } catch (err) {
+      setErrors({ [step === 'pin' ? 'pin' : 'form']: err instanceof Error ? err.message : 'Não foi possível concluir a solicitação.' });
+    } finally {
+      setIsSubmitting(false);
     }
-    if (step === 'email') { setEmail(String(values.email).trim()); setResent(false); }
-    form.reset();
-    changeStep(step === 'email' ? 'sent' : step === 'pin' ? 'password' : 'complete');
+  };
+
+  const resendCode = async () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    setResent(false);
+    setErrors({});
+    try {
+      const challenge = await requestEmailCode(email, 'password-reset');
+      setChallengeId(challenge.challenge_id);
+      setVerificationToken('');
+      setResent(true);
+    } catch (err) {
+      setErrors({ form: err instanceof Error ? err.message : 'Não foi possível reenviar o código.' });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return <AuthLayout hideHeader={step === 'sent' || step === 'complete'}>
@@ -62,10 +102,11 @@ export function PasswordRecovery() {
           <AuthField id="recovery-password" name="password" type="password" label="Nova senha" autoComplete="new-password" required error={errors.password} hint="Pelo menos 8 caracteres, com letra e número." />
           <AuthField id="recovery-confirm" name="confirmPassword" type="password" label="Confirmar senha" autoComplete="new-password" required error={errors.confirmPassword} />
         </>}
-        <BrandButton type="submit" shape="rectangular" fullWidth className="auth-primary">{step === 'email' ? 'Recuperar acesso' : step === 'pin' ? 'Verificar código' : 'Salvar nova senha'}</BrandButton>
+        {errors.form && <p role="alert">{errors.form}</p>}
+        <BrandButton type="submit" disabled={isSubmitting} shape="rectangular" fullWidth className="auth-primary">{isSubmitting ? 'Aguarde...' : step === 'email' ? 'Recuperar acesso' : step === 'pin' ? 'Verificar código' : 'Salvar nova senha'}</BrandButton>
       </form>
       {step === 'pin' ? <>
-        <div className="auth-pin-resend"><span>Não recebeu?</span><button type="button" onClick={() => { setResent(true); setErrors({}); }}>Reenviar código</button></div>
+        <div className="auth-pin-resend"><span>Não recebeu?</span><button type="button" disabled={isSubmitting} onClick={() => void resendCode()}>Reenviar código</button></div>
         {resent && <p role="status" className="auth-resend-status">Se houver uma conta com este e-mail, você receberá um novo código.</p>}
         <button type="button" className="auth-text-button" onClick={() => { setResent(false); changeStep('email'); }}><ArrowLeft size={16} aria-hidden="true" />Alterar e-mail</button>
       </> : <Link to="/login" className="auth-text-button"><ArrowLeft size={16} aria-hidden="true" />Voltar para o login</Link>}

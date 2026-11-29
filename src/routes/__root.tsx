@@ -61,7 +61,14 @@ function SessionLoadingScreen() {
 
 function RootComponent() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const { isAuthenticated, isLoading, isAdmin, isTrialExpired } = useAuth();
+  const {
+    isAuthenticated,
+    isLoading,
+    isAdmin,
+    isTrialExpired,
+    canAccessFinancial,
+    canManageTeam,
+  } = useAuth();
 
   if (PUBLIC_PATHS.has(pathname)) {
     return <Outlet />;
@@ -81,6 +88,14 @@ function RootComponent() {
 
   if (!isAdmin && isTrialExpired) {
     return <Navigate to="/planos" replace />;
+  }
+
+  if (pathname.startsWith('/financial') && !canAccessFinancial) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  if (pathname.startsWith('/equipe') && !canManageTeam) {
+    return <Navigate to="/dashboard" replace />;
   }
 
   return (

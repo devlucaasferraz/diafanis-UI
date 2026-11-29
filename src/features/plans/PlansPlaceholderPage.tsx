@@ -9,7 +9,8 @@ const PLAN_SLOTS = [
   {
     tier: 'Plano 01',
     name: 'Essencial',
-    summary: 'Para advocacia autônoma que precisa de prazos, agenda e controle financeiro sem ruído.',
+    summary:
+      'Para advocacia autônoma que precisa de prazos, agenda e controle financeiro sem ruído.',
     highlights: [
       'Ambiente isolado com proteção de dados (RLS)',
       'Motor de prazos e calendário integrado',
@@ -20,21 +21,23 @@ const PLAN_SLOTS = [
   {
     tier: 'Plano 02',
     name: 'Escritório',
-    summary: 'Para bancas em crescimento com triagem documental, modelos de mensagem e operação em equipe.',
+    summary:
+      'Para bancas em crescimento com triagem documental, modelos de mensagem e operação em equipe.',
     highlights: [
       'Tudo do plano Essencial',
-      'Central de documentos e fluxo de triagem',
-      'Modelos de mensagens e notificações internas',
+      'Colaboradores com perfis de acesso (Gestor, Advogado, Assistente)',
+      'Central de documentos, triagem e notificações internas',
     ],
     featured: true,
   },
   {
     tier: 'Plano 03',
     name: 'Corporativo',
-    summary: 'Para operações jurídicas com volume ampliado, governança dedicada e acompanhamento prioritário.',
+    summary:
+      'Para operações jurídicas com volume ampliado, governança dedicada e acompanhamento prioritário.',
     highlights: [
       'Tudo do plano Escritório',
-      'Suporte prioritário e implantação assistida',
+      'Limite ampliado de colaboradores e suporte prioritário',
       'Configurações sob medida para múltiplas comarcas',
     ],
     featured: false,
@@ -42,13 +45,22 @@ const PLAN_SLOTS = [
 ] as const;
 
 export function PlansPlaceholderPage() {
-  const { user, isTrialExpired, trialDaysRemaining, logout } = useAuth();
+  const { user, escritorio, canManagePlans, isTrialExpired, trialDaysRemaining, logout } =
+    useAuth();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
     await logout();
     void navigate({ to: '/login' });
   };
+
+  const expiredHeading = canManagePlans
+    ? 'Escolha um plano para retomar seu ambiente.'
+    : 'O período de teste do seu escritório foi encerrado.';
+
+  const expiredDescription = canManagePlans
+    ? 'Os dados do seu escritório continuam preservados e isolados com segurança. A página completa de planos e contratação está sendo finalizada; selecione futuramente um dos três planos abaixo ou fale com a equipe Diafanís para liberar o acesso.'
+    : 'Os dados do escritório continuam preservados e isolados com segurança. Solicite ao gestor responsável pela conta que contrate um dos planos abaixo ou fale com a equipe Diafanís para reativar o acesso da equipe.';
 
   return (
     <div className="plans-page">
@@ -59,7 +71,11 @@ export function PlansPlaceholderPage() {
         </Link>
 
         <div className="plans-header-actions">
-          {user && <span className="plans-account-label">{user.email}</span>}
+          {user && (
+            <span className="plans-account-label">
+              {escritorio?.nome ? `${escritorio.nome} · ${user.email}` : user.email}
+            </span>
+          )}
           <button type="button" className="plans-signout" onClick={() => void handleLogout()}>
             <LogOut size={15} aria-hidden="true" />
             <span>Sair</span>
@@ -78,12 +94,12 @@ export function PlansPlaceholderPage() {
           </p>
           <h1>
             {isTrialExpired
-              ? 'Escolha um plano para retomar seu ambiente.'
+              ? expiredHeading
               : 'Três planos principais para acompanhar seu escritório.'}
           </h1>
           <p>
             {isTrialExpired
-              ? 'Os seus dados continuam preservados e isolados com segurança. A página completa de planos e contratação está sendo finalizada; selecione futuramente um dos três planos abaixo ou fale com a equipe Diafanís para liberar o acesso.'
+              ? expiredDescription
               : 'Esta seção reserva a estrutura dos três planos principais do Diafanís, que serão detalhados na próxima etapa.'}
           </p>
         </section>
