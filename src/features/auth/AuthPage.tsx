@@ -11,6 +11,9 @@ import { AuthField } from './AuthFields';
 import { SignupFlow } from './SignupFlow';
 import { SocialLogin, type SocialProvider } from './SocialLogin';
 import { loginSchema } from './validation';
+import { requestEmailCode } from './api';
+import type { LoginPayload } from './types';
+import { VerifyLoginEmail } from './VerifyLoginEmail';
 
 export type AuthMode = 'login' | 'signup';
 
@@ -29,6 +32,7 @@ function LoginFlow() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [emailStep, setEmailStep] = useState(false);
   const [provider, setProvider] = useState<SocialProvider | null>(null);
+  const [pendingVerification, setPendingVerification] = useState<{ payload: LoginPayload; challengeId: string } | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -65,6 +69,15 @@ function LoginFlow() {
       }
     } catch (err) {
       if (err instanceof ApiError) {
+        if (err.code === 'email_not_verified') {
+          try {
+            const challenge = await requestEmailCode(result.data.email);
+            setPendingVerification({ payload: result.data, challengeId: challenge.challenge_id });
+          } catch (sendError) {
+            setFormError(sendError instanceof Error ? sendError.message : 'Não foi possível enviar o código.');
+          }
+          return;
+        }
         const mappedFields: Record<string, string> = {};
         if (err.fieldErrors.email) mappedFields.email = err.fieldErrors.email;
         if (err.fieldErrors.password) mappedFields.password = err.fieldErrors.password;
@@ -108,7 +121,16 @@ function LoginFlow() {
 
   return (
     <AuthLayout headerAction={accessSwitch}>
-      {provider ? (
+      {pendingVerification ? <VerifyLoginEmail
+        email={pendingVerification.payload.email}
+        initialChallengeId={pendingVerification.challengeId}
+        onBack={() => setPendingVerification(null)}
+        onVerified={async () => {
+          const user = await login(pendingVerification.payload);
+          setPendingVerification(null);
+          void navigate({ to: !user.is_admin && user.is_trial_expired ? '/planos' : '/dashboard' });
+        }}
+      /> : provider ? (
         <AuthResult title={`Acesso com ${provider} em breve.`} headingRef={heading}>
           <p>
             No momento, o acesso ao Diafanís é realizado por e-mail e senha para garantir o

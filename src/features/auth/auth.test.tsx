@@ -76,6 +76,20 @@ function jsonResponse(payload: unknown, status = 200) {
   });
 }
 
+function emailEndpointResponse(url: string, init?: RequestInit): Response | undefined {
+  if (/\/api\/auth\/(email|password-reset)\/start\//.test(url)) {
+    return jsonResponse({ challenge_id: '33333333-3333-4333-8333-333333333333', expires_in: 600, resend_after: 60 });
+  }
+  if (/\/api\/auth\/(email|password-reset)\/confirm\//.test(url)) {
+    const payload = JSON.parse(String(init?.body ?? '{}'));
+    return payload.code === '123456'
+      ? jsonResponse({ verification_token: 'email-proof', expires_in: 600 })
+      : jsonResponse({ detail: 'Código inválido. Confira os 6 dígitos.' }, 400);
+  }
+  if (url.includes('/api/auth/password-reset/complete/')) return jsonResponse({ detail: 'Senha alterada.' });
+  return undefined;
+}
+
 function mockAuthApi(
   options: {
     meUser?: AuthUser | null;
@@ -83,13 +97,15 @@ function mockAuthApi(
     registerSession?: AuthSessionResponse;
   } = {}
 ) {
-  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url =
       typeof input === 'string'
         ? input
         : input instanceof URL
           ? input.toString()
           : input.url;
+    const emailResponse = emailEndpointResponse(url, init);
+    if (emailResponse) return emailResponse;
     if (url.includes('/api/auth/me/')) {
       return options.meUser
         ? jsonResponse(options.meUser, 200)
@@ -140,7 +156,7 @@ async function open(path: string, emailStep = true) {
   return user;
 }
 
-describe('Fluxos de autenticação JWT (Cookie HttpOnly), Multi-Tenant Escritório e RBAC', () => {
+describe('Fluxos de autenticação OAuth (Cookie HttpOnly), Multi-Tenant Escritório e RBAC', () => {
   it('redireciona rota protegida para /login quando não há sessão em cookie HttpOnly', async () => {
     mockAuthApi({ meUser: null });
     const testRouter = createRouter({
@@ -301,7 +317,7 @@ describe('Fluxos de autenticação JWT (Cookie HttpOnly), Multi-Tenant Escritór
     expect(screen.queryByRole('link', { name: 'Equipe' })).not.toBeInTheDocument();
   });
 
-  it('percorre o cadastro completo em 5 etapas como GESTOR (organização + etapa em desenvolvimento)', async () => {
+  it('conclui o cadastro de gestor sem indicadores de etapas', async () => {
     const fetchSpy = mockAuthApi({ meUser: null, registerSession: makeSession() });
     const user = await open('/cadastro');
 
@@ -341,13 +357,13 @@ describe('Fluxos de autenticação JWT (Cookie HttpOnly), Multi-Tenant Escritór
     await user.type(screen.getByLabelText('Endereço'), 'Av. Paulista, 1000');
     await user.type(screen.getByLabelText('Cidade'), 'São Paulo');
     await user.type(screen.getByLabelText('UF'), 'SP');
-    await user.click(screen.getByRole('button', { name: 'Criar escritório e prosseguir' }));
+    await user.click(screen.getByRole('button', { name: 'Criar escritório' }));
 
     // Etapa 5: página em desenvolvimento + orientação de convites únicos + saída para /dashboard
     expect(
-      await screen.findByRole('heading', { name: 'Etapa de boas-vindas em desenvolvimento.' })
+      await screen.findByRole('heading', { name: 'Sua conta está pronta.' })
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Gerenciar equipe e convites' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Convidar equipe' })).toBeInTheDocument();
 
     const regCall = fetchSpy.mock.calls.find(([url]) => String(url).includes('/api/auth/register/'));
     expect(JSON.parse(String(regCall?.[1]?.body))).toMatchObject({
@@ -391,10 +407,10 @@ describe('Fluxos de autenticação JWT (Cookie HttpOnly), Multi-Tenant Escritór
       await screen.findByRole('heading', { name: 'Entre na sua organização.' })
     ).toBeInTheDocument();
     await user.type(screen.getByLabelText('Código de convite de uso único'), 'dfn-8k4p-2m9q');
-    await user.click(screen.getByRole('button', { name: 'Entrar no escritório e prosseguir' }));
+    await user.click(screen.getByRole('button', { name: 'Entrar no escritório' }));
 
     expect(
-      await screen.findByRole('heading', { name: 'Etapa de boas-vindas em desenvolvimento.' })
+      await screen.findByRole('heading', { name: 'Sua conta está pronta.' })
     ).toBeInTheDocument();
 
     const regCall = fetchSpy.mock.calls.find(([url]) => String(url).includes('/api/auth/register/'));
@@ -406,14 +422,16 @@ describe('Fluxos de autenticação JWT (Cookie HttpOnly), Multi-Tenant Escritór
     });
   });
 
-  it('exibe erro claro e atalho para Etapa 3 quando convite não corresponde ao perfil selecionado', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+  it('permite alterar o perfil quando o convite não corresponde à seleção', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url =
         typeof input === 'string'
           ? input
           : input instanceof URL
             ? input.toString()
             : input.url;
+      const emailResponse = emailEndpointResponse(url, init);
+      if (emailResponse) return emailResponse;
       if (url.includes('/api/auth/me/')) {
         return jsonResponse({ detail: 'Não autenticado.' }, 401);
       }
@@ -447,12 +465,12 @@ describe('Fluxos de autenticação JWT (Cookie HttpOnly), Multi-Tenant Escritór
 
     await screen.findByRole('heading', { name: 'Entre na sua organização.' });
     await user.type(screen.getByLabelText('Código de convite de uso único'), 'DFN-SECR-0001');
-    await user.click(screen.getByRole('button', { name: 'Entrar no escritório e prosseguir' }));
+    await user.click(screen.getByRole('button', { name: 'Entrar no escritório' }));
 
     expect(
       await screen.findByText(/Este código de convite não está autorizado para o perfil selecionado/i)
     ).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Alterar perfil na Etapa 3' }));
+    await user.click(screen.getByRole('button', { name: 'Alterar perfil' }));
     expect(
       await screen.findByRole('heading', { name: 'Como você atua no escritório?' })
     ).toBeInTheDocument();
@@ -476,7 +494,7 @@ describe('Fluxos de autenticação JWT (Cookie HttpOnly), Multi-Tenant Escritór
     expect(screen.getByText('Informe os 6 dígitos do código.')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Dígito 1 de 6'), '000000');
     await user.click(screen.getByRole('button', { name: 'Verificar código' }));
-    expect(screen.getByText('Código inválido. Confira os 6 dígitos.')).toBeInTheDocument();
+    expect(await screen.findByText('Código inválido. Confira os 6 dígitos.')).toBeInTheDocument();
     await user.clear(screen.getByLabelText('Dígito 1 de 6'));
     await user.type(screen.getByLabelText('Dígito 1 de 6'), '123456');
     await user.click(screen.getByRole('button', { name: 'Verificar código' }));
@@ -503,4 +521,91 @@ describe('Fluxos de autenticação JWT (Cookie HttpOnly), Multi-Tenant Escritór
       );
     }
   );
+
+  it('mantém cadastro na conta quando o provedor não consegue enviar o código', async () => {
+    const spy = mockAuthApi();
+    const fallback = spy.getMockImplementation()!;
+    spy.mockImplementation((input, init) => String(input).includes('/email/start/')
+      ? Promise.resolve(jsonResponse({ detail: 'Envio indisponível. Tente novamente.' }, 503))
+      : fallback(input, init));
+    const user = await open('/cadastro');
+    await user.type(screen.getByLabelText('Nome completo'), 'Ana Silva');
+    await user.type(screen.getByLabelText('E-mail'), 'ana@example.com');
+    await user.type(screen.getByLabelText('Senha', { exact: true }), 'StrongPass123');
+    await user.type(screen.getByLabelText('Confirmar senha'), 'StrongPass123');
+    await user.click(screen.getByRole('button', { name: 'Prosseguir' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Envio indisponível');
+    expect(screen.queryByRole('heading', { name: 'Verifique seu e-mail.' })).not.toBeInTheDocument();
+  });
+
+  it('confirma no backend um código diferente do antigo PIN de demonstração', async () => {
+    const spy = mockAuthApi();
+    const fallback = spy.getMockImplementation()!;
+    spy.mockImplementation((input, init) => String(input).includes('/email/confirm/')
+      ? Promise.resolve(jsonResponse({ verification_token: 'server-email-proof', expires_in: 600 }))
+      : fallback(input, init));
+    const user = await open('/cadastro');
+    await user.type(screen.getByLabelText('Nome completo'), 'Ana Silva');
+    await user.type(screen.getByLabelText('E-mail'), 'ana@example.com');
+    await user.type(screen.getByLabelText('Senha', { exact: true }), 'StrongPass123');
+    await user.type(screen.getByLabelText('Confirmar senha'), 'StrongPass123');
+    await user.click(screen.getByRole('button', { name: 'Prosseguir' }));
+    await screen.findByRole('heading', { name: 'Verifique seu e-mail.' });
+    await user.type(screen.getByLabelText('Dígito 1 de 6'), '936271');
+    await user.click(screen.getByRole('button', { name: 'Prosseguir' }));
+    await screen.findByRole('heading', { name: 'Como você atua no escritório?' });
+    const confirm = spy.mock.calls.find(([url]) => String(url).includes('/email/confirm/'));
+    expect(JSON.parse(String(confirm?.[1]?.body))).toMatchObject({ code: '936271' });
+    expect(screen.queryByText(/Ambiente de demonstração/)).not.toBeInTheDocument();
+  });
+
+  it('só apresenta sucesso na recuperação depois da API salvar a nova senha', async () => {
+    const spy = mockAuthApi();
+    const fallback = spy.getMockImplementation()!;
+    spy.mockImplementation((input, init) => String(input).includes('/password-reset/complete/')
+      ? Promise.resolve(jsonResponse({ detail: 'A autorização expirou. Solicite outro código.' }, 400))
+      : fallback(input, init));
+    const user = await open('/esqueci-senha');
+    await user.type(screen.getByLabelText('E-mail'), 'ana@example.com');
+    await user.click(screen.getByRole('button', { name: 'Recuperar acesso' }));
+    await screen.findByRole('heading', { name: 'Confira seu e-mail.' });
+    await user.click(screen.getByRole('button', { name: 'Inserir código' }));
+    await user.type(screen.getByLabelText('Dígito 1 de 6'), '123456');
+    await user.click(screen.getByRole('button', { name: 'Verificar código' }));
+    await screen.findByRole('heading', { name: 'Redefinir senha.' });
+    await user.type(screen.getByLabelText('Nova senha'), 'NewStrongPass123');
+    await user.type(screen.getByLabelText('Confirmar senha'), 'NewStrongPass123');
+    await user.click(screen.getByRole('button', { name: 'Salvar nova senha' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('A autorização expirou');
+    expect(screen.queryByRole('heading', { name: 'Tudo pronto.' })).not.toBeInTheDocument();
+    const reset = spy.mock.calls.find(([url]) => String(url).includes('/password-reset/complete/'));
+    expect(JSON.parse(String(reset?.[1]?.body))).toMatchObject({
+      email: 'ana@example.com', verification_token: 'email-proof', password: 'NewStrongPass123',
+    });
+  });
+
+  it('conta antiga confirma e-mail antes de concluir o login', async () => {
+    const spy = mockAuthApi();
+    const fallback = spy.getMockImplementation()!;
+    let verified = false;
+    spy.mockImplementation((input, init) => {
+      const url = String(input);
+      if (url.includes('/email/confirm/')) verified = true;
+      if (url.includes('/auth/login/') && !verified) {
+        return Promise.resolve(jsonResponse({ code: 'email_not_verified', detail: 'Confirme seu e-mail.' }, 403));
+      }
+      return fallback(input, init);
+    });
+    const user = await open('/login');
+    await user.type(screen.getByLabelText('E-mail'), 'ana@example.com');
+    await user.type(screen.getByLabelText('Senha', { exact: true }), 'StrongPass123');
+    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+    await screen.findByRole('heading', { name: 'Confirme seu e-mail.' });
+    expect(screen.queryByRole('heading', { name: 'Visão geral' })).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('Dígito 1 de 6'), '123456');
+    await user.click(screen.getByRole('button', { name: 'Confirmar e entrar' }));
+    await screen.findByRole('heading', { name: 'Visão geral' });
+    expect(spy.mock.calls.filter(([url]) => String(url).includes('/auth/login/'))).toHaveLength(2);
+  });
+
 });

@@ -67,6 +67,7 @@ export interface AuthSessionResponse {
 }
 
 export interface RegisterTrialPayload {
+  email_verification_token: string;
   nome: string;
   email: string;
   password: string;

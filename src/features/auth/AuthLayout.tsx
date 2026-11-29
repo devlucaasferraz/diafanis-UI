@@ -9,7 +9,6 @@ interface AuthLayoutProps {
   children: ReactNode;
   headerAction?: ReactNode;
   hideHeader?: boolean;
-  artTitle?: ReactNode;
   contentWide?: boolean;
 }
 
@@ -17,7 +16,6 @@ export function AuthLayout({
   children,
   headerAction,
   hideHeader = false,
-  artTitle,
   contentWide = false,
 }: AuthLayoutProps) {
   return (
@@ -51,13 +49,9 @@ export function AuthLayout({
           </div>
           <div className="auth-art-copy">
             <p>
-              {artTitle ?? (
-                <>
-                  Clareza em
-                  <br />
-                  cada detalhe.
-                </>
-              )}
+              Clareza em
+              <br />
+              cada detalhe.
             </p>
           </div>
         </aside>
