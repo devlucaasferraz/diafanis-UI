@@ -7,9 +7,11 @@ import {
   FolderClosed,
   MessageSquare,
   Wallet,
+  Users,
   LogOut,
 } from 'lucide-react';
 import { useAuth } from '@/features/auth/AuthContext';
+import { USER_ROLE_LABELS } from '@/features/auth/types';
 import {
   Sheet,
   SheetContent,
@@ -30,14 +32,31 @@ const navItems = [
   { label: 'Motor de Prazos', to: '/deadlines', icon: Timer },
   { label: 'Central de Documentos', to: '/triage', icon: FolderClosed },
   { label: 'Notificações & Mensagens', to: '/messages', icon: MessageSquare },
-  { label: 'Gestão Financeira', to: '/financial', icon: Wallet },
+  { label: 'Gestão Financeira', to: '/financial', icon: Wallet, requiresFinancial: true },
+  { label: 'Equipe', to: '/equipe', icon: Users, requiresTeam: true },
 ];
 
 export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClose }) => {
   const routerState = useRouterState();
   const navigate = useNavigate();
   const currentPath = routerState.location.pathname;
-  const { user, isAdmin, trialDaysRemaining, logout } = useAuth();
+  const {
+    user,
+    escritorio,
+    isAdmin,
+    canAccessFinancial,
+    canManageTeam,
+    trialDaysRemaining,
+    logout,
+  } = useAuth();
+
+  const visibleNavItems = navItems.filter((item) => {
+    if (item.requiresFinancial && !canAccessFinancial) return false;
+    if (item.requiresTeam && !canManageTeam) return false;
+    return true;
+  });
+
+  const roleLabel = user ? USER_ROLE_LABELS[user.role] : 'Conta';
 
   const handleLogout = async () => {
     onClose();
@@ -56,12 +75,13 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
           </SheetHeader>
 
           <nav className="flex flex-col gap-1 p-4">
-            {navItems.map((item) => {
+            {visibleNavItems.map((item) => {
               const Icon = item.icon;
               const isActive =
                 currentPath === item.to ||
                 (item.to === '/calendar' && currentPath.startsWith('/calendar')) ||
-                (item.to === '/deadlines' && currentPath.startsWith('/deadlines'));
+                (item.to === '/deadlines' && currentPath.startsWith('/deadlines')) ||
+                (item.to === '/equipe' && currentPath.startsWith('/equipe'));
 
               return (
                 <Link
@@ -102,12 +122,15 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ isOpen, onClos
             <p className="truncate text-xs font-semibold text-foreground">
               {user?.nome || 'Conta Diafanís'}
             </p>
+            {escritorio?.nome && (
+              <p className="truncate text-[11px] text-muted-foreground">{escritorio.nome}</p>
+            )}
             <p className="truncate text-[11px] text-muted-foreground">
               {isAdmin
-                ? 'Administrador'
+                ? roleLabel
                 : trialDaysRemaining !== null
-                  ? `Trial · ${trialDaysRemaining} dias restantes`
-                  : 'Cliente'}
+                  ? `${roleLabel} · ${trialDaysRemaining} ${trialDaysRemaining === 1 ? 'dia restante' : 'dias restantes'}`
+                  : roleLabel}
             </p>
           </div>
           <button

@@ -9,7 +9,35 @@
       "destination": "https://api.diafanis.app.br/api/:path*/"
     },
     {
-      "source": "/((?!api/).*)",
+      "source": "/api/triagens/:path*",
+      "destination": "https://api.diafanis.app.br/api/triagens/:path*"
+    },
+    {
+      "source": "/api/triagens",
+      "destination": "https://api.diafanis.app.br/api/triagens/"
+    },
+    {
+      "source": "/api/documentos/:path*",
+      "destination": "https://api.diafanis.app.br/api/documentos/:path*"
+    },
+    {
+      "source": "/api/documentos",
+      "destination": "https://api.diafanis.app.br/api/documentos/"
+    },
+    {
+      "source": "/api/processos/:path*",
+      "destination": "https://api.diafanis.app.br/api/processos/:path*"
+    },
+    {
+      "source": "/api/processos",
+      "destination": "https://api.diafanis.app.br/api/processos/"
+    },
+    {
+      "source": "/media/:path*",
+      "destination": "https://api.diafanis.app.br/media/:path*"
+    },
+    {
+      "source": "/((?!api/|media/).*)",
       "destination": "/index.html"
     }
   ]
