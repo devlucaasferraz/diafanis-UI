@@ -64,7 +64,7 @@ export const NewTriageModal: React.FC<NewTriageModalProps> = ({
   const [newDocItemInput, setNewDocItemInput] = React.useState('');
 
   // Dispatch WhatsApp immediately
-  const [dispatchWhatsApp, setDispatchWhatsApp] = React.useState(true);
+  const [dispatchWhatsApp, setDispatchWhatsApp] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [error, setError] = React.useState('');
 
@@ -80,7 +80,7 @@ export const NewTriageModal: React.FC<NewTriageModalProps> = ({
       setSelectedPackageId('aposentadoria');
       setChecklistItems([...legalPackages[0].documentos_padrao]);
       setNewDocItemInput('');
-      setDispatchWhatsApp(true);
+      setDispatchWhatsApp(false);
       setIsSubmitting(false);
       setError('');
     }
@@ -421,6 +421,7 @@ export const NewTriageModal: React.FC<NewTriageModalProps> = ({
               <input
                 type="checkbox"
                 checked={dispatchWhatsApp}
+                  disabled
                 onChange={(e) => setDispatchWhatsApp(e.target.checked)}
                 className="size-4 rounded border-border text-primary focus:ring-primary"
               />
@@ -430,7 +431,7 @@ export const NewTriageModal: React.FC<NewTriageModalProps> = ({
                   <span>Disparar WhatsApp imediatamente</span>
                 </span>
                 <span className="text-[11px] text-muted-foreground">
-                  O bot iniciará o contato no WhatsApp do cliente solicitando os documentos listados acima.
+                  Integração WhatsApp indisponível. A coleta será criada sem envio automático.
                 </span>
               </div>
             </label>

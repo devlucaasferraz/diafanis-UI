@@ -11,7 +11,7 @@ import {
   TriageCase,
   TriageStatus,
 } from './types';
-import { getApiBaseUrl, isBrowserWithProxy } from '@/shared/api';
+import { getApiBaseUrl } from '@/shared/api-client';
 
 export const legalPackages: LegalPackage[] = [
   {
@@ -252,7 +252,7 @@ export function mapTriageStatusFromAPI(status: string): TriageStatus {
 export function resolveDocumentUrl(url: string | null | undefined): string {
   if (!url) return '';
   if (url.startsWith('http://') || url.startsWith('https://')) return url;
-  if (url.startsWith('/') && !isBrowserWithProxy()) {
+  if (url.startsWith('/')) {
     return `${getApiBaseUrl()}${url}`;
   }
   return url;

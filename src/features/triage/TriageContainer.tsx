@@ -89,8 +89,8 @@ export const TriageContainer: React.FC = () => {
       const [fetchedCases, fetchedClients, fetchedProcesses] =
         await Promise.all([
           listarTriagens(),
-          listarClientes().catch(() => [] as Cliente[]),
-          listarProcessos().catch(() => [] as Processo[]),
+          listarClientes(),
+          listarProcessos(),
         ]);
       setCases(fetchedCases);
       setClients(fetchedClients);
@@ -298,7 +298,7 @@ export const TriageContainer: React.FC = () => {
           )
         );
       }
-      showFeedback(`Arquivo "${documento.nome}" anexado manualmente e validado.`);
+      showFeedback(`Arquivo "${documento.nome}" anexado manualmente.`);
     } catch (err) {
       showError(err, 'Não foi possível enviar o arquivo.');
     }
@@ -419,18 +419,14 @@ export const TriageContainer: React.FC = () => {
       processo: payload.processo ? payload.processo.id : null,
       area_motivo: payload.area_motivo,
       documentos_solicitados: payload.documentosSolicitados,
-      disparar_whatsapp: payload.dispararWhatsAppImediatamente,
+      disparar_whatsapp: false,
     });
 
     setCases((prev) => [newCase, ...prev]);
     setCurrentTab('all');
     setProcessFilter('all');
     setCurrentPage(1);
-    showFeedback(
-      payload.dispararWhatsAppImediatamente
-        ? `Nova sessão ${newCase.protocolo} criada e disparo registrado para ${newCase.cliente.nome}.`
-        : `Nova sessão ${newCase.protocolo} criada para ${newCase.cliente.nome}.`
-    );
+    showFeedback(`Nova sessão ${newCase.protocolo} criada para ${newCase.cliente.nome}.`);
   };
 
   return (

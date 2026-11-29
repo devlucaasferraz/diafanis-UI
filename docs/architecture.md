@@ -31,7 +31,7 @@ src/
     auth/              Login, cadastro e recuperação de senha
     calendar/          Calendário e eventos locais
     deadlines/         Simulador de prazos
-    triage/            Central de documentos com dados simulados
+    triage/            Central de documentos integrada à API; coleta manual e arquivos privados
     messages/          Mensagens, modelos e notificações simuladas
     financial/         Integração de clientes e faturas com a API
     team/              Equipe e convites integrados à API
@@ -105,7 +105,7 @@ títulos/textos à esquerda e a frase lateral fixa “Clareza em cada detalhe.�
 | Dashboard | Atalhos | Sem agregado gerencial integrado |
 | Calendário | Exemplos e localStorage; grade mensal de setembro/2026 | CRUD real de `Evento` e filtros existem; tela não os usa |
 | Prazos | Cálculo local de fins de semana; agenda via localStorage | Motor com feriados cadastrados, memória, simulação e evento vinculado existe; falta integrar e homologar |
-| Documentos/triagem | Exemplos e estado local | Sessões, processos, revisão, histórico e upload/download privados existem; WhatsApp é simulado |
+| Documentos/triagem | Integração de clientes, processos, sessões, revisão e upload/download privados com a API | Fluxo manual real na branch; envio automático desabilitado sem integração WhatsApp |
 | Relacionamento/mensagens | Exemplos e estado local | CRUD de mensagens/modelos existe; ação `enviar` só altera timestamp, sem provedor |
 | Financeiro | Faturas/clientes por HTTP; resumo/filtros na UI | CRUD real; método/histórico de recebimento e agregado por período ainda faltam |
 | Equipe e convites | Integração real | Perfis, convites de uso único e gestão do escritório |
@@ -119,8 +119,8 @@ Demonstrações institucionais não devem ser interpretadas como evidência de c
 
 Há confirmação fictícia também no backend: `mensagens/views.py::enviar` marca
 `enviado` sem disparo; `triagem/services.py` preenche mensagens/histórico e
-`enviado_whatsapp` a partir de flags. A fase de canal real deve corrigir esses
-contratos e preservar o legado como sem evidência de entrega, sem apagá-lo.
+`enviado_whatsapp` a partir de flags. A UI de triagem desabilita os disparos
+automáticos; a fase de canal real deve corrigir esses contratos e preservar o legado como sem evidência de entrega, sem apagá-lo.
 
 O cliente compartilhado usa `VITE_API_URL` com fallback para `https://api.diafanis.app.br`.
 Em localhost e domínios `vercel.app`, prioriza `/api` relativo. O proxy de desenvolvimento

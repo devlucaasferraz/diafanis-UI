@@ -1,4 +1,4 @@
-import { fetchApi, parseApiErrorMessage } from '@/shared/api';
+import { apiFetch, parseApiError } from '@/shared/api-client';
 import {
   Cliente,
   ClienteAPIResponse,
@@ -40,13 +40,13 @@ export interface CriarProcessoPayload {
 }
 
 export async function listarTriagens(): Promise<TriageCase[]> {
-  const response = await fetchApi('/api/triagens/', {
+  const response = await apiFetch('/api/triagens/', {
     method: 'GET',
     headers: { Accept: 'application/json' },
   });
 
   if (!response.ok) {
-    throw new Error(await parseApiErrorMessage(response));
+    throw await parseApiError(response);
   }
 
   const data: SessaoTriagemAPIResponse[] = await response.json();
@@ -56,7 +56,7 @@ export async function listarTriagens(): Promise<TriageCase[]> {
 export async function criarTriagem(
   payload: CriarTriagemPayload
 ): Promise<TriageCase> {
-  const response = await fetchApi('/api/triagens/', {
+  const response = await apiFetch('/api/triagens/', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -66,7 +66,7 @@ export async function criarTriagem(
   });
 
   if (!response.ok) {
-    throw new Error(await parseApiErrorMessage(response));
+    throw await parseApiError(response);
   }
 
   const data: SessaoTriagemAPIResponse = await response.json();
@@ -77,7 +77,7 @@ export async function vincularProcessoTriagem(
   caseId: string,
   processoId: string
 ): Promise<TriageCase> {
-  const response = await fetchApi(`/api/triagens/${caseId}/vincular-processo/`, {
+  const response = await apiFetch(`/api/triagens/${caseId}/vincular-processo/`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -87,7 +87,7 @@ export async function vincularProcessoTriagem(
   });
 
   if (!response.ok) {
-    throw new Error(await parseApiErrorMessage(response));
+    throw await parseApiError(response);
   }
 
   const data: SessaoTriagemAPIResponse = await response.json();
@@ -99,7 +99,7 @@ export async function alternarBotTriagem(
   botPausado: boolean,
   motivo?: string
 ): Promise<TriageCase> {
-  const response = await fetchApi(`/api/triagens/${caseId}/alternar-bot/`, {
+  const response = await apiFetch(`/api/triagens/${caseId}/alternar-bot/`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -109,7 +109,7 @@ export async function alternarBotTriagem(
   });
 
   if (!response.ok) {
-    throw new Error(await parseApiErrorMessage(response));
+    throw await parseApiError(response);
   }
 
   const data: SessaoTriagemAPIResponse = await response.json();
@@ -117,7 +117,7 @@ export async function alternarBotTriagem(
 }
 
 export async function concluirTriagem(caseId: string): Promise<TriageCase> {
-  const response = await fetchApi(`/api/triagens/${caseId}/concluir/`, {
+  const response = await apiFetch(`/api/triagens/${caseId}/concluir/`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -126,7 +126,7 @@ export async function concluirTriagem(caseId: string): Promise<TriageCase> {
   });
 
   if (!response.ok) {
-    throw new Error(await parseApiErrorMessage(response));
+    throw await parseApiError(response);
   }
 
   const data: SessaoTriagemAPIResponse = await response.json();
@@ -136,13 +136,13 @@ export async function concluirTriagem(caseId: string): Promise<TriageCase> {
 export async function aprovarDocumento(
   documentId: string
 ): Promise<{ documento: Documento; triagem: TriageCase | null }> {
-  const response = await fetchApi(`/api/documentos/${documentId}/aprovar/`, {
+  const response = await apiFetch(`/api/documentos/${documentId}/aprovar/`, {
     method: 'POST',
     headers: { Accept: 'application/json' },
   });
 
   if (!response.ok) {
-    throw new Error(await parseApiErrorMessage(response));
+    throw await parseApiError(response);
   }
 
   const data: DocumentoActionAPIResponse = await response.json();
@@ -157,7 +157,7 @@ export async function reprovarDocumento(
   motivoReprovacao: string,
   notificarWhatsApp: boolean
 ): Promise<{ documento: Documento; triagem: TriageCase | null }> {
-  const response = await fetchApi(`/api/documentos/${documentId}/reprovar/`, {
+  const response = await apiFetch(`/api/documentos/${documentId}/reprovar/`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -170,7 +170,7 @@ export async function reprovarDocumento(
   });
 
   if (!response.ok) {
-    throw new Error(await parseApiErrorMessage(response));
+    throw await parseApiError(response);
   }
 
   const data: DocumentoActionAPIResponse = await response.json();
@@ -187,14 +187,14 @@ export async function uploadDocumento(
   const formData = new FormData();
   formData.append('arquivo', file);
 
-  const response = await fetchApi(`/api/documentos/${documentId}/upload/`, {
+  const response = await apiFetch(`/api/documentos/${documentId}/upload/`, {
     method: 'POST',
     headers: { Accept: 'application/json' },
     body: formData,
   });
 
   if (!response.ok) {
-    throw new Error(await parseApiErrorMessage(response));
+    throw await parseApiError(response);
   }
 
   const data: DocumentoActionAPIResponse = await response.json();
@@ -205,13 +205,13 @@ export async function uploadDocumento(
 }
 
 export async function listarClientes(): Promise<Cliente[]> {
-  const response = await fetchApi('/api/clientes/', {
+  const response = await apiFetch('/api/clientes/', {
     method: 'GET',
     headers: { Accept: 'application/json' },
   });
 
   if (!response.ok) {
-    throw new Error(await parseApiErrorMessage(response));
+    throw await parseApiError(response);
   }
 
   const data: ClienteAPIResponse[] = await response.json();
@@ -221,7 +221,7 @@ export async function listarClientes(): Promise<Cliente[]> {
 export async function criarCliente(
   payload: CriarClientePayload
 ): Promise<Cliente> {
-  const response = await fetchApi('/api/clientes/', {
+  const response = await apiFetch('/api/clientes/', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -236,7 +236,7 @@ export async function criarCliente(
   });
 
   if (!response.ok) {
-    throw new Error(await parseApiErrorMessage(response));
+    throw await parseApiError(response);
   }
 
   const data: ClienteAPIResponse = await response.json();
@@ -244,13 +244,13 @@ export async function criarCliente(
 }
 
 export async function listarProcessos(): Promise<Processo[]> {
-  const response = await fetchApi('/api/processos/', {
+  const response = await apiFetch('/api/processos/', {
     method: 'GET',
     headers: { Accept: 'application/json' },
   });
 
   if (!response.ok) {
-    throw new Error(await parseApiErrorMessage(response));
+    throw await parseApiError(response);
   }
 
   const data: ProcessoAPIResponse[] = await response.json();
@@ -260,7 +260,7 @@ export async function listarProcessos(): Promise<Processo[]> {
 export async function criarProcesso(
   payload: CriarProcessoPayload
 ): Promise<Processo> {
-  const response = await fetchApi('/api/processos/', {
+  const response = await apiFetch('/api/processos/', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -270,9 +270,21 @@ export async function criarProcesso(
   });
 
   if (!response.ok) {
-    throw new Error(await parseApiErrorMessage(response));
+    throw await parseApiError(response);
   }
 
   const data: ProcessoAPIResponse = await response.json();
   return mapProcessoFromAPI(data);
+}
+
+export async function obterArquivoDocumento(documentId: string, signal?: AbortSignal): Promise<Blob> {
+  const response = await apiFetch(`/api/documentos/${encodeURIComponent(documentId)}/download/`, {
+    method: 'GET', signal,
+  });
+  if (!response.ok) throw await parseApiError(response);
+  const arquivo = await response.blob();
+  if (!['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(arquivo.type)) {
+    throw new Error('O arquivo recebido não é um PDF ou imagem compatível.');
+  }
+  return arquivo;
 }

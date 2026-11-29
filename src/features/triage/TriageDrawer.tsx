@@ -42,6 +42,7 @@ import { RejectDocumentModal } from './RejectDocumentModal';
 import { LinkProcessModal } from './LinkProcessModal';
 import { CompleteTriageAlertModal } from './CompleteTriageAlertModal';
 import { cn } from '@/shared/cn';
+import { DocumentPreview } from './DocumentPreview';
 
 interface TriageDrawerProps {
   triageCase: TriageCase | null;
@@ -602,25 +603,10 @@ export const TriageDrawer: React.FC<TriageDrawerProps> = ({
                         </span>
                       </div>
 
-                      {/* Prévia real quando há arquivo armazenado */}
-                      {activeDocument.url_arquivo &&
-                        !activeDocument.url_arquivo.includes('diafanis.storage.local') && (
-                          <div className="rounded-lg border border-border/50 bg-muted/20 overflow-hidden">
-                            {activeDocument.formato === 'image' ? (
-                              <img
-                                src={activeDocument.url_arquivo}
-                                alt={activeDocument.nome}
-                                className="w-full max-h-64 object-contain bg-background"
-                              />
-                            ) : (
-                              <iframe
-                                src={activeDocument.url_arquivo}
-                                title={activeDocument.nome}
-                                className="w-full h-64 bg-background"
-                              />
-                            )}
-                          </div>
-                        )}
+                      {activeDocument.url_arquivo && <DocumentPreview
+                        key={`${activeDocument.id}:${activeDocument.updated_at}`}
+                        documento={activeDocument}
+                      />}
 
                       {/* Metadados do Documento */}
                       <div
@@ -650,7 +636,7 @@ export const TriageDrawer: React.FC<TriageDrawerProps> = ({
                         </div>
                         <div className="h-px bg-border/50 my-1" />
                         <p className="text-[11px] text-muted-foreground leading-relaxed">
-                          Arquivo recebido via integração WhatsApp / Upload em{' '}
+                          Arquivo atualizado em{' '}
                           {new Date(activeDocument.updated_at).toLocaleDateString('pt-BR')}.
                           Verifique nitidez, validade, assinatura e correspondência com o titular antes de aprovar.
                         </p>
@@ -658,17 +644,7 @@ export const TriageDrawer: React.FC<TriageDrawerProps> = ({
 
                       <div className="flex items-center justify-between text-[10px] text-muted-foreground pt-1">
                         <span>ID: {activeDocument.id}</span>
-                        {activeDocument.url_arquivo ? (
-                          <a
-                            href={activeDocument.url_arquivo}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
-                          >
-                            <span>Abrir original</span>
-                            <ExternalLink className="size-2.5" />
-                          </a>
-                        ) : (
+                        {!activeDocument.url_arquivo && (
                           <span className="text-muted-foreground/70">Sem arquivo anexado</span>
                         )}
                       </div>

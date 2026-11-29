@@ -26,6 +26,7 @@ vi.mock('./api', () => ({
   aprovarDocumento: vi.fn(),
   reprovarDocumento: vi.fn(),
   uploadDocumento: vi.fn(),
+  obterArquivoDocumento: vi.fn(),
   listarClientes: vi.fn(),
   criarCliente: vi.fn(),
   listarProcessos: vi.fn(),
@@ -116,6 +117,7 @@ describe('Central de Documentos & Triagem — Interface Integrada à API', () =>
   let dbCases: TriageCase[];
 
   beforeEach(() => {
+    vi.mocked(api.obterArquivoDocumento).mockRejectedValue(new Error('Arquivo não disponível na fixture.'));
     vi.clearAllMocks();
     vi.spyOn(window, 'open').mockImplementation(() => null);
     dbCases = cloneCases(initialTriageCases);
@@ -329,7 +331,7 @@ describe('Central de Documentos & Triagem — Interface Integrada à API', () =>
     await waitFor(() => {
       expect(api.uploadDocumento).toHaveBeenCalledTimes(1);
       expect(
-        screen.getByText(/Arquivo "cnis_manual\.pdf" anexado manualmente e validado/i)
+        screen.getByText(/Arquivo "cnis_manual\.pdf" anexado manualmente/i)
       ).toBeInTheDocument();
     });
   });
@@ -346,6 +348,7 @@ describe('Central de Documentos & Triagem — Interface Integrada à API', () =>
       screen.getByRole('button', { name: /Solicitar Reenvio \/ Recusar RG \/ CPF/i })
     );
 
+    expect(screen.getByRole('checkbox', { name: /Enviar solicitação de reenvio no WhatsApp/i })).toBeDisabled();
     const textarea = screen.getByLabelText(/Mensagem personalizada para o cliente/i);
     fireEvent.change(textarea, {
       target: {
@@ -363,7 +366,7 @@ describe('Central de Documentos & Triagem — Interface Integrada à API', () =>
       expect(api.reprovarDocumento).toHaveBeenCalledWith(
         'doc-101',
         'Dona Maria, por favor envie uma foto também do verso do RG.',
-        true
+        false
       );
       expect(
         screen.getAllByText(
@@ -481,7 +484,7 @@ describe('Central de Documentos & Triagem — Interface Integrada à API', () =>
         expect.objectContaining({
           cliente: 'cli-07',
           area_motivo: 'BPC/LOAS',
-          disparar_whatsapp: true,
+          disparar_whatsapp: false,
         })
       );
       const table = screen.getByRole('table');
@@ -502,4 +505,10 @@ describe('Central de Documentos & Triagem — Interface Integrada à API', () =>
       );
     });
   });
+  it('não transforma uma recusa ao carregar clientes em lista vazia', async () => {
+    vi.mocked(api.listarClientes).mockRejectedValueOnce(new Error('Acesso aos clientes negado.'));
+    render(<TriageContainer />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Acesso aos clientes negado.');
+  });
+
 });
