@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { UserPlus } from 'lucide-react';
+import { Check, Copy, KeyRound, RefreshCw, UserPlus } from 'lucide-react';
 import { useAuth } from '@/features/auth/AuthContext';
 import {
   USER_ROLE_LABELS,
@@ -13,6 +13,7 @@ import {
   deactivateCollaborator,
   fetchAdminEscritorios,
   fetchCollaborators,
+  regenerateInviteCode,
   updateCollaborator,
   type Collaborator,
 } from './api';
@@ -45,6 +46,9 @@ export function TeamPage() {
   const [successMessage, setSuccessMessage] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [busyId, setBusyId] = React.useState<string | null>(null);
+  const [copiedInvite, setCopiedInvite] = React.useState(false);
+  const [regeneratingInvite, setRegeneratingInvite] = React.useState(false);
+  const [overrideInviteCode, setOverrideInviteCode] = React.useState<string | null>(null);
 
   const [nome, setNome] = React.useState('');
   const [email, setEmail] = React.useState('');
@@ -89,6 +93,47 @@ export function TeamPage() {
   const activeOffice = isAdmin
     ? adminOffices.find((o) => o.id === selectedOfficeId) ?? null
     : escritorio;
+
+  const displayedInviteCode =
+    overrideInviteCode && !isAdmin
+      ? overrideInviteCode
+      : activeOffice?.codigo_convite ?? null;
+
+  const handleCopyInvite = async () => {
+    if (!displayedInviteCode) return;
+    try {
+      await navigator.clipboard.writeText(displayedInviteCode);
+      setCopiedInvite(true);
+      window.setTimeout(() => setCopiedInvite(false), 2000);
+    } catch {
+      setCopiedInvite(false);
+    }
+  };
+
+  const handleRegenerateInvite = async () => {
+    if (regeneratingInvite) return;
+    setRegeneratingInvite(true);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    try {
+      const updatedOffice = await regenerateInviteCode(isAdmin ? selectedOfficeId : undefined);
+      if (isAdmin) {
+        setAdminOffices((prev) =>
+          prev.map((office) => (office.id === updatedOffice.id ? updatedOffice : office))
+        );
+      } else {
+        setOverrideInviteCode(updatedOffice.codigo_convite ?? null);
+        void refreshProfile();
+      }
+      setSuccessMessage('Novo código de convite gerado. O código anterior foi invalidado.');
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Não foi possível gerar um novo código de convite.'
+      );
+    } finally {
+      setRegeneratingInvite(false);
+    }
+  };
 
   const activeCount = collaborators.filter((c) => c.is_active).length;
   const maxColaboradores = activeOffice?.max_colaboradores ?? 5;
@@ -250,6 +295,46 @@ export function TeamPage() {
         >
           {successMessage}
         </div>
+      )}
+
+      {displayedInviteCode && (
+        <section
+          aria-label="Código de convite do escritório"
+          className="mt-6 flex flex-col gap-3 rounded-xl border border-border/60 bg-card px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-3">
+            <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            <div>
+              <p className="text-xs font-semibold text-foreground">
+                Código de convite da organização
+              </p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                Compartilhe este código com advogados e assistentes para entrarem direto no
+                escritório pelo cadastro.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <code className="rounded-lg border border-border bg-background px-3 py-1.5 font-mono text-xs font-semibold tracking-widest text-foreground">
+              {displayedInviteCode}
+            </code>
+            <Button type="button" variant="outline" size="sm" onClick={() => void handleCopyInvite()}>
+              {copiedInvite ? <Check className="mr-1.5 h-3.5 w-3.5" /> : <Copy className="mr-1.5 h-3.5 w-3.5" />}
+              {copiedInvite ? 'Copiado' : 'Copiar código'}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={regeneratingInvite}
+              onClick={() => void handleRegenerateInvite()}
+            >
+              <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+              {regeneratingInvite ? 'Gerando...' : 'Gerar novo'}
+            </Button>
+          </div>
+        </section>
       )}
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[340px_1fr]">

@@ -14,6 +14,7 @@ const gestorUser: AuthUser = {
     id: '22222222-2222-4222-8222-222222222222',
     nome: 'Escritório Alfa Advocacia',
     cnpj: '11222333000181',
+    codigo_convite: 'ALFA-2026',
     ativo: true,
     is_mock: false,
     trial_started_at: '2026-11-29T00:00:00Z',
@@ -104,6 +105,9 @@ describe('Gestão de Equipe (/equipe) para GESTOR', () => {
       if (url.includes('/api/auth/me/')) {
         return jsonResponse(gestorUser, 200);
       }
+      if (url.includes('/api/auth/escritorio/regenerar-convite/') && method === 'POST') {
+        return jsonResponse({ ...gestorUser.escritorio, codigo_convite: 'DFN-NEW999' }, 200);
+      }
       if (url.includes('/api/auth/colaboradores/') && method === 'GET') {
         return jsonResponse(members, 200);
       }
@@ -148,9 +152,12 @@ describe('Gestão de Equipe (/equipe) para GESTOR', () => {
 
     expect(await screen.findByRole('heading', { name: 'Equipe do escritório' })).toBeInTheDocument();
     expect(await screen.findByText('Dr. Rafael Advogado')).toBeInTheDocument();
+    expect(screen.getByText('ALFA-2026')).toBeInTheDocument();
     expect(screen.getByText('2 / 5')).toBeInTheDocument();
 
     const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Gerar novo' }));
+    expect(await screen.findByText('DFN-NEW999')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Nome completo'), 'Camila Rocha');
     await user.type(screen.getByLabelText('E-mail corporativo'), 'camila@alfa.test');
     await user.selectOptions(screen.getByLabelText('Perfil'), 'ASSISTENTE');

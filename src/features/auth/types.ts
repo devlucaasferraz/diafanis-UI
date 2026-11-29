@@ -12,6 +12,12 @@ export interface EscritorioSummary {
   id: string;
   nome: string;
   cnpj: string | null;
+  codigo_convite?: string | null;
+  telefone?: string;
+  cep?: string;
+  endereco?: string;
+  cidade?: string;
+  uf?: string;
   ativo: boolean;
   is_mock: boolean;
   trial_started_at: string | null;
@@ -61,9 +67,16 @@ export interface RegisterTrialPayload {
   nome: string;
   email: string;
   password: string;
+  role?: OfficeRole;
   reg_oab?: string;
   escritorio_nome?: string;
   cnpj?: string;
+  telefone?: string;
+  cep?: string;
+  endereco?: string;
+  cidade?: string;
+  uf?: string;
+  codigo_convite?: string;
 }
 
 export interface LoginPayload {

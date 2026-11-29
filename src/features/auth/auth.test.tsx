@@ -32,6 +32,7 @@ function makeUser(overrides: Partial<AuthUser> = {}): AuthUser {
           id: '22222222-2222-4222-8222-222222222222',
           nome: 'Escritório Alfa Advocacia',
           cnpj: null,
+          codigo_convite: role === 'GESTOR' ? 'DFN-TEST01' : null,
           ativo: true,
           is_mock: false,
           trial_started_at: '2026-11-29T00:00:00Z',
@@ -301,27 +302,108 @@ describe('Fluxos de autenticação JWT (Cookie HttpOnly), Multi-Tenant Escritór
     expect(screen.queryByRole('link', { name: 'Equipe' })).not.toBeInTheDocument();
   });
 
-  it('cadastra escritório e gestor no trial de 30 dias enviando escritorio_nome', async () => {
+  it('percorre o cadastro completo em 5 etapas como GESTOR (organização + etapa em desenvolvimento)', async () => {
     const fetchSpy = mockAuthApi({ meUser: null, registerSession: makeSession() });
     const user = await open('/cadastro');
-    await user.type(screen.getByLabelText('Seu nome'), 'Ana Costa');
-    await user.type(screen.getByLabelText('Nome do escritório'), 'Costa & Silva Advocacia');
+
+    // Etapa 1: dados básicos
+    expect(screen.getByRole('heading', { name: 'Crie sua conta.' })).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Nome completo'), 'Ana Costa');
     await user.type(screen.getByLabelText('E-mail'), 'ana@example.com');
     await user.type(screen.getByLabelText('Senha', { exact: true }), 'Senha123');
     await user.type(screen.getByLabelText('Confirmar senha'), 'Outra123');
-    await user.click(screen.getByRole('button', { name: 'Iniciar teste de 30 dias' }));
+    await user.click(screen.getByRole('button', { name: 'Prosseguir' }));
     expect(screen.getByText('As senhas precisam ser iguais.')).toBeInTheDocument();
 
     await user.clear(screen.getByLabelText('Confirmar senha'));
     await user.type(screen.getByLabelText('Confirmar senha'), 'Senha123');
-    await user.click(screen.getByRole('button', { name: 'Iniciar teste de 30 dias' }));
+    await user.click(screen.getByRole('button', { name: 'Prosseguir' }));
 
-    expect(await screen.findByRole('heading', { name: 'Visão geral' })).toBeInTheDocument();
+    // Etapa 2: verificação de e-mail
+    expect(
+      await screen.findByRole('heading', { name: 'Verifique seu e-mail.' })
+    ).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Dígito 1 de 6'), '123456');
+    await user.click(screen.getByRole('button', { name: 'Prosseguir' }));
+
+    // Etapa 3: seleção de role centralizada
+    expect(
+      await screen.findByRole('heading', { name: 'Como você atua no escritório?' })
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: /Sou gestor/i }));
+    await user.click(screen.getByRole('button', { name: 'Prosseguir' }));
+
+    // Etapa 4A: cadastro da organização (escritório)
+    expect(
+      await screen.findByRole('heading', { name: 'Cadastre seu escritório.' })
+    ).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Nome do escritório'), 'Costa & Silva Advocacia');
+    await user.type(screen.getByLabelText('CNPJ'), '12.345.678/0001-99');
+    await user.type(screen.getByLabelText('Endereço'), 'Av. Paulista, 1000');
+    await user.type(screen.getByLabelText('Cidade'), 'São Paulo');
+    await user.type(screen.getByLabelText('UF'), 'SP');
+    await user.click(screen.getByRole('button', { name: 'Criar escritório e prosseguir' }));
+
+    // Etapa 5: página em desenvolvimento + código de convite + saída para /dashboard
+    expect(
+      await screen.findByRole('heading', { name: 'Etapa de boas-vindas em desenvolvimento.' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('DFN-TEST01')).toBeInTheDocument();
+
     const regCall = fetchSpy.mock.calls.find(([url]) => String(url).includes('/api/auth/register/'));
     expect(JSON.parse(String(regCall?.[1]?.body))).toMatchObject({
       nome: 'Ana Costa',
-      escritorio_nome: 'Costa & Silva Advocacia',
       email: 'ana@example.com',
+      role: 'GESTOR',
+      escritorio_nome: 'Costa & Silva Advocacia',
+      cnpj: '12.345.678/0001-99',
+      endereco: 'Av. Paulista, 1000',
+      cidade: 'São Paulo',
+      uf: 'SP',
+    });
+
+    await user.click(screen.getByRole('link', { name: 'Ir para o dashboard' }));
+    expect(await screen.findByRole('heading', { name: 'Visão geral' })).toBeInTheDocument();
+  });
+
+  it('percorre o cadastro completo em 5 etapas como ADVOGADO usando código de convite', async () => {
+    const fetchSpy = mockAuthApi({
+      meUser: null,
+      registerSession: makeSession({ role: 'ADVOGADO' }),
+    });
+    const user = await open('/cadastro');
+
+    await user.type(screen.getByLabelText('Nome completo'), 'Dr. Rafael Nogueira');
+    await user.type(screen.getByLabelText('E-mail'), 'rafael.novo@alfa.test');
+    await user.type(screen.getByLabelText('Senha', { exact: true }), 'Senha123');
+    await user.type(screen.getByLabelText('Confirmar senha'), 'Senha123');
+    await user.click(screen.getByRole('button', { name: 'Prosseguir' }));
+
+    await screen.findByRole('heading', { name: 'Verifique seu e-mail.' });
+    await user.type(screen.getByLabelText('Dígito 1 de 6'), '123456');
+    await user.click(screen.getByRole('button', { name: 'Prosseguir' }));
+
+    await screen.findByRole('heading', { name: 'Como você atua no escritório?' });
+    await user.click(screen.getByRole('radio', { name: /Sou advogado/i }));
+    await user.click(screen.getByRole('button', { name: 'Prosseguir' }));
+
+    // Etapa 4B: código de convite
+    expect(
+      await screen.findByRole('heading', { name: 'Entre na sua organização.' })
+    ).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Código de convite do escritório'), 'alfa-2026');
+    await user.click(screen.getByRole('button', { name: 'Entrar no escritório e prosseguir' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Etapa de boas-vindas em desenvolvimento.' })
+    ).toBeInTheDocument();
+
+    const regCall = fetchSpy.mock.calls.find(([url]) => String(url).includes('/api/auth/register/'));
+    expect(JSON.parse(String(regCall?.[1]?.body))).toMatchObject({
+      nome: 'Dr. Rafael Nogueira',
+      email: 'rafael.novo@alfa.test',
+      role: 'ADVOGADO',
+      codigo_convite: 'ALFA-2026',
     });
   });
 

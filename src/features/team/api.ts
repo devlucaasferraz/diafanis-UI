@@ -95,3 +95,16 @@ export async function fetchAdminEscritorios(): Promise<EscritorioSummary[]> {
   }
   return response.json();
 }
+
+export async function regenerateInviteCode(escritorioId?: string): Promise<EscritorioSummary> {
+  const response = await apiFetch('/api/auth/escritorio/regenerar-convite/', {
+    method: 'POST',
+    attachAuth: true,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(escritorioId ? { escritorio: escritorioId } : {}),
+  });
+  if (!response.ok) {
+    throw await parseApiError(response, false);
+  }
+  return response.json();
+}
