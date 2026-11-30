@@ -210,6 +210,50 @@ describe('Agenda operacional Prisma', () => {
     );
   });
 
+  it('volta para a semana atual ao abrir semana a partir do mês atual', async () => {
+    const user = userEvent.setup();
+    render(<CalendarContainer />);
+    await screen.findByRole('region', { name: 'Calendário semanal' });
+    await user.click(screen.getByRole('button', { name: 'Semana' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Mês' }));
+    await screen.findByRole('region', { name: 'Calendário mensal' });
+    // Voltar de outro mês deixa a âncora no dia 1, reproduzindo a regressão.
+    await user.click(screen.getByRole('button', { name: 'Próximo mês' }));
+    await screen.findByRole('region', { name: 'Calendário mensal' });
+    await user.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    await screen.findByRole('region', { name: 'Calendário mensal' });
+    await user.click(screen.getByRole('button', { name: 'Mês' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Semana' }));
+    const week = await screen.findByRole('region', {
+      name: 'Calendário semanal',
+    });
+    expect(
+      week.querySelectorAll('.agenda-day-heading[aria-current="date"]'),
+    ).toHaveLength(1);
+    expect(
+      week.querySelector('.agenda-day-heading[aria-current="date"] strong'),
+    ).toHaveTextContent(String(new Date().getDate()));
+    expect(
+      week.querySelectorAll('.agenda-day-column[data-today="true"]'),
+    ).toHaveLength(1);
+    expect(
+      screen.queryByRole('button', { name: 'Hoje' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('não marca outro dia como atual ao navegar para uma semana diferente', () => {
+    const days = visibleDays(new Date(2026, 10, 1), 'week');
+    const result = render(
+      <AgendaWeek days={days} events={[]} today={new Date(2026, 10, 30)} />,
+    );
+    expect(
+      result.container.querySelector('[aria-current="date"]'),
+    ).not.toBeInTheDocument();
+    expect(
+      result.container.querySelector('.agenda-day-column[data-today="true"]'),
+    ).not.toBeInTheDocument();
+  });
+
   it('abre detalhes flutuantes, mantém lembretes desabilitados e devolve foco ao evento', async () => {
     const user = userEvent.setup();
     render(

@@ -12,6 +12,18 @@ export function CalendarContainer() {
   const [date, setDate] = React.useState(() => new Date());
   const [view, setView] = React.useState<CalendarView>('week');
   const [newEventDate, setNewEventDate] = React.useState<Date | null>(null);
+  const changeView = (nextView: CalendarView) => {
+    const today = new Date();
+    if (
+      view === 'month' &&
+      nextView === 'week' &&
+      date.getFullYear() === today.getFullYear() &&
+      date.getMonth() === today.getMonth()
+    ) {
+      setDate(today);
+    }
+    setView(nextView);
+  };
   const days = visibleDays(date, view);
   const { events, loading, error, create, retry } = useCalendarEvents(
     days[0],
@@ -22,7 +34,7 @@ export function CalendarContainer() {
       <AgendaToolbar
         date={date}
         view={view}
-        onView={setView}
+        onView={changeView}
         onShift={(direction) =>
           setDate((previous) => shiftPeriod(previous, view, direction))
         }

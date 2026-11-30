@@ -33,6 +33,9 @@ export function AgendaWeek({
             <div
               key={dateKey(day)}
               className="agenda-day-heading"
+              aria-current={
+                dateKey(day) === dateKey(today) ? 'date' : undefined
+              }
               data-today={dateKey(day) === dateKey(today)}
             >
               <span>

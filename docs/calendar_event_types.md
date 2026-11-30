@@ -54,3 +54,9 @@ IoScaleOutline representa pesagem e não deve ser usado para audiências.
 O botão Hoje foi removido da toolbar; o destaque do dia atual permanece na grade.
 Novo evento tem hover/foco branco com texto escuro. As setas avançam/retornam sete
 dias na semana e um mês na visão mensal; testes de interação cobrem ambos os modos.
+
+
+Ao alternar do mês atual para Semana, a agenda ancora a visão na data de hoje,
+inclusive após navegar para outro mês e retornar. Para outros meses, a data
+navegada é preservada. O marcador visual/`aria-current` só aparece se o dia atual
+estiver na semana exibida; nunca é aplicado ao mesmo número de dia de outro mês.
