@@ -1,3 +1,5 @@
+import { PageHeader } from '@/features/ui/page-header';
+import { IoFolderOutline } from 'react-icons/io5';
 import * as React from 'react';
 import { AlertCircle, CheckCircle2, RefreshCw, X } from 'lucide-react';
 import {
@@ -430,7 +432,9 @@ export const TriageContainer: React.FC = () => {
   };
 
   return (
-    <div className="p-4 sm:p-6 max-w-7xl mx-auto flex flex-col gap-5">
+    <div className="feature-page">
+      <PageHeader title="Central de Documentos & Triagem" icon={IoFolderOutline} />
+      <div className="flex flex-col gap-5">
       {/* Feedback Banner */}
       {feedbackBanner && (
         <div
@@ -571,6 +575,7 @@ export const TriageContainer: React.FC = () => {
         onClose={() => setIsNewModalOpen(false)}
         onCreateSession={handleCreateNewSession}
       />
+      </div>
     </div>
   );
 };

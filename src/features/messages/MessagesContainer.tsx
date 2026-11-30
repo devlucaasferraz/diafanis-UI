@@ -1,8 +1,7 @@
+import { PageHeader } from '@/features/ui/page-header';
+import { IoChatbubblesOutline, IoNotificationsOutline, IoDocumentTextOutline } from 'react-icons/io5';
 import * as React from 'react';
 import {
-  Bell,
-  MessageSquare,
-  FileText,
   AlertCircle,
   Plus,
   Search,
@@ -587,9 +586,73 @@ export const MessagesContainer: React.FC = () => {
   };
 
   return (
-    <div className="relative min-h-[calc(100vh-4rem)] pb-16">
+    <div className="feature-page relative min-h-[calc(100vh-4rem)] pb-16">
+      {!isLoading && (
+        <PageHeader
+          title={
+            activeTab === "notifications"
+              ? "Notificações Internas"
+              : activeTab === "templates"
+                ? "Modelos de Disparo"
+                : "Mensagens"
+          }
+          icon={
+            activeTab === "notifications"
+              ? IoNotificationsOutline
+              : activeTab === "templates"
+                ? IoDocumentTextOutline
+                : IoChatbubblesOutline
+          }
+          actions={
+            activeTab === "notifications" ? (
+              <>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    data-testid="mark-all-read-btn"
+                    onClick={handleMarkAllNotificationsRead}
+                    disabled={!hasUnreadNotifications}
+                    className="gap-1.5 text-xs shadow-sm"
+                  >
+                    <CheckCheck className="h-4 w-4" />
+                    Marcar todas como lidas
+                  </Button>
+                </div>
+              </>
+            ) : activeTab === "templates" ? (
+              <>
+                <div className="flex items-center gap-2">
+                  <Button
+                    onClick={handleOpenCreate}
+                    size="sm"
+                    className="gap-1.5 shadow-sm"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Novo Modelo
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-2">
+                  <Button
+                    onClick={handleOpenCreate}
+                    size="sm"
+                    className="gap-1.5 shadow-sm"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Nova Mensagem
+                  </Button>
+                </div>
+              </>
+            )
+          }
+        />
+      )}
+
       {/* Barra de Navegação Flutuante (Floating Island) */}
-      <div className="sticky top-16 z-30 pt-5 pb-2 pointer-events-none">
+      <div className="sticky top-16 z-30 pb-6 pointer-events-none">
         <FloatingTabNav
           activeTab={activeTab}
           onTabChange={setActiveTab}
@@ -598,7 +661,7 @@ export const MessagesContainer: React.FC = () => {
       </div>
 
       {/* Conteúdo Principal de cada Aba */}
-      <div className="mx-auto max-w-6xl px-4 pt-2 sm:px-6 lg:px-8 space-y-6">
+      <div className="space-y-6">
         {/* Banner de Erro da API */}
         {apiError && (
           <div className="p-3.5 rounded-xl border border-destructive/30 bg-destructive/10 text-destructive text-xs flex items-center justify-between gap-3 animate-in fade-in">
@@ -644,33 +707,6 @@ export const MessagesContainer: React.FC = () => {
             aria-labelledby="tab-notifications"
             className="space-y-6 animate-in fade-in-50 duration-300"
           >
-            {/* Header da Aba com Título e Ação */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div>
-                <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-                  <Bell className="h-6 w-6 text-primary" />
-                  Notificações Internas
-                </h1>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Avisos internos aos advogados sobre prazos críticos e tarefas atribuídas.
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  data-testid="mark-all-read-btn"
-                  onClick={handleMarkAllNotificationsRead}
-                  disabled={!hasUnreadNotifications}
-                  className="gap-1.5 text-xs shadow-sm"
-                >
-                  <CheckCheck className="h-4 w-4" />
-                  Marcar todas como lidas
-                </Button>
-              </div>
-            </div>
-
             {/* Barra de Busca */}
             <div className="flex items-center justify-between gap-3">
               <div className="relative flex-1 max-w-md">
@@ -713,30 +749,6 @@ export const MessagesContainer: React.FC = () => {
             aria-labelledby="tab-messages"
             className="space-y-6 animate-in fade-in-50 duration-300"
           >
-            {/* Header da Aba com Busca e Botão de Nova Mensagem */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div>
-                <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-                  <MessageSquare className="h-6 w-6 text-primary" />
-                  Mensagens
-                </h1>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Comunicação direta com clientes, lembretes de audiência e felicitações.
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <Button
-                  onClick={handleOpenCreate}
-                  size="sm"
-                  className="gap-1.5 shadow-sm"
-                >
-                  <Plus className="h-4 w-4" />
-                  Nova Mensagem
-                </Button>
-              </div>
-            </div>
-
             {/* Barra de Busca e Ordenação */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2.5 flex-1">
@@ -890,30 +902,6 @@ export const MessagesContainer: React.FC = () => {
             aria-labelledby="tab-templates"
             className="space-y-6 animate-in fade-in-50 duration-300"
           >
-            {/* Header da Aba com Busca e Botão de Novo Modelo */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div>
-                <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-                  <FileText className="h-6 w-6 text-primary" />
-                  Modelos de Disparo
-                </h1>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Modelos pré-configurados de felicitação e convocação para envio rápido ou agendado.
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <Button
-                  onClick={handleOpenCreate}
-                  size="sm"
-                  className="gap-1.5 shadow-sm"
-                >
-                  <Plus className="h-4 w-4" />
-                  Novo Modelo
-                </Button>
-              </div>
-            </div>
-
             {/* Barra de Filtros e Busca */}
             <div className="flex items-center justify-between gap-3">
               <div className="relative flex-1 max-w-md">

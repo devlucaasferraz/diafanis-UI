@@ -52,6 +52,24 @@ A fonte da nova identidade é **Manrope**, carregada em `landing.css` nos pesos 
 
 Radix/shadcn continua sendo uma base técnica de composição e acessibilidade. Sua presença não exige manter a aparência anterior. `GlassPanel`, `Button` e `BrandLogo` existentes devem ser avaliados durante a migração; a adoção do símbolo novo, isoladamente, não significa que o componente inteiro já segue a nova identidade.
 
+## Cabeçalhos das funcionalidades
+
+As telas operacionais usam `features/ui/page-header.tsx` e a classe
+`feature-page`. O título ocupa a área do shell diretamente, sem moldura, fundo
+próprio ou barra de janela interna. Páginas públicas e autenticação mantêm sua
+composição própria.
+
+- Recuo único: 28px no desktop e 20px vertical/16px horizontal até 760px.
+- Título Manrope, peso 400, 30px no desktop e 25px no celular; linha 1.2.
+- Ionicon de 24px à esquerda, em cinza neutro, alinhado ao título; intervalo 12px
+  no desktop e 10px no celular. Reutilizar o símbolo da navegação da funcionalidade.
+- Ações à direita, com quebra de linha no celular; contexto opcional abaixo do
+  título. Não inserir etiquetas ou subtítulos acima que desloquem seu alinhamento.
+- Espaço de 28px entre cabeçalho e conteúdo. Evitar regras locais que redefinam a
+  tipografia/recuo do cabeçalho em cada feature.
+- Abas e filtros ficam depois do cabeçalho. Em Mensagens, a aba ativa define o
+  título/ícone/ação do mesmo cabeçalho, preservando uma única hierarquia principal.
+
 ## Movimento, responsividade e acessibilidade
 
 - Reservar efeitos de luz, prisma e cenas animadas para contextos em que contribuam para a comunicação.
@@ -116,7 +134,8 @@ Critérios de aceite incluem estados reais e autorização, além do print visua
 | Landing e Sobre nós | Referências vigentes da nova UI |
 | Autenticação | Cadastro/recovery e e-mails revisados e aprovados; preservar a composição dos campos e o alinhamento à esquerda |
 | Calendário | Primeira implementação Prisma: semana/mês e detalhes flutuantes; revisão visual desktop/mobile pendente |
-| Dashboard, prazos, triagem, mensagens e financeiro | Composições legadas; migração por feature pendente |
+| Prazos | Calculadora Prisma com formulário lateral, faixa de dias e resultado pela API; cobertura oficial ainda não verificada |
+| Dashboard, triagem, mensagens e financeiro | Composições legadas; migração por feature pendente |
 | Sidebar e header internos | Shell Prisma com navegação compartilhada, menus e três modos de sidebar |
 
 Ao migrar uma feature:

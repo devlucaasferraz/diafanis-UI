@@ -1,3 +1,5 @@
+import { PageHeader } from '@/features/ui/page-header';
+import { IoCalendarOutline } from 'react-icons/io5';
 import {
   IoAddOutline,
   IoSyncOutline,
@@ -33,18 +35,23 @@ export function AgendaToolbar({
 }: Props) {
   return (
     <>
-      <div className="agenda-heading">
-        <h1>Calendário</h1>
-        <Button
-          onClick={onCreate}
-          data-new-event
-          variant="outline"
-          className="agenda-new-event"
-        >
-          <IoAddOutline size={18} />
-          Novo evento
-        </Button>
-      </div>
+      <PageHeader
+        title="Calendário"
+        icon={IoCalendarOutline}
+        actions={
+          <>
+            <Button
+              onClick={onCreate}
+              data-new-event
+              variant="outline"
+              className="agenda-new-event"
+            >
+              <IoAddOutline size={18} />
+              Novo evento
+            </Button>
+          </>
+        }
+      />
       <div className="agenda-toolbar">
         <div className="flex items-center gap-2 flex-wrap">
           <h2 aria-live="polite">{monthLabel(date)}</h2>

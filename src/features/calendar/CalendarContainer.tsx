@@ -33,7 +33,7 @@ export function CalendarContainer() {
     useCalendarEvents(days[0], days[days.length - 1]);
   return (
     <section
-      className="agenda-page"
+      className="feature-page agenda-page"
       aria-label="Calendário"
       aria-busy={loading}
     >
