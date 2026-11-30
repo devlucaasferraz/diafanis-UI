@@ -9,6 +9,7 @@ import { AgendaWeek } from './components/AgendaWeek';
 import { AgendaMonth } from './components/AgendaMonth';
 import { AgendaEventForm } from './components/AgendaEventForm';
 import { CalendarTransition } from './components/CalendarTransition';
+import { CalendarActionsProvider } from './CalendarActionsContext';
 export function CalendarContainer() {
   const [date, setDate] = React.useState(() => new Date());
   const [view, setView] = React.useState<CalendarView>('week');
@@ -28,10 +29,8 @@ export function CalendarContainer() {
     setView(nextView);
   };
   const days = React.useMemo(() => visibleDays(date, view), [date, view]);
-  const { events, loading, error, create, retry } = useCalendarEvents(
-    days[0],
-    days[days.length - 1],
-  );
+  const { events, loading, error, create, update, remove, retry } =
+    useCalendarEvents(days[0], days[days.length - 1]);
   return (
     <section
       className="agenda-page"
@@ -63,22 +62,24 @@ export function CalendarContainer() {
               Nenhum evento neste período.
             </p>
           )}
-          <CalendarTransition
-            periodKey={`${view}:${+days[0]}`}
-            direction={direction}
-          >
-            {view === 'week' ? (
-              <AgendaWeek days={days} events={events} today={new Date()} />
-            ) : (
-              <AgendaMonth
-                days={days}
-                events={events}
-                date={date}
-                today={new Date()}
-                onCreate={setNewEventDate}
-              />
-            )}
-          </CalendarTransition>
+          <CalendarActionsProvider actions={{ update, remove }}>
+            <CalendarTransition
+              periodKey={`${view}:${+days[0]}`}
+              direction={direction}
+            >
+              {view === 'week' ? (
+                <AgendaWeek days={days} events={events} today={new Date()} />
+              ) : (
+                <AgendaMonth
+                  days={days}
+                  events={events}
+                  date={date}
+                  today={new Date()}
+                  onCreate={setNewEventDate}
+                />
+              )}
+            </CalendarTransition>
+          </CalendarActionsProvider>
         </>
       )}
       {newEventDate && (

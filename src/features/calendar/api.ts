@@ -53,3 +53,22 @@ export async function createCalendarEvent(input: EventInput) {
     );
   return parsed.data;
 }
+
+export async function updateCalendarEvent(id: string, input: EventInput) {
+  const response = await apiFetch(`/api/eventos/${encodeURIComponent(id)}/`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw await parseApiError(response);
+  const parsed = calendarEventSchema.safeParse(await response.json());
+  if (!parsed.success)
+    throw new Error('Não foi possível confirmar o evento atualizado.');
+  return parsed.data;
+}
+export async function deleteCalendarEvent(id: string) {
+  const response = await apiFetch(`/api/eventos/${encodeURIComponent(id)}/`, {
+    method: 'DELETE',
+  });
+  if (!response.ok) throw await parseApiError(response);
+}

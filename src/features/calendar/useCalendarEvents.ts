@@ -1,6 +1,11 @@
 import * as React from 'react';
 import { useAuth } from '@/features/auth/AuthContext';
-import { fetchCalendarEvents, createCalendarEvent } from './api';
+import {
+  fetchCalendarEvents,
+  createCalendarEvent,
+  updateCalendarEvent,
+  deleteCalendarEvent,
+} from './api';
 import type { AgendaEvent, EventInput } from './calendar-api.types';
 import { CalendarRangeCache, eventsForRange } from './calendar-cache';
 interface Snapshot {
@@ -82,8 +87,7 @@ export function useCalendarEvents(start: Date, end: Date) {
       if (request.current === controller) request.current = undefined;
     };
   }, [cache, key, startTime, endTime, revision]);
-  async function create(input: EventInput) {
-    const created = await createCalendarEvent(input);
+  function applyMutation(changed?: AgendaEvent, removedId?: string) {
     const visible = latest.current;
     if (visible.owner !== owner) return;
     cache.clear();
@@ -91,8 +95,10 @@ export function useCalendarEvents(start: Date, end: Date) {
     if (!visible.current.loading && !visible.current.error) {
       const events = eventsForRange(
         [
-          ...visible.current.events.filter((event) => event.id !== created.id),
-          created,
+          ...visible.current.events.filter(
+            (event) => event.id !== (changed?.id ?? removedId),
+          ),
+          ...(changed ? [changed] : []),
         ],
         visible.start,
         visible.end,
@@ -102,9 +108,21 @@ export function useCalendarEvents(start: Date, end: Date) {
     }
     setRevision((value) => value + 1);
   }
+  async function create(input: EventInput) {
+    applyMutation(await createCalendarEvent(input));
+  }
+  async function update(id: string, input: EventInput) {
+    applyMutation(await updateCalendarEvent(id, input));
+  }
+  async function remove(id: string) {
+    await deleteCalendarEvent(id);
+    applyMutation(undefined, id);
+  }
   return {
     ...current,
     create,
+    update,
+    remove,
     retry: () => {
       cache.clear();
       setRevision((value) => value + 1);

@@ -1,3 +1,4 @@
+import { EventCardTitle } from './EventCardTitle';
 import { useMemo } from 'react';
 import { AgendaEventDetails } from './AgendaEventDetails';
 import type { AgendaEvent } from '../calendar-api.types';
@@ -100,7 +101,7 @@ export function AgendaWeek({
                           aria-label={`${event.titulo}, dia todo`}
                           title={event.titulo}
                         >
-                          <strong>{event.titulo}</strong>
+                          <EventCardTitle event={event} />
                           {event.descricao && <span>{event.descricao}</span>}
                         </button>
                       </AgendaEventDetails>
@@ -128,7 +129,7 @@ export function AgendaWeek({
                       style={{ height: Math.max(1, item.end - item.start) }}
                     />
                     <time>{eventTime(item.event)}</time>
-                    <strong>{item.event.titulo}</strong>
+                    <EventCardTitle event={item.event} />
                     {item.height >= 100 && item.event.descricao && (
                       <span>{item.event.descricao}</span>
                     )}

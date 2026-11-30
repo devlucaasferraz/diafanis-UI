@@ -1,3 +1,4 @@
+import { EventType } from './event-type.enum';
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -63,7 +64,7 @@ describe('Agenda operacional Prisma', () => {
           {
             id: 'adjacent-event',
             titulo: 'Revisão de dezembro',
-            tipo_evento: 'REUNIAO',
+            tipo_evento: EventType.REUNIAO,
             dia_inteiro: false,
             data_inicio: new Date(2026, 11, 28, 9).toISOString(),
             data_fim: new Date(2026, 11, 28, 10).toISOString(),
@@ -204,7 +205,7 @@ describe('Agenda operacional Prisma', () => {
     await waitFor(() =>
       expect(save).toHaveBeenCalledWith(
         expect.objectContaining({
-          tipo_evento: 'PERICIA',
+          tipo_evento: EventType.PERICIA,
           titulo: 'Perícia técnica',
         }),
       ),
@@ -280,7 +281,7 @@ describe('Agenda operacional Prisma', () => {
   it('preenche a coluna com a lista de eventos de dia todo sem esconder eventos com horário', () => {
     const day = new Date(2026, 10, 24);
     const allDay = {
-      tipo_evento: 'PRAZO_PROCESSUAL',
+      tipo_evento: EventType.PRAZO_PROCESSUAL,
       dia_inteiro: true,
       data_inicio: new Date(2026, 10, 24).toISOString(),
       data_fim: new Date(2026, 10, 25).toISOString(),
@@ -295,7 +296,7 @@ describe('Agenda operacional Prisma', () => {
           {
             id: 'timed',
             titulo: 'Reunião',
-            tipo_evento: 'REUNIAO',
+            tipo_evento: EventType.REUNIAO,
             dia_inteiro: false,
             data_inicio: new Date(2026, 10, 24, 10).toISOString(),
             data_fim: new Date(2026, 10, 24, 11).toISOString(),
@@ -329,7 +330,7 @@ describe('Agenda operacional Prisma', () => {
     );
   });
 
-  it('abre detalhes flutuantes, mantém lembretes desabilitados e devolve foco ao evento', async () => {
+  it('abre detalhes flutuantes com a categoria e devolve foco ao evento', async () => {
     const user = userEvent.setup();
     render(
       <AgendaWeek
@@ -339,7 +340,7 @@ describe('Agenda operacional Prisma', () => {
           {
             id: 'event',
             titulo: 'Audiência de conciliação',
-            tipo_evento: 'AUDIENCIA',
+            tipo_evento: EventType.AUDIENCIA,
             responsavel: 'me',
             data_inicio: new Date(2026, 10, 24, 10).toISOString(),
             data_fim: new Date(2026, 10, 24, 11).toISOString(),
@@ -357,8 +358,10 @@ describe('Agenda operacional Prisma', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Ana Costa')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Preparar lembrete' }),
-    ).toBeDisabled();
+      screen
+        .getByRole('heading', { name: 'Audiência de conciliação' })
+        .parentElement?.querySelector('svg'),
+    ).toBeInTheDocument();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(trigger).toHaveFocus());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

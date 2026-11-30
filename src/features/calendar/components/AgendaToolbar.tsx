@@ -37,6 +37,7 @@ export function AgendaToolbar({
         <h1>Calendário</h1>
         <Button
           onClick={onCreate}
+          data-new-event
           variant="outline"
           className="agenda-new-event"
         >

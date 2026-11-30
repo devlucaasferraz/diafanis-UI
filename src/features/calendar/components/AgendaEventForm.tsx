@@ -8,21 +8,34 @@ import {
 import { Input } from '@/features/ui/input';
 import { Checkbox } from '@/features/ui/checkbox';
 import { Button } from '@/features/ui/button';
-import type { EventInput } from '../calendar-api.types';
-import { dateKey } from '../calendar-dates';
+import type { AgendaEvent, EventInput } from '../calendar-api.types';
+import { eventFormValues } from '../event-form-values';
 import { EventTypePicker } from './EventTypePicker';
-import type { ManualEventType } from '../event-types';
+import { EventType, type ManualEventType } from '../event-types';
 interface Props {
   date: Date;
+  event?: AgendaEvent;
+  onReturnFocus?: () => void;
   onClose: () => void;
   onSave: (event: EventInput) => Promise<void>;
 }
-export function AgendaEventForm({ date, onClose, onSave }: Props) {
+export function AgendaEventForm({
+  date,
+  event: initialEvent,
+  onClose,
+  onSave,
+  onReturnFocus,
+}: Props) {
   const [busy, setBusy] = React.useState(false),
     [error, setError] = React.useState(''),
-    [allDay, setAllDay] = React.useState(false);
-  const [eventType, setEventType] =
-    React.useState<ManualEventType>('COMPROMISSO');
+    [allDay, setAllDay] = React.useState(initialEvent?.dia_inteiro ?? false);
+  const [eventType, setEventType] = React.useState<ManualEventType>(
+    initialEvent?.tipo_evento &&
+      initialEvent.tipo_evento !== EventType.PRAZO_PROCESSUAL
+      ? initialEvent.tipo_evento
+      : EventType.COMPROMISSO,
+  );
+  const initial = eventFormValues(date, initialEvent);
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -47,7 +60,7 @@ export function AgendaEventForm({ date, onClose, onSave }: Props) {
       await onSave({
         titulo: String(data.get('title')).trim(),
         descricao: String(data.get('description')).trim(),
-        tipo_evento: String(data.get('type')),
+        tipo_evento: eventType,
         data_inicio: start.toISOString(),
         data_fim: end.toISOString(),
         dia_inteiro: allDay,
@@ -72,6 +85,12 @@ export function AgendaEventForm({ date, onClose, onSave }: Props) {
     >
       <DialogContent
         className="prisma-theme agenda-form"
+        onCloseAutoFocus={(event) => {
+          if (onReturnFocus) {
+            event.preventDefault();
+            onReturnFocus();
+          }
+        }}
         onEscapeKeyDown={(event) => {
           if (busy) event.preventDefault();
         }}
@@ -79,7 +98,9 @@ export function AgendaEventForm({ date, onClose, onSave }: Props) {
           if (busy) event.preventDefault();
         }}
       >
-        <DialogTitle>Novo evento</DialogTitle>
+        <DialogTitle>
+          {initialEvent ? 'Editar evento' : 'Novo evento'}
+        </DialogTitle>
         <DialogDescription className="sr-only">
           Preencha os dados do compromisso.
         </DialogDescription>
@@ -91,6 +112,7 @@ export function AgendaEventForm({ date, onClose, onSave }: Props) {
               pattern=".*\S.*"
               required
               maxLength={200}
+              defaultValue={initialEvent?.titulo}
               autoFocus
             />
           </label>
@@ -117,7 +139,7 @@ export function AgendaEventForm({ date, onClose, onSave }: Props) {
               <Input
                 name="startDate"
                 type="date"
-                defaultValue={dateKey(date)}
+                defaultValue={initial.startDate}
                 required
               />
             </label>
@@ -126,7 +148,7 @@ export function AgendaEventForm({ date, onClose, onSave }: Props) {
               <Input
                 name="endDate"
                 type="date"
-                defaultValue={dateKey(date)}
+                defaultValue={initial.endDate}
                 required
               />
             </label>
@@ -137,7 +159,7 @@ export function AgendaEventForm({ date, onClose, onSave }: Props) {
                   <Input
                     name="startTime"
                     type="time"
-                    defaultValue="09:00"
+                    defaultValue={initial.startTime}
                     required
                   />
                 </label>
@@ -146,7 +168,7 @@ export function AgendaEventForm({ date, onClose, onSave }: Props) {
                   <Input
                     name="endTime"
                     type="time"
-                    defaultValue="10:00"
+                    defaultValue={initial.endTime}
                     required
                   />
                 </label>
@@ -155,7 +177,11 @@ export function AgendaEventForm({ date, onClose, onSave }: Props) {
           </div>
           <label>
             Descrição
-            <Input name="description" maxLength={2000} />
+            <Input
+              name="description"
+              maxLength={2000}
+              defaultValue={initialEvent?.descricao ?? ''}
+            />
           </label>
           {error && (
             <p role="alert" className="agenda-error">
@@ -172,7 +198,11 @@ export function AgendaEventForm({ date, onClose, onSave }: Props) {
               Cancelar
             </Button>
             <Button type="submit" disabled={busy}>
-              {busy ? 'Salvando…' : 'Criar evento'}
+              {busy
+                ? 'Salvando…'
+                : initialEvent
+                  ? 'Salvar alterações'
+                  : 'Criar evento'}
             </Button>
           </div>
         </form>

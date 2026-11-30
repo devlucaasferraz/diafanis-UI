@@ -1,3 +1,4 @@
+import { EventCardTitle } from './EventCardTitle';
 import { useMemo } from 'react';
 import { AgendaEventDetails } from './AgendaEventDetails';
 import type { AgendaEvent } from '../calendar-api.types';
@@ -68,7 +69,7 @@ export function AgendaMonth({
                         ? ''
                         : eventTime(event).split(' – ')[0]}
                     </time>{' '}
-                    {event.titulo}
+                    <EventCardTitle event={event} />
                   </button>
                 </AgendaEventDetails>
               ))}

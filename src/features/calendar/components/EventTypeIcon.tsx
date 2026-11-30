@@ -14,23 +14,21 @@ import {
   IoTimerOutline,
   IoHelpCircleOutline,
 } from 'react-icons/io5';
-import type { ManualEventType } from '../event-types';
-const icons: Record<ManualEventType | 'PRAZO_PROCESSUAL' | 'PRAZO', IconType> =
-  {
-    COMPROMISSO: IoCalendarOutline,
-    ATENDIMENTO: IoPersonOutline,
-    REUNIAO: IoPeopleOutline,
-    AUDIENCIA: Scale,
-    CONCILIACAO_MEDIACAO: IoChatbubblesOutline,
-    DILIGENCIA: IoLocationOutline,
-    PERICIA: IoSearchOutline,
-    SESSAO_JULGAMENTO: IoBusinessOutline,
-    SUSTENTACAO_ORAL: IoMicOutline,
-    TRABALHO_INTERNO: IoDocumentTextOutline,
-    AUSENCIA: IoRemoveCircleOutline,
-    PRAZO_PROCESSUAL: IoTimerOutline,
-    PRAZO: IoTimerOutline,
-  };
+import { EventType } from '../event-type.enum';
+const icons: Record<EventType, IconType> = {
+  COMPROMISSO: IoCalendarOutline,
+  ATENDIMENTO: IoPersonOutline,
+  REUNIAO: IoPeopleOutline,
+  AUDIENCIA: Scale,
+  CONCILIACAO_MEDIACAO: IoChatbubblesOutline,
+  DILIGENCIA: IoLocationOutline,
+  PERICIA: IoSearchOutline,
+  SESSAO_JULGAMENTO: IoBusinessOutline,
+  SUSTENTACAO_ORAL: IoMicOutline,
+  TRABALHO_INTERNO: IoDocumentTextOutline,
+  AUSENCIA: IoRemoveCircleOutline,
+  PRAZO_PROCESSUAL: IoTimerOutline,
+};
 export function EventTypeIcon({
   type,
   size = 20,

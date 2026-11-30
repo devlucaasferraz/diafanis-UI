@@ -29,7 +29,7 @@ src/
     landing/           Landing e demonstrações da nova identidade
     about/             Sobre nós e componentes visuais associados
     auth/              Login, cadastro e recuperação de senha
-    calendar/          Agenda semanal/mensal e criação integradas à API
+    calendar/          Agenda semanal/mensal e CRUD integrados à API
     deadlines/         Simulador de prazos
     triage/            Central de documentos com dados simulados
     messages/          Mensagens e modelos com demonstrações locais
@@ -104,7 +104,7 @@ títulos/textos à esquerda e a frase lateral fixa “Clareza em cada detalhe.�
 | Módulo | Interface atual | API atual / lacuna |
 | --- | --- | --- |
 | Dashboard | Atalhos | Sem agregado gerencial integrado |
-| Calendário | Prisma: semana/mês, datas reais, detalhes flutuantes, criação HTTP e responsáveis | Usa `/api/eventos/` com filtros de intervalo e paginação; responsável por `/api/auth/colaboradores/`; edição/exclusão e lembretes ainda pendentes |
+| Calendário | Prisma: semana/mês, detalhes estruturados, enum e CRUD HTTP | Usa `/api/eventos/` com permissões, filtros e paginação; lembretes ainda pendentes |
 | Prazos | Cálculo local de fins de semana; agenda via localStorage | Motor com feriados cadastrados, memória, simulação e evento vinculado existe; falta integrar e homologar |
 | Documentos/triagem | Exemplos e estado local | Sessões, processos, revisão, histórico e upload/download privados existem; WhatsApp é simulado |
 | Relacionamento/mensagens | Exemplos e estado local | CRUD de mensagens/modelos existe; ação `enviar` só altera timestamp, sem provedor |
@@ -178,17 +178,21 @@ abrir. Colisões consideram também esse alvo mínimo. Datas seguem o fuso do
 navegador e são transmitidas em ISO/UTC; a configuração de fuso por escritório
 continua pendente. O formulário permite início/término em dias diferentes.
 
-A API atual não expõe cliente/local no contrato de eventos. Esses campos não são
-inventados. Preparar lembrete permanece desabilitado até existir integração real.
-Não há edição/exclusão na nova agenda nesta fatia; eventos de prazos continuam
-sob as regras do módulo de prazos. Os demais módulos preservam suas composições
-legadas e ainda precisam de migração visual por feature.
+A API expõe cliente, processo e responsável quando associados ao evento. Local
+continua fora do contrato. O card mostra o ícone ao lado do título e campos
+estruturados para prazos. Eventos comuns oferecem edição e exclusão com confirmação;
+erros da API preservam o formulário e os dados na grade. As capacidades retornadas
+pela API e o perfil limitam as ações. Prazos vinculados são gerenciados no módulo
+Prazos, cuja UI ainda precisa de integração; lembretes continuam pendentes.
 
+`CalendarActionsContext` liga cards às mutações de `useCalendarEvents` sem acoplar
+as grades ao HTTP. `AgendaEventForm` atende criação e edição; `DeleteEventDialog`
+exige confirmação e aguarda persistência. As mutações só alteram a grade após
+sucesso e invalidam os outros intervalos em cache.
 
-O catálogo manual de tipos da agenda está em `features/calendar/event-types.ts`.
-Os componentes EventTypePicker/EventTypeIcon separam seleção e representação de
-acesso à API; o seletor reutiliza o RadioItem shadcn/Radix de `features/ui`.
-O mesmo código `tipo_evento` é persistido pela API existente e lido nos detalhes.
+O enum `EventType` e seus rótulos são gerados a partir de `core.enums.TipoEvento`
+da API. `EventTypePicker` usa RadioItem shadcn/Radix; `EventTypeIcon` e
+`EventCardTitle` reutilizam o mapa de ícones no seletor, nos cards e nos detalhes.
 Fontes, categorias e limites estão em [Tipos de evento](calendar_event_types.md).
 
 

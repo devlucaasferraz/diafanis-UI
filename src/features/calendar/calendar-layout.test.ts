@@ -1,3 +1,4 @@
+import { EventType } from './event-type.enum';
 import { describe, it, expect } from 'vitest';
 import { layoutDay, weekHours } from './calendar-layout';
 import { dateKey, visibleDays, occursOn, shiftPeriod } from './calendar-dates';
@@ -13,7 +14,7 @@ function event(
   return {
     id,
     titulo: id,
-    tipo_evento: 'REUNIAO',
+    tipo_evento: EventType.REUNIAO,
     dia_inteiro: false,
     data_inicio: start.toISOString(),
     data_fim: new Date(+start + duration * 60000).toISOString(),

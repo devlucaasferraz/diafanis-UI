@@ -1,26 +1,20 @@
-export const manualEventTypes = [
-  { value: 'COMPROMISSO', label: 'Compromisso' },
-  { value: 'ATENDIMENTO', label: 'Atendimento' },
-  { value: 'REUNIAO', label: 'Reunião' },
-  { value: 'AUDIENCIA', label: 'Audiência' },
-  { value: 'CONCILIACAO_MEDIACAO', label: 'Conciliação / mediação' },
-  { value: 'DILIGENCIA', label: 'Diligência' },
-  { value: 'PERICIA', label: 'Perícia' },
-  { value: 'SESSAO_JULGAMENTO', label: 'Sessão de julgamento' },
-  { value: 'SUSTENTACAO_ORAL', label: 'Sustentação oral' },
-  { value: 'TRABALHO_INTERNO', label: 'Trabalho interno' },
-  { value: 'AUSENCIA', label: 'Ausência' },
-] as const;
-export type ManualEventType = (typeof manualEventTypes)[number]['value'];
-export const eventTypeLabels: Record<string, string> = {
-  ...Object.fromEntries(
-    manualEventTypes.map((type) => [type.value, type.label]),
-  ),
-  PRAZO_PROCESSUAL: 'Prazo processual',
-  PRAZO: 'Prazo',
-};
+import {
+  EventType,
+  eventTypeDefinitions,
+  type ManualEventType,
+} from './event-type.enum';
+export { EventType, type ManualEventType } from './event-type.enum';
+type Definition = (typeof eventTypeDefinitions)[number];
+export const manualEventTypes = eventTypeDefinitions.filter(
+  (type): type is Extract<Definition, { readonly manual: true }> => type.manual,
+);
+export const eventTypeLabels: Record<EventType, string> = Object.fromEntries(
+  eventTypeDefinitions.map((type) => [type.value, type.label]),
+) as Record<EventType, string>;
 export function eventTypeLabel(type: string) {
-  return eventTypeLabels[type] || type;
+  return Object.prototype.hasOwnProperty.call(eventTypeLabels, type)
+    ? eventTypeLabels[type as EventType]
+    : type;
 }
 export function isManualEventType(value: string): value is ManualEventType {
   return manualEventTypes.some((type) => type.value === value);

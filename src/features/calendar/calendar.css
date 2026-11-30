@@ -290,7 +290,7 @@
   font-size: 10px;
 }
 .agenda-details {
-  width: 340px;
+  width: 360px;
   max-width: calc(100vw - 32px);
   max-height: var(--radix-popover-content-available-height);
   overflow-y: auto;
@@ -304,8 +304,8 @@
   align-items: center;
   gap: 10px;
   color: hsl(var(--muted-foreground));
-  margin-bottom: 22px;
-  font-size: 15px;
+  margin-bottom: 12px;
+  font-size: 12px;
 }
 .agenda-details-top > svg {
   width: 22px;
@@ -315,7 +315,7 @@
   margin-left: auto;
 }
 .agenda-details h2 {
-  font-size: 24px;
+  font-size: 21px;
   line-height: 1.3;
   font-weight: 500;
   letter-spacing: -0.8px;
@@ -328,31 +328,35 @@
   overflow-wrap: anywhere;
 }
 .agenda-details-date {
-  margin-top: 26px;
-  display: grid;
-  gap: 8px;
-  font-size: 15px;
+  margin-top: 20px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
 }
 .agenda-details-date p:first-child {
+  color: hsl(var(--foreground));
+}
+.agenda-details-date p:last-child {
   color: hsl(var(--muted-foreground));
+}
+.agenda-details-date > svg {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  color: hsl(var(--muted-foreground));
+}
+.agenda-details-date > div {
+  display: grid;
+  gap: 4px;
 }
 .agenda-responsible {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 26px;
-  font-size: 15px;
-}
-.agenda-reminder {
-  display: flex;
-  padding: 0;
-  justify-content: flex-start;
-  width: 100%;
-  font-size: 15px;
-  margin-top: 32px;
-}
-.agenda-reminder svg:last-child {
-  margin-left: auto;
+  margin-top: 18px;
+  font-size: 12px;
 }
 .agenda-form {
   border-color: hsl(var(--border));
@@ -464,4 +468,121 @@
 .agenda-transition {
   min-width: 0;
   backface-visibility: hidden;
+}
+
+.agenda-card-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.agenda-card-title svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.agenda-card-title strong {
+  min-width: 0;
+}
+.agenda-event > .agenda-card-title,
+.agenda-full-day-event > .agenda-card-title {
+  color: hsl(var(--foreground));
+}
+.agenda-month-event {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.agenda-month-event > time {
+  flex-shrink: 0;
+}
+.agenda-month-event .agenda-card-title {
+  flex: 1;
+  align-items: center;
+}
+.agenda-month-event .agenda-card-title strong {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-weight: 500;
+}
+.agenda-detail-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.agenda-detail-title > svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.agenda-detail-client {
+  color: hsl(var(--muted-foreground));
+  font-size: 14px;
+  margin: 8px 0 0 34px;
+}
+.agenda-deadline-status {
+  margin-left: auto;
+  font-size: 11px;
+  padding: 2px 7px;
+  background: #2c2c2c;
+  border-radius: 4px;
+}
+.agenda-deadline-status + button {
+  margin-left: 0;
+}
+.agenda-detail-process {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.agenda-detail-process > svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: hsl(var(--muted-foreground));
+}
+.agenda-deadline-summary {
+  margin-top: 16px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+  background: #191919;
+  border: 1px solid #2b2b2b;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.agenda-deadline-summary > div {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 8px;
+}
+.agenda-deadline-summary dt {
+  color: hsl(var(--muted-foreground));
+}
+.agenda-deadline-summary dd {
+  overflow-wrap: anywhere;
+}
+.agenda-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid hsl(var(--border));
+  margin-top: 18px;
+  padding-top: 12px;
+}
+.agenda-card-actions > span {
+  color: hsl(var(--muted-foreground));
+  font-size: 11px;
+}
+.agenda-delete-dialog h2 {
+  font-size: 22px;
+  margin-bottom: 12px;
+}
+.agenda-delete-dialog > p {
+  color: hsl(var(--muted-foreground));
+  font-size: 13px;
+  margin-bottom: 24px;
 }

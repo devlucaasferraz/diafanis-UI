@@ -33,19 +33,19 @@ IoScaleOutline representa pesagem e não deve ser usado para audiências.
 
 ## Implementação e limites
 
-- `event-types.ts` centraliza códigos e rótulos. `EventTypeIcon` mantém o mapa de
-  ícones tipado e é reutilizado pelo seletor e pelos detalhes flutuantes.
-- `EventTypePicker` usa os componentes shadcn/Radix de menu radio: seleção única,
-  ícone por opção, teclado, indicação da escolha e retorno do foco ao gatilho.
-- A lista tem rolagem interna, altura máxima de 320px limitada ao espaço disponível
-  calculado pelo Radix e margem de colisão de 12px. O fundo da página não acompanha
-  a rolagem da lista.
-- O código selecionado é enviado em `tipo_evento`; a API existente aceita string
-  de até 100 caracteres, sem enum fechado. Não é necessária migration.
-- `PRAZO_PROCESSUAL` e o alias legado `PRAZO` continuam exibidos com IoTimerOutline,
-  mas não são oferecidos no cadastro manual: seguem as regras do módulo Prazos.
-- Códigos legados desconhecidos preservam o rótulo recebido e usam um ícone de
-  interrogação. A classificação não altera dados antigos.
+- A fonte do catálogo é `core.enums.TipoEvento` (Django TextChoices). A migration
+  `0016_evento_tipo_enum` normaliza o alias `PRAZO` e adiciona uma constraint no banco.
+  Tipos desconhecidos interrompem a migration para reclassificação explícita.
+- `event-type.enum.ts` é gerado, não editado manualmente. A partir da API, executar:
+  `.venv/bin/python manage.py export_event_types --format typescript > ../diafanis-UI/src/features/calendar/event-type.enum.ts`.
+- `event-types.ts` deriva o catálogo manual e os rótulos. `EventTypeIcon` mantém o
+  mapa de ícones tipado e é reutilizado pelo seletor, cards e detalhes.
+- `EventTypePicker` usa menu radio shadcn/Radix com teclado e retorno do foco.
+  A lista tem altura máxima de 320px limitada ao espaço disponível, com rolagem interna.
+- `GET /api/eventos/tipos/` expõe o catálogo autenticado. A API valida os códigos
+  e reserva `PRAZO_PROCESSUAL` para eventos gerados pelo módulo de prazos.
+- O cliente aceita `PRAZO` como alias transitório; códigos desconhecidos são
+  recusados pelo contrato, sem substituir dados inválidos por demonstrações.
 - Trabalho interno e ausência são categorias de eventos; não implementam um
   workflow de tarefas, aprovação de férias ou bloqueio automático de conflitos.
 
