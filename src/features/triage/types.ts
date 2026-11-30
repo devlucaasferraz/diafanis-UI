@@ -4,11 +4,23 @@ export type DocumentStatus =
   | 'Reprovado/Ilegível'
   | 'Pendente';
 
+export type DocumentStatusAPI =
+  | 'APROVADO'
+  | 'EM_ANALISE'
+  | 'REPROVADO'
+  | 'PENDENTE';
+
 export type TriageStatus =
   | 'Pronto para Análise'
   | 'Intervenção Manual'
   | 'Coleta em Andamento'
   | 'Concluído';
+
+export type TriageStatusAPI =
+  | 'PRONTO_PARA_ANALISE'
+  | 'INTERVENCAO_MANUAL'
+  | 'COLETA_EM_ANDAMENTO'
+  | 'CONCLUIDO';
 
 export type TriageFilterTab =
   | 'all'
@@ -34,6 +46,7 @@ export interface Processo {
   numero_cnj: string;
   vara: string;
   comarca?: string;
+  cliente_id?: string;
 }
 
 export interface Documento {
@@ -86,4 +99,66 @@ export interface LegalPackage {
   area_motivo: string;
   descricao: string;
   documentos_padrao: string[];
+}
+
+export interface ClienteAPIResponse {
+  id: string;
+  nome: string;
+  cpf: string | null;
+  telefone_whatsapp: string;
+  data_nascimento?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface ProcessoAPIResponse {
+  id: string;
+  numero_processo: string | null;
+  cliente?: string;
+  responsavel?: string | null;
+  comarca?: string | null;
+  comarca_nome?: string | null;
+  vara?: string;
+  status?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface DocumentoAPIResponse {
+  id: string;
+  cliente: string;
+  processo: string | null;
+  triagem?: string | null;
+  nome: string;
+  tipo_documento: string;
+  url_arquivo: string;
+  formato: 'pdf' | 'image';
+  tamanho?: string;
+  status: DocumentStatusAPI | string;
+  motivo_reprovacao?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SessaoTriagemAPIResponse {
+  id: string;
+  protocolo: string;
+  cliente: ClienteAPIResponse;
+  processo: ProcessoAPIResponse | null;
+  area_motivo: string;
+  status_triagem: TriageStatusAPI | string;
+  motivo_relatado: string;
+  ultima_mensagem: string;
+  ultima_mensagem_em: string | null;
+  alerta_dificuldade?: string;
+  bot_pausado: boolean;
+  arquivado: boolean;
+  documentos: DocumentoAPIResponse[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DocumentoActionAPIResponse {
+  documento: DocumentoAPIResponse;
+  triagem: SessaoTriagemAPIResponse | null;
 }

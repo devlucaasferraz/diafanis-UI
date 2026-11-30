@@ -24,7 +24,7 @@ export const RejectDocumentModal: React.FC<RejectDocumentModalProps> = ({
   onConfirmReject,
 }) => {
   const [message, setMessage] = React.useState('');
-  const [notifyWhatsApp, setNotifyWhatsApp] = React.useState(true);
+  const [notifyWhatsApp, setNotifyWhatsApp] = React.useState(false);
   const [error, setError] = React.useState('');
 
   React.useEffect(() => {
@@ -33,7 +33,7 @@ export const RejectDocumentModal: React.FC<RejectDocumentModalProps> = ({
         documento.motivo_reprovacao ||
           `Olá ${clientName.split(' ')[0]}, verificamos o documento "${documento.tipo_documento}" (${documento.nome}), porém a imagem ficou ilegível/cortada. Poderia nos enviar uma nova foto em local bem iluminado?`
       );
-      setNotifyWhatsApp(true);
+      setNotifyWhatsApp(false);
       setError('');
     }
   }, [isOpen, documento, clientName]);
@@ -119,6 +119,7 @@ export const RejectDocumentModal: React.FC<RejectDocumentModalProps> = ({
                 <input
                   type="checkbox"
                   checked={notifyWhatsApp}
+                  disabled
                   onChange={(e) => setNotifyWhatsApp(e.target.checked)}
                   className="size-4 rounded border-border text-primary focus:ring-primary"
                 />
@@ -128,7 +129,7 @@ export const RejectDocumentModal: React.FC<RejectDocumentModalProps> = ({
                     <span>Enviar solicitação de reenvio no WhatsApp do cliente</span>
                   </span>
                   <span className="text-[11px] text-muted-foreground">
-                    O status do documento será alterado para &ldquo;Reprovado/Ilegível&rdquo; e a mensagem será registrada.
+                    Integração WhatsApp indisponível. O motivo será registrado sem envio automático.
                   </span>
                 </div>
               </label>

@@ -118,3 +118,123 @@ export interface NotificationItem {
   isRead: boolean;
   createdAt: string;
 }
+
+// ============================================================================
+// CONTRATOS DE DTO / RESPOSTAS DA API (SNAKE_CASE & BACKEND)
+// ============================================================================
+
+export interface NotificationAPIResponse {
+  id: string | number;
+  titulo?: string;
+  texto?: string;
+  receptor?: string;
+  processo?: string;
+  advogado_assinante?: string;
+  prazo?: string;
+  lida?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface FaturaResumoAPIResponse {
+  id: string | number;
+  descricao?: string;
+  valor?: string | number;
+  tipo?: string;
+  status?: string;
+  data_vencimento?: string | null;
+}
+
+export interface ProcessoResumoAPIResponse {
+  id: string | number;
+  numero_processo?: string | null;
+  vara?: string | null;
+  comarca?: string | null;
+  comarca_nome?: string | null;
+  status?: string | null;
+}
+
+export interface EventoAPIResponse {
+  id: string | number;
+  titulo?: string;
+  descricao?: string;
+  tipo_evento?: string;
+  data_inicio?: string;
+  data_fim?: string;
+  dia_inteiro?: boolean;
+}
+
+export interface MessageAPIResponse {
+  id: string | number;
+  titulo?: string;
+  texto?: string;
+  urgente?: boolean;
+  data_disparo?: string | null;
+  enviado?: string | null;
+  remetente?: string;
+  destinatario?: string | ClientRecipient;
+  modelo?: string | null;
+  fatura?: string | FinancialOption | null;
+  processo?: string | LawsuitOption | null;
+  destinatario_detalhes?: ClienteAPIResponse | null;
+  fatura_detalhes?: FaturaResumoAPIResponse | null;
+  processo_detalhes?: ProcessoResumoAPIResponse | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface TemplateAPIResponse {
+  id: string | number;
+  titulo?: string;
+  texto?: string;
+  criador?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface ClienteAPIResponse {
+  id: string | number;
+  nome: string;
+  cpf?: string;
+  telefone_whatsapp?: string;
+  data_nascimento?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export type NotificationPayload = Partial<NotificationItem>;
+export type MessagePayload = Partial<MessageItem>;
+export type TemplatePayload = Partial<TemplateItem>;
+
+// Payloads específicos enviados diretamente para a API Django em `mensagens`
+export interface ModeloMensagemAPIPayload {
+  titulo: string;
+  texto: string;
+  criador: string; // UUID do usuário autenticado
+}
+
+export interface MensagemAPIPayload {
+  titulo: string;
+  texto: string;
+  remetente: string; // UUID do usuário remetente
+  destinatario: string; // UUID do cliente
+  data_disparo?: string; // ISO string
+  modelo?: string | null; // UUID do ModeloMensagem
+  fatura?: string | null; // UUID da Fatura
+  processo?: string | null; // UUID do Processo
+}
+
+export interface DestinatarioDataPayload {
+  destinatario: string; // UUID do Cliente
+  data_disparo: string; // ISO string (ex: '2026-11-01T14:00:00Z')
+}
+
+export interface UsarModeloAPIPayload {
+  modelo: string; // UUID do ModeloMensagem
+  titulo?: string;
+  remetente: string; // UUID do usuário
+  fatura?: string | null; // UUID da Fatura
+  processo?: string | null; // UUID do Processo
+  dest_e_data: DestinatarioDataPayload[];
+}
+
