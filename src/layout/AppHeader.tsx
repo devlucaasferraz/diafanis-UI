@@ -1,4 +1,4 @@
-import { IoMenuOutline, IoTabletLandscapeOutline } from 'react-icons/io5';
+import { IoMenuOutline, IoBrowsersOutline } from 'react-icons/io5';
 import { useRouterState } from '@tanstack/react-router';
 import { Button } from '@/features/ui/button';
 import { useSidebar, sidebarModeLabels } from './SidebarContext';
@@ -26,9 +26,11 @@ export function AppHeader({
           aria-label={`Barra lateral: ${sidebarModeLabels[mode]}. Alterar para ${sidebarModeLabels[next]}`}
           title={`Barra lateral: ${sidebarModeLabels[mode]} → ${sidebarModeLabels[next]}`}
         >
-          <span className="prisma-sidebar-toggle-icon" aria-hidden="true">
-            <IoTabletLandscapeOutline size={22} />
-          </span>
+          <IoBrowsersOutline
+            size={22}
+            className="-rotate-90"
+            aria-hidden="true"
+          />
         </Button>
         <Button
           variant="ghost"

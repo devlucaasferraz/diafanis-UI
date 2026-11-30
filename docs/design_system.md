@@ -157,8 +157,8 @@ O conteúdo operacional fica numa superfície com borda discreta e raio de 16px
 (14px em telas menores), com respiro lateral/inferior. A lateral expandida usa
 224px e o trilho retraído 64px. A organização fica entre a marca e a navegação,
 inclusive no drawer mobile. No trilho, marca, organização e links usam alvos de
-44px centralizados no mesmo eixo. O toggle usa a moldura `IoTabletLandscapeOutline` com um divisor vertical em CSS,
-representando um painel lateral. O símbolo permanece constante nos três modos,
+44px centralizados no mesmo eixo. O toggle usa `IoBrowsersOutline`, nativo do Ionicons, girado em -90° para colocar
+a faixa da janela à esquerda, sem acrescentar traços em CSS. O símbolo permanece constante nos três modos,
 com rótulo acessível indicando o estado e a próxima ação.
 
 A auditoria de ícones confirmou Ionicons no shell e no calendário Prisma.

@@ -206,22 +206,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.prisma-sidebar-toggle-icon {
-  position: relative;
-  display: inline-flex;
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-}
-/* Ionicon outline plus a divider represents the sidebar within the window. */
-.prisma-sidebar-toggle-icon::after {
-  content: '';
-  position: absolute;
-  left: 8px;
-  top: 4px;
-  bottom: 4px;
-  border-left: 1.4px solid currentColor;
-}
 .prisma-account {
   padding: 0;
   height: 36px;
