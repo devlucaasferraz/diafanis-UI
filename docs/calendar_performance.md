@@ -49,3 +49,12 @@ imediatamente com rotação curta conforme a direção da navegação, sem reten
 da grade anterior por AnimatePresence/exit, sem aguardar HTTP e sem replay ao
 receber os eventos. Não há animação de layout por célula. A preferência por
 movimento reduzido desativa a transição.
+
+
+### Faixa de dia todo
+
+`AgendaAllDayRow` reutiliza a indexação por dia da semana e separa esses eventos
+dos cálculos de posição e largura dos eventos temporizados. A faixa usa o mesmo
+grid de sete colunas iguais do cabeçalho e dos horários. O limite de três linhas
+mantém a altura previsível; listas maiores têm rolagem própria. Nenhuma consulta
+adicional à API ou medição de DOM é necessária.

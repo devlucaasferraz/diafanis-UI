@@ -217,16 +217,16 @@ Novo evento fica branco, com texto/ícone escuros, no hover e no foco de teclado
 
 ### Eventos de dia todo na semana
 
-A antiga faixa horizontal e a inscrição Dia inteiro foram removidas. Eventos
-sem horário preenchem a altura da coluna em um painel; múltiplos eventos formam
-uma lista com rolagem própria. Havendo também eventos com horário no mesmo dia,
-a coluna divide o espaço horizontal entre a lista e os compromissos cronometrados,
-sem encobrir nenhum deles. O popup continua disponível para cada item.
+Eventos de dia todo ficam numa faixa horizontal abaixo das datas e acima da
+linha de horários. As colunas dos sete dias mantêm larguras iguais. Eventos de
+dia todo empilham por dia; listas maiores que três linhas têm rolagem interna.
+Eles não dividem a largura da coluna com eventos temporizados.
+Os blocos mostram somente título e horário, com reticências. Ícones, descrição,
+responsável e ações ficam nos detalhes flutuantes ao clicar.
 
 A grade aparece imediatamente ao navegar, com um indicador discreto junto ao
 mês enquanto os eventos são carregados. O estado vazio só é anunciado após uma
 resposta válida; uma falha HTTP continua sendo apresentada como erro.
-
 
 ### Transição entre períodos
 

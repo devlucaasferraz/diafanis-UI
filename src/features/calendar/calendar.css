@@ -47,6 +47,7 @@
   min-width: 760px;
 }
 .agenda-week-heading,
+.agenda-week-all-day,
 .agenda-week-body {
   display: grid;
   grid-template-columns: 44px repeat(7, minmax(0, 1fr));
@@ -134,15 +135,20 @@
   font-size: 12px;
   line-height: 1.35;
   font-weight: 500;
-  overflow-wrap: anywhere;
+  width: 100%;
+  flex-shrink: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.agenda-event time,
-.agenda-event > span {
+.agenda-event time {
   font-size: 10px;
   color: hsl(var(--muted-foreground));
-}
-.agenda-event > span {
+  width: 100%;
+  flex-shrink: 0;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 .agenda-event[data-compact='true'] {
   padding: 1px 5px;
@@ -160,49 +166,50 @@
   white-space: nowrap;
   font-size: 10px;
 }
-.agenda-full-day-list {
-  position: absolute;
-  inset: 4px;
-  z-index: 1;
+.agenda-week-all-day {
+  border-bottom: 1px solid hsl(var(--border));
+}
+.agenda-all-day-cell {
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid hsl(var(--border));
+}
+.agenda-all-day-cell[data-today='true'] {
+  background: #ffffff04;
+}
+.agenda-all-day-list {
+  height: 100%;
+  padding: 4px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 6px;
+  gap: 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: #202020;
-  border: 1px solid #ffffff1c;
-  border-radius: 7px;
+  scrollbar-width: thin;
 }
-.agenda-full-day-list[data-shared='true'] {
-  right: calc(50% + 4px);
+.agenda-all-day-list > li {
+  flex-shrink: 0;
+  min-width: 0;
 }
-.agenda-full-day-list > li:only-child {
-  flex: 1;
-}
-.agenda-full-day-event {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.agenda-all-day-event {
+  display: block;
   width: 100%;
-  height: 100%;
-  min-height: 80px;
-  padding: 10px;
-  text-align: left;
+  height: 24px;
+  padding: 3px 7px;
+  border: 1px solid #ffffff1c;
+  border-radius: 4px !important;
   background: #292929;
-}
-.agenda-full-day-event:hover {
-  background: #333;
-}
-.agenda-full-day-event strong {
-  font-size: 12px;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.agenda-full-day-event > span {
+  color: hsl(var(--foreground));
+  text-align: left;
   font-size: 11px;
-  color: hsl(var(--muted-foreground));
-  overflow-wrap: anywhere;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agenda-all-day-event:hover,
+.agenda-all-day-event[data-state='open'] {
+  background: #333;
 }
 .agenda-update-indicator {
   display: inline-flex;

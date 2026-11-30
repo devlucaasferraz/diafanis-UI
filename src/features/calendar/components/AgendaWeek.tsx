@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
 import { AgendaEventDetails } from './AgendaEventDetails';
+import { AgendaAllDayRow } from './AgendaAllDayRow';
 import type { AgendaEvent } from '../calendar-api.types';
 import {
   dateKey,
   eventTime,
   weekdayLabel,
-  fullDateLabel,
   indexEventsByDay,
 } from '../calendar-dates';
 import { layoutDay, hoursForLayouts } from '../calendar-layout';
@@ -64,6 +64,7 @@ export function AgendaWeek({
             </div>
           ))}
         </div>
+        <AgendaAllDayRow columns={columns} today={today} />
         <div className="agenda-week-body" style={{ height }}>
           <div className="agenda-time-axis">
             {hours.map((hour) => (
@@ -72,7 +73,7 @@ export function AgendaWeek({
               </time>
             ))}
           </div>
-          {columns.map(({ day, allDay, timed }) => (
+          {columns.map(({ day, timed }) => (
             <div
               className="agenda-day-column"
               key={dateKey(day)}
@@ -86,28 +87,6 @@ export function AgendaWeek({
                   style={{ top: hour - range.start }}
                 />
               ))}
-              {allDay.length > 0 && (
-                <ul
-                  className="agenda-full-day-list"
-                  data-shared={timed.length > 0}
-                  aria-label={`Eventos de ${fullDateLabel(day)}`}
-                >
-                  {allDay.map((event) => (
-                    <li key={event.id}>
-                      <AgendaEventDetails event={event}>
-                        <button
-                          className="agenda-full-day-event"
-                          aria-label={`${event.titulo}, dia todo`}
-                          title={event.titulo}
-                        >
-                          <strong>{event.titulo}</strong>
-                          {event.descricao && <span>{event.descricao}</span>}
-                        </button>
-                      </AgendaEventDetails>
-                    </li>
-                  ))}
-                </ul>
-              )}
               {timed.map((item) => (
                 <AgendaEventDetails key={item.event.id} event={item.event}>
                   <button
@@ -117,8 +96,8 @@ export function AgendaWeek({
                     style={{
                       top: item.start - range.start,
                       height: item.height,
-                      left: `calc(${(allDay.length ? 50 : 0) + (item.lane / item.columns) * (allDay.length ? 50 : 100)}% + 4px)`,
-                      width: `calc(${(allDay.length ? 50 : 100) / item.columns}% - 8px)`,
+                      left: `calc(${(item.lane / item.columns) * 100}% + 4px)`,
+                      width: `calc(${100 / item.columns}% - 8px)`,
                     }}
                     aria-label={`${item.event.titulo}, ${eventTime(item.event)}`}
                     title={`${item.event.titulo} · ${eventTime(item.event)}`}
@@ -127,11 +106,8 @@ export function AgendaWeek({
                       aria-hidden="true"
                       style={{ height: Math.max(1, item.end - item.start) }}
                     />
-                    <time>{eventTime(item.event)}</time>
                     <strong>{item.event.titulo}</strong>
-                    {item.height >= 100 && item.event.descricao && (
-                      <span>{item.event.descricao}</span>
-                    )}
+                    <time>{eventTime(item.event)}</time>
                   </button>
                 </AgendaEventDetails>
               ))}

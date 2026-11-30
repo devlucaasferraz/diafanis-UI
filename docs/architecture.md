@@ -213,5 +213,6 @@ no mesmo período não dispara busca automática após esse tempo.
 
 Formatadores Intl são reutilizados; eventos são indexados por dia em memória e
 os layouts semanais são calculados uma vez por conjunto de dados. A visão de dia
-todo ocupa a coluna e compartilha espaço com eventos cronometrados quando houver.
+todo fica em uma faixa horizontal separada acima dos horários; não participa
+do cálculo de colisões dos compromissos temporizados.
 Diagnóstico e limites: [Desempenho do calendário](calendar_performance.md).

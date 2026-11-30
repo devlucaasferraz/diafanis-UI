@@ -278,7 +278,7 @@ describe('Agenda operacional Prisma', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('preenche a coluna com a lista de eventos de dia todo sem esconder eventos com horário', () => {
+  it('separa dia todo acima dos horários sem reduzir a largura dos compromissos', () => {
     const day = new Date(2026, 10, 24);
     const allDay = {
       tipo_evento: EventType.PRAZO_PROCESSUAL,
@@ -286,7 +286,7 @@ describe('Agenda operacional Prisma', () => {
       data_inicio: new Date(2026, 10, 24).toISOString(),
       data_fim: new Date(2026, 10, 25).toISOString(),
     };
-    render(
+    const { container } = render(
       <AgendaWeek
         days={[day]}
         today={day}
@@ -305,8 +305,14 @@ describe('Agenda operacional Prisma', () => {
       />,
     );
     const list = screen.getByRole('list', { name: /Eventos de/ });
-    expect(list.closest('.agenda-day-column')).toBeInTheDocument();
-    expect(list).toHaveAttribute('data-shared', 'true');
+    const strip = screen.getByRole('group', { name: 'Eventos de dia todo' });
+    expect(strip).toContainElement(list);
+    expect(list.closest('.agenda-week-body')).toBeNull();
+    expect(strip.nextElementSibling).toHaveClass('agenda-week-body');
+    expect(container.querySelector('.agenda-event')).toHaveStyle({
+      width: 'calc(100% - 8px)',
+      left: 'calc(0% + 4px)',
+    });
     expect(
       screen.getByRole('button', { name: 'Contestação, dia todo' }),
     ).toBeInTheDocument();
@@ -476,4 +482,65 @@ it('mantém os ícones de categoria apenas nos detalhes, sem alterar os blocos d
       .getByRole('button', { name: /Audiência de instrução/ })
       .querySelector('svg'),
   ).toBeNull();
+});
+
+it('limita a faixa de dia todo e mantém descrições e ícones apenas no detalhe', async () => {
+  const user = userEvent.setup();
+  const day = new Date(2026, 10, 24);
+  const items = Array.from({ length: 6 }, (_, index) => ({
+    id: `all-${index}`,
+    titulo: `Atividade ${index}`,
+    tipo_evento: EventType.TRABALHO_INTERNO,
+    descricao: 'Descrição completa somente no detalhe',
+    dia_inteiro: true,
+    data_inicio: day.toISOString(),
+    data_fim: new Date(2026, 10, 25).toISOString(),
+  }));
+  render(<AgendaWeek days={[day]} today={day} events={items} />);
+  expect(
+    screen.getByRole('group', { name: 'Eventos de dia todo' }),
+  ).toHaveStyle({ height: '92px' });
+  expect(
+    screen.getAllByRole('button', { name: /Atividade .*dia todo/ }),
+  ).toHaveLength(6);
+  expect(screen.queryByText(items[0].descricao)).not.toBeInTheDocument();
+  const trigger = screen.getByRole('button', { name: 'Atividade 0, dia todo' });
+  expect(trigger.querySelector('svg')).toBeNull();
+  await user.click(trigger);
+  expect(screen.getByText(items[0].descricao)).toBeInTheDocument();
+  expect(
+    screen
+      .getByRole('heading', { name: 'Atividade 0' })
+      .parentElement?.querySelector('svg'),
+  ).toBeInTheDocument();
+});
+
+it('divide apenas os horários simultâneos e não reserva espaço quando não há dia todo', () => {
+  const day = new Date(2026, 10, 24);
+  const item = {
+    titulo: 'Reunião',
+    tipo_evento: EventType.REUNIAO,
+    dia_inteiro: false,
+    data_inicio: new Date(2026, 10, 24, 9).toISOString(),
+    data_fim: new Date(2026, 10, 24, 10).toISOString(),
+  };
+  const { container } = render(
+    <AgendaWeek
+      days={[day]}
+      today={day}
+      events={[
+        { ...item, id: 'a' },
+        { ...item, id: 'b' },
+      ]}
+    />,
+  );
+  expect(
+    screen.queryByRole('group', { name: 'Eventos de dia todo' }),
+  ).not.toBeInTheDocument();
+  const cards = container.querySelectorAll('.agenda-event');
+  expect(cards).toHaveLength(2);
+  for (const card of cards)
+    expect(card).toHaveStyle({ width: 'calc(50% - 8px)' });
+  expect(cards[0]).toHaveStyle({ left: 'calc(0% + 4px)' });
+  expect(cards[1]).toHaveStyle({ left: 'calc(50% + 4px)' });
 });

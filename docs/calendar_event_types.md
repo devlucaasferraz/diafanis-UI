@@ -64,9 +64,17 @@ estiver na semana exibida; nunca é aplicado ao mesmo número de dia de outro m�
 
 ## Apresentação de eventos de dia todo
 
-Na semana, os eventos de dia todo aparecem em um painel que ocupa a altura da
-coluna, com uma lista rolável se houver vários. A faixa horizontal com o rótulo
-Dia inteiro foi removida. Se o mesmo dia também contiver eventos com horário,
-a lista ocupa uma metade da coluna e os eventos temporizados a outra metade.
-Todos continuam abrindo detalhes individualmente. A marcação de cadastro continua
-sendo persistida no campo `dia_inteiro` da API.
+Na semana, os eventos de dia todo ficam numa faixa horizontal entre as datas e
+a grade de horários. Os sete dias preservam larguras iguais em todas as faixas.
+Os itens ficam empilhados por dia, com título truncado; a faixa cresce até três
+linhas e listas maiores têm rolagem interna. Não há painel vertical de dia todo.
+
+Os compromissos com horário usam toda a largura do dia; apenas eventos simultâneos
+dividem as faixas. Altura e posição continuam representando a duração. Os blocos
+mostram somente título e horário, sem descrição ou ícones, e truncam texto sem
+quebrar palavras. Informações completas e ações aparecem ao clicar no evento.
+
+A separação segue o padrão documentado do [Google Calendar](https://support.google.com/calendar/answer/6101541?hl=en).
+O limite de três linhas e o truncamento são decisões do Diafanís; não representam
+uma reprodução do algoritmo interno do Google. A marcação continua persistida
+em `dia_inteiro`, sem alterar o contrato ou os eventos existentes.
