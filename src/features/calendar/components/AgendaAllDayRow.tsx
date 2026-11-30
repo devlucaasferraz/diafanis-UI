@@ -16,7 +16,7 @@ export function AgendaAllDayRow({ columns, today }: Props) {
       className="agenda-week-all-day"
       role="group"
       aria-label="Eventos de dia todo"
-      style={{ height: Math.min(count, 3) * 28 + 8 }}
+      style={{ height: Math.min(count, 2) * 24 + 8 }}
     >
       <div aria-hidden="true" />
       {columns.map(({ day, allDay }) => (

@@ -71,10 +71,10 @@ linhas e listas maiores têm rolagem interna. Não há painel vertical de dia to
 
 Os compromissos com horário usam toda a largura do dia; apenas eventos simultâneos
 dividem as faixas. Altura e posição continuam representando a duração. Os blocos
-mostram somente título e horário, sem descrição ou ícones, e truncam texto sem
+mostram somente título em até duas linhas e horário, sem descrição ou ícones, e truncam texto sem
 quebrar palavras. Informações completas e ações aparecem ao clicar no evento.
 
 A separação segue o padrão documentado do [Google Calendar](https://support.google.com/calendar/answer/6101541?hl=en).
-O limite de três linhas e o truncamento são decisões do Diafanís; não representam
+O limite de duas linhas e o truncamento são decisões do Diafanís; não representam
 uma reprodução do algoritmo interno do Google. A marcação continua persistida
 em `dia_inteiro`, sem alterar o contrato ou os eventos existentes.

@@ -92,6 +92,7 @@ export function AgendaWeek({
                   <button
                     className="agenda-event"
                     data-compact={item.height < 36}
+                    data-short={item.height < 60}
                     data-critical={Boolean(item.event.prazo_id)}
                     style={{
                       top: item.start - range.start,
@@ -106,8 +107,12 @@ export function AgendaWeek({
                       aria-hidden="true"
                       style={{ height: Math.max(1, item.end - item.start) }}
                     />
+                    <time>
+                      {item.columns > 1
+                        ? eventTime(item.event).split(' – ')[0]
+                        : eventTime(item.event)}
+                    </time>
                     <strong>{item.event.titulo}</strong>
-                    <time>{eventTime(item.event)}</time>
                   </button>
                 </AgendaEventDetails>
               ))}

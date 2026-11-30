@@ -219,9 +219,11 @@ Novo evento fica branco, com texto/ícone escuros, no hover e no foco de teclado
 
 Eventos de dia todo ficam numa faixa horizontal abaixo das datas e acima da
 linha de horários. As colunas dos sete dias mantêm larguras iguais. Eventos de
-dia todo empilham por dia; listas maiores que três linhas têm rolagem interna.
+dia todo empilham por dia; listas maiores que duas linhas têm rolagem interna.
 Eles não dividem a largura da coluna com eventos temporizados.
-Os blocos mostram somente título e horário, com reticências. Ícones, descrição,
+Os blocos usam fundo discreto, borda suave e título com até duas linhas. Em
+colisões, o bloco exibe só o horário inicial; o intervalo completo permanece no
+rótulo acessível e no detalhe. Ícones, descrição,
 responsável e ações ficam nos detalhes flutuantes ao clicar.
 
 A grade aparece imediatamente ao navegar, com um indicador discreto junto ao

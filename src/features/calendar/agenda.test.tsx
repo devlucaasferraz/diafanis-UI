@@ -499,7 +499,7 @@ it('limita a faixa de dia todo e mantém descrições e ícones apenas no detalh
   render(<AgendaWeek days={[day]} today={day} events={items} />);
   expect(
     screen.getByRole('group', { name: 'Eventos de dia todo' }),
-  ).toHaveStyle({ height: '92px' });
+  ).toHaveStyle({ height: '56px' });
   expect(
     screen.getAllByRole('button', { name: /Atividade .*dia todo/ }),
   ).toHaveLength(6);
@@ -543,4 +543,8 @@ it('divide apenas os horários simultâneos e não reserva espaço quando não h
     expect(card).toHaveStyle({ width: 'calc(50% - 8px)' });
   expect(cards[0]).toHaveStyle({ left: 'calc(0% + 4px)' });
   expect(cards[1]).toHaveStyle({ left: 'calc(50% + 4px)' });
+  for (const card of cards) {
+    expect(card.querySelector('time')).toHaveTextContent(/^09:00$/);
+    expect(card).toHaveAccessibleName(/09:00 – 10:00/);
+  }
 });

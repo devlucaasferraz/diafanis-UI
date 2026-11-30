@@ -55,6 +55,6 @@ movimento reduzido desativa a transição.
 
 `AgendaAllDayRow` reutiliza a indexação por dia da semana e separa esses eventos
 dos cálculos de posição e largura dos eventos temporizados. A faixa usa o mesmo
-grid de sete colunas iguais do cabeçalho e dos horários. O limite de três linhas
+grid de sete colunas iguais do cabeçalho e dos horários. O limite de duas linhas
 mantém a altura previsível; listas maiores têm rolagem própria. Nenhuma consulta
 adicional à API ou medição de DOM é necessária.
