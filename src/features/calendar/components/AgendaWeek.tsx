@@ -1,5 +1,5 @@
 import { EventCardTitle } from './EventCardTitle';
-import { useMemo } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 import { AgendaEventDetails } from './AgendaEventDetails';
 import type { AgendaEvent } from '../calendar-api.types';
 import {
@@ -9,7 +9,12 @@ import {
   fullDateLabel,
   indexEventsByDay,
 } from '../calendar-dates';
-import { layoutDay, hoursForLayouts } from '../calendar-layout';
+import {
+  layoutDay,
+  hoursForLayouts,
+  weekDayWidth,
+  ALL_DAY_COLUMN_WIDTH,
+} from '../calendar-layout';
 export function AgendaWeek({
   days,
   events,
@@ -34,6 +39,16 @@ export function AgendaWeek({
     () => hoursForLayouts(columns.flatMap((column) => column.timed)),
     [columns],
   );
+  const widths = columns.map(({ timed, allDay }) =>
+    weekDayWidth(timed, allDay.length > 0),
+  );
+  const gridStyle = {
+    '--agenda-day-tracks': widths
+      .map((width) => `minmax(${width}px, 1fr)`)
+      .join(' '),
+    '--agenda-all-day-width': `${ALL_DAY_COLUMN_WIDTH}px`,
+    minWidth: 44 + widths.reduce((sum, width) => sum + width, 0),
+  } as CSSProperties;
   const height = range.end - range.start + 24;
   const hours = Array.from(
     { length: (range.end - range.start) / 60 + 1 },
@@ -46,7 +61,7 @@ export function AgendaWeek({
       aria-label="Calendário semanal"
       tabIndex={0}
     >
-      <div className="agenda-week">
+      <div className="agenda-week" style={gridStyle}>
         <div className="agenda-week-heading">
           <div />
           {days.map((day) => (
@@ -102,40 +117,51 @@ export function AgendaWeek({
                           title={event.titulo}
                         >
                           <EventCardTitle event={event} />
-                          {event.descricao && <span>{event.descricao}</span>}
+                          {event.responsavel_nome && (
+                            <span className="agenda-event-responsible">
+                              {event.responsavel_nome}
+                            </span>
+                          )}
                         </button>
                       </AgendaEventDetails>
                     </li>
                   ))}
                 </ul>
               )}
-              {timed.map((item) => (
-                <AgendaEventDetails key={item.event.id} event={item.event}>
-                  <button
-                    className="agenda-event"
-                    data-compact={item.height < 36}
-                    data-critical={Boolean(item.event.prazo_id)}
-                    style={{
-                      top: item.start - range.start,
-                      height: item.height,
-                      left: `calc(${(allDay.length ? 50 : 0) + (item.lane / item.columns) * (allDay.length ? 50 : 100)}% + 4px)`,
-                      width: `calc(${(allDay.length ? 50 : 100) / item.columns}% - 8px)`,
-                    }}
-                    aria-label={`${item.event.titulo}, ${eventTime(item.event)}`}
-                    title={`${item.event.titulo} · ${eventTime(item.event)}`}
-                  >
-                    <i
-                      aria-hidden="true"
-                      style={{ height: Math.max(1, item.end - item.start) }}
-                    />
-                    <time>{eventTime(item.event)}</time>
-                    <EventCardTitle event={item.event} />
-                    {item.height >= 100 && item.event.descricao && (
-                      <span>{item.event.descricao}</span>
-                    )}
-                  </button>
-                </AgendaEventDetails>
-              ))}
+              <div
+                className="agenda-timed-events"
+                data-shared={allDay.length > 0 && timed.length > 0}
+              >
+                {timed.map((item) => (
+                  <AgendaEventDetails key={item.event.id} event={item.event}>
+                    <button
+                      className="agenda-event"
+                      data-compact={item.height < 36}
+                      data-critical={Boolean(item.event.prazo_id)}
+                      style={{
+                        top: item.start - range.start,
+                        height: item.height,
+                        left: `calc(${(item.lane / item.columns) * 100}% + 4px)`,
+                        width: `calc(${100 / item.columns}% - 8px)`,
+                      }}
+                      aria-label={`${item.event.titulo}, ${eventTime(item.event)}`}
+                      title={`${item.event.titulo} · ${eventTime(item.event)}`}
+                    >
+                      <i
+                        aria-hidden="true"
+                        style={{ height: Math.max(1, item.end - item.start) }}
+                      />
+                      <time>{eventTime(item.event)}</time>
+                      <EventCardTitle event={item.event} />
+                      {item.height >= 60 && item.event.responsavel_nome && (
+                        <span className="agenda-event-responsible">
+                          {item.event.responsavel_nome}
+                        </span>
+                      )}
+                    </button>
+                  </AgendaEventDetails>
+                ))}
+              </div>
             </div>
           ))}
         </div>

@@ -433,3 +433,42 @@ describe('Agenda operacional Prisma', () => {
     await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
   });
 });
+
+it('mantém eventos simultâneos distintos e identifica o responsável nos cards', () => {
+  const day = new Date(2026, 10, 24);
+  const timed = {
+    titulo: 'Reunião',
+    tipo_evento: EventType.REUNIAO,
+    dia_inteiro: false,
+    data_inicio: new Date(2026, 10, 24, 9).toISOString(),
+    data_fim: new Date(2026, 10, 24, 10).toISOString(),
+  };
+  const { container } = render(
+    <AgendaWeek
+      days={[day]}
+      today={day}
+      events={[
+        { ...timed, id: 'office-a', responsavel_nome: 'Ana Costa' },
+        { ...timed, id: 'office-b', responsavel_nome: 'Bruno Silva' },
+        {
+          ...timed,
+          id: 'all-day',
+          titulo: 'Ausência programada',
+          dia_inteiro: true,
+          data_inicio: day.toISOString(),
+          data_fim: new Date(2026, 10, 25).toISOString(),
+        },
+      ]}
+    />,
+  );
+  expect(screen.getAllByRole('button', { name: /^Reunião,/ })).toHaveLength(2);
+  expect(screen.getByText('Ana Costa')).toBeInTheDocument();
+  expect(screen.getByText('Bruno Silva')).toBeInTheDocument();
+  expect(container.querySelector('.agenda-week')).toHaveStyle({
+    minWidth: '412px',
+  });
+  expect(container.querySelector('.agenda-timed-events')).toHaveAttribute(
+    'data-shared',
+    'true',
+  );
+});

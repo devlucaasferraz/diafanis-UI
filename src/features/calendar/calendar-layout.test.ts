@@ -1,6 +1,11 @@
 import { EventType } from './event-type.enum';
 import { describe, it, expect } from 'vitest';
-import { layoutDay, weekHours } from './calendar-layout';
+import {
+  layoutDay,
+  weekHours,
+  weekDayWidth,
+  ALL_DAY_COLUMN_WIDTH,
+} from './calendar-layout';
 import { dateKey, visibleDays, occursOn, shiftPeriod } from './calendar-dates';
 import type { AgendaEvent } from './calendar-api.types';
 const day = new Date(2026, 10, 24);
@@ -75,5 +80,26 @@ describe('Geometria e datas da agenda', () => {
     expect(dateKey(shiftPeriod(new Date(2026, 0, 31), 'month', 1))).toBe(
       '2026-02-01',
     );
+  });
+});
+
+describe('Largura legível das colunas semanais', () => {
+  it('reserva espaço para dia todo sem dividir novamente a largura das faixas de horário', () => {
+    const timed = layoutDay([event('a', 9, 0, 60), event('b', 9, 0, 60)], day);
+    const width = weekDayWidth(timed, true);
+    expect(
+      (width - ALL_DAY_COLUMN_WIDTH) / timed[0].columns,
+    ).toBeGreaterThanOrEqual(112);
+    expect(
+      weekDayWidth(timed, false) / timed[0].columns,
+    ).toBeGreaterThanOrEqual(112);
+    expect(weekDayWidth([], true)).toBeGreaterThanOrEqual(136);
+  });
+  it('usa a concorrência máxima em vez do total de eventos do dia', () => {
+    const sequential = layoutDay(
+      [event('a', 9, 0, 60), event('b', 10, 0, 60)],
+      day,
+    );
+    expect(weekDayWidth(sequential, false)).toBe(136);
   });
 });

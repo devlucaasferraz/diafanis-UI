@@ -67,6 +67,9 @@ estiver na semana exibida; nunca é aplicado ao mesmo número de dia de outro m�
 Na semana, os eventos de dia todo aparecem em um painel que ocupa a altura da
 coluna, com uma lista rolável se houver vários. A faixa horizontal com o rótulo
 Dia inteiro foi removida. Se o mesmo dia também contiver eventos com horário,
-a lista ocupa uma metade da coluna e os eventos temporizados a outra metade.
+a lista usa uma faixa de 144px, e as faixas simultâneas com horário preservam
+a largura mínima de 112px cada. A coluna cresce conforme a concorrência e a grade
+tem rolagem horizontal quando necessário. Títulos usam reticências, sem quebrar
+palavras letra por letra; o responsável diferencia compromissos homônimos.
 Todos continuam abrindo detalhes individualmente. A marcação de cadastro continua
 sendo persistida no campo `dia_inteiro` da API.
