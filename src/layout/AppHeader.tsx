@@ -1,4 +1,5 @@
-import { IoMenuOutline, IoBrowsersOutline } from 'react-icons/io5';
+import { IoMenuOutline } from 'react-icons/io5';
+import { PanelLeft } from 'lucide-react';
 import { useRouterState } from '@tanstack/react-router';
 import { Button } from '@/features/ui/button';
 import { useSidebar, sidebarModeLabels } from './SidebarContext';
@@ -26,11 +27,7 @@ export function AppHeader({
           aria-label={`Barra lateral: ${sidebarModeLabels[mode]}. Alterar para ${sidebarModeLabels[next]}`}
           title={`Barra lateral: ${sidebarModeLabels[mode]} → ${sidebarModeLabels[next]}`}
         >
-          <IoBrowsersOutline
-            size={22}
-            className="-rotate-90"
-            aria-hidden="true"
-          />
+          <PanelLeft size={22} strokeWidth={1.5} aria-hidden="true" />
         </Button>
         <Button
           variant="ghost"
