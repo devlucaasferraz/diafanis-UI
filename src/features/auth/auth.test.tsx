@@ -291,8 +291,46 @@ describe('Fluxos de autenticação OAuth (Cookie HttpOnly), Multi-Tenant Escrit�
 
     // Guard redireciona ASSISTENTE de /financial para /dashboard
     expect(await screen.findByRole('heading', { name: 'Visão geral' })).toBeInTheDocument();
-    expect(screen.queryByText('Gestão Financeira')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Financeiro' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Equipe' })).not.toBeInTheDocument();
+  });
+
+  it('exibe Diafanís como organização de ADMIN na lateral e no menu da conta', async () => {
+    mockAuthApi({ meUser: makeUser({ role: 'ADMIN' }) });
+    const user = userEvent.setup();
+    const testRouter = createRouter({ routeTree: router.routeTree, history: createMemoryHistory({ initialEntries: ['/dashboard'] }) });
+    render(<AuthProvider><RouterProvider router={testRouter} /></AuthProvider>);
+    await screen.findByRole('heading', { name: 'Visão geral' });
+    expect(document.querySelector('.prisma-office')).toHaveAttribute('title', 'Diafanís');
+    expect(document.querySelector('.prisma-office')).toHaveTextContent('Diafanís');
+    await user.click(screen.getByRole('button', { name: 'Menu da conta' }));
+    expect(screen.getByText('Administrador · Diafanís')).toBeInTheDocument();
+  });
+
+  it('preserva o ícone nos três modos da sidebar e deixa perfil/configurações indisponíveis', async () => {
+    mockAuthApi({ meUser: makeUser() });
+    const user = userEvent.setup();
+    const testRouter = createRouter({ routeTree: router.routeTree, history: createMemoryHistory({ initialEntries: ['/dashboard'] }) });
+    render(<AuthProvider><RouterProvider router={testRouter} /></AuthProvider>);
+    await screen.findByRole('heading', { name: 'Visão geral' });
+    const toggle = screen.getByRole('button', { name: /^Barra lateral:/ });
+    const icon = toggle.querySelector('svg')?.innerHTML;
+    await user.click(toggle);
+    expect(document.querySelector('.prisma-sidebar')).toHaveAttribute('data-mode', 'compact');
+    expect(screen.getByRole('link', { name: 'Calendário' }).querySelector('svg')).toBeInTheDocument();
+    expect(toggle.querySelector('svg')?.innerHTML).toBe(icon);
+    await user.click(toggle);
+    expect(document.querySelector('.prisma-sidebar')).toHaveAttribute('inert');
+    await user.hover(screen.getByRole('button', { name: 'Revelar barra lateral' }));
+    expect(document.querySelector('.prisma-sidebar')).not.toHaveAttribute('inert');
+    await user.click(toggle);
+    expect(document.querySelector('.prisma-sidebar')).toHaveAttribute('data-mode', 'fixed');
+    expect(toggle.querySelector('svg')?.innerHTML).toBe(icon);
+    await user.click(screen.getByRole('button', { name: 'Menu da conta' }));
+    expect(screen.getByRole('menuitem', { name: 'Meu perfil' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('menuitem', { name: 'Configurações' })).toHaveAttribute('aria-disabled', 'true');
+    await user.click(screen.getByRole('menuitem', { name: 'Sair' }));
+    expect(await screen.findByRole('heading', { name: 'Boas-vindas ao Diafanís.' })).toBeInTheDocument();
   });
 
   it('bloqueia /equipe para ADVOGADO mas mantém acesso à Gestão Financeira na navegação', async () => {
@@ -313,7 +351,7 @@ describe('Fluxos de autenticação OAuth (Cookie HttpOnly), Multi-Tenant Escrit�
     );
 
     expect(await screen.findByRole('heading', { name: 'Visão geral' })).toBeInTheDocument();
-    expect(screen.getByText('Gestão Financeira')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Financeiro' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Equipe' })).not.toBeInTheDocument();
   });
 

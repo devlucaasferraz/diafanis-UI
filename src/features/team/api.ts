@@ -58,10 +58,11 @@ export interface CreateOfficeInvitePayload {
   escritorio?: string;
 }
 
-export async function fetchCollaborators(escritorioId?: string): Promise<Collaborator[]> {
+export async function fetchCollaborators(escritorioId?: string, signal?: AbortSignal): Promise<Collaborator[]> {
   const query = escritorioId ? `?escritorio=${encodeURIComponent(escritorioId)}` : '';
   const response = await apiFetch(`/api/auth/colaboradores/${query}`, {
     method: 'GET',
+    signal,
     attachAuth: true,
   });
   if (!response.ok) {
