@@ -284,6 +284,11 @@
   background: var(--shell-background);
   border-color: hsl(var(--border));
 }
+@media (min-width: 1024px) {
+  .prisma-shell[data-sidebar-mode='autohide'] .prisma-content {
+    margin-left: 10px;
+  }
+}
 @media (max-width: 1023px) {
   .prisma-sidebar,
   .prisma-reveal {
