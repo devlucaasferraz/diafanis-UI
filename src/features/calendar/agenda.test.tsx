@@ -93,8 +93,8 @@ describe('Agenda operacional Prisma', () => {
       'false',
     );
     expect(january).toHaveAttribute('aria-current', 'date');
-    expect(screen.getByText('dez.')).toBeInTheDocument();
-    expect(screen.getByText('fev.')).toBeInTheDocument();
+    expect(screen.queryByText('dez.')).not.toBeInTheDocument();
+    expect(screen.queryByText('fev.')).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /Revisão de dezembro/ }),
     ).toBeInTheDocument();
@@ -117,9 +117,10 @@ describe('Agenda operacional Prisma', () => {
     expect(dateKey(nextWeek)).toBe(dateKey(expectedWeek));
     await user.click(screen.getByRole('button', { name: 'Semana anterior' }));
     await screen.findByRole('region', { name: 'Calendário semanal' });
-    expect(
-      dateKey(vi.mocked(fetchCalendarEvents).mock.calls.slice(-1)[0]![0]),
-    ).toBe(dateKey(firstWeek));
+    expect(document.querySelector('.agenda-day-heading time')).toHaveAttribute(
+      'datetime',
+      dateKey(firstWeek),
+    );
     await user.click(screen.getByRole('button', { name: 'Semana' }));
     await user.click(screen.getByRole('menuitemradio', { name: 'Mês' }));
     await screen.findByRole('region', { name: 'Calendário mensal' });
@@ -254,6 +255,80 @@ describe('Agenda operacional Prisma', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('uniformiza as cores de outros meses, inclusive quando hoje aparece entre os dias adjacentes', () => {
+    const date = new Date(2026, 9, 15);
+    const { container } = render(
+      <AgendaMonth
+        days={visibleDays(date, 'month')}
+        events={[]}
+        date={date}
+        today={new Date(2026, 10, 1)}
+        onCreate={vi.fn()}
+      />,
+    );
+    expect(
+      container.querySelector('.agenda-month-day[data-outside="true"]'),
+    ).not.toBeInTheDocument();
+    expect(
+      container.querySelector('.agenda-month-day[data-today="true"]'),
+    ).not.toBeInTheDocument();
+    expect(
+      container.querySelector('.agenda-adjacent-month'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('preenche a coluna com a lista de eventos de dia todo sem esconder eventos com horário', () => {
+    const day = new Date(2026, 10, 24);
+    const allDay = {
+      tipo_evento: 'PRAZO_PROCESSUAL',
+      dia_inteiro: true,
+      data_inicio: new Date(2026, 10, 24).toISOString(),
+      data_fim: new Date(2026, 10, 25).toISOString(),
+    };
+    render(
+      <AgendaWeek
+        days={[day]}
+        today={day}
+        events={[
+          { ...allDay, id: 'a', titulo: 'Contestação' },
+          { ...allDay, id: 'b', titulo: 'Réplica' },
+          {
+            id: 'timed',
+            titulo: 'Reunião',
+            tipo_evento: 'REUNIAO',
+            dia_inteiro: false,
+            data_inicio: new Date(2026, 10, 24, 10).toISOString(),
+            data_fim: new Date(2026, 10, 24, 11).toISOString(),
+          },
+        ]}
+      />,
+    );
+    const list = screen.getByRole('list', { name: /Eventos de/ });
+    expect(list.closest('.agenda-day-column')).toBeInTheDocument();
+    expect(list).toHaveAttribute('data-shared', 'true');
+    expect(
+      screen.getByRole('button', { name: 'Contestação, dia todo' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Réplica, dia todo' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /^Reunião,/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Dia inteiro')).not.toBeInTheDocument();
+  });
+
+  it('desenha a grade imediatamente enquanto a resposta da API está pendente', () => {
+    vi.mocked(fetchCalendarEvents).mockReturnValueOnce(new Promise(() => {}));
+    render(<CalendarContainer />);
+    expect(
+      screen.getByRole('region', { name: 'Calendário semanal' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Atualizando calendário',
+    );
+  });
+
   it('abre detalhes flutuantes, mantém lembretes desabilitados e devolve foco ao evento', async () => {
     const user = userEvent.setup();
     render(
@@ -299,7 +374,9 @@ describe('Agenda operacional Prisma', () => {
     expect(
       await screen.findByRole('region', { name: 'Calendário semanal' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Nenhum evento');
+    expect(
+      await screen.findByText('Nenhum evento neste período.'),
+    ).toBeInTheDocument();
   });
   it('mantém o formulário e seus dados quando a API rejeita a criação', async () => {
     const save = vi.fn().mockRejectedValue(new Error('Escopo insuficiente')),

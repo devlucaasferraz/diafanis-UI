@@ -1,5 +1,6 @@
 import {
   IoAddOutline,
+  IoSyncOutline,
   IoChevronDownOutline,
   IoChevronBackOutline,
   IoChevronForwardOutline,
@@ -16,6 +17,7 @@ import type { CalendarView } from '../calendar-api.types';
 import { monthLabel } from '../calendar-dates';
 interface Props {
   date: Date;
+  loading?: boolean;
   view: CalendarView;
   onView: (view: CalendarView) => void;
   onShift: (direction: number) => void;
@@ -24,6 +26,7 @@ interface Props {
 export function AgendaToolbar({
   date,
   view,
+  loading = false,
   onView,
   onShift,
   onCreate,
@@ -44,6 +47,14 @@ export function AgendaToolbar({
       <div className="agenda-toolbar">
         <div className="flex items-center gap-2 flex-wrap">
           <h2 aria-live="polite">{monthLabel(date)}</h2>
+          <span className="agenda-update-indicator">
+            {loading && (
+              <span className="agenda-loading" role="status">
+                <IoSyncOutline aria-hidden="true" />
+                <span className="sr-only">Atualizando calendário…</span>
+              </span>
+            )}
+          </span>
           <Button
             variant="ghost"
             size="icon"

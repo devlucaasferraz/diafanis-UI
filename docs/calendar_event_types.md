@@ -60,3 +60,13 @@ Ao alternar do mês atual para Semana, a agenda ancora a visão na data de hoje,
 inclusive após navegar para outro mês e retornar. Para outros meses, a data
 navegada é preservada. O marcador visual/`aria-current` só aparece se o dia atual
 estiver na semana exibida; nunca é aplicado ao mesmo número de dia de outro mês.
+
+
+## Apresentação de eventos de dia todo
+
+Na semana, os eventos de dia todo aparecem em um painel que ocupa a altura da
+coluna, com uma lista rolável se houver vários. A faixa horizontal com o rótulo
+Dia inteiro foi removida. Se o mesmo dia também contiver eventos com horário,
+a lista ocupa uma metade da coluna e os eventos temporizados a outra metade.
+Todos continuam abrindo detalhes individualmente. A marcação de cadastro continua
+sendo persistida no campo `dia_inteiro` da API.

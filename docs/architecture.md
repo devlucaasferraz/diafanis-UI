@@ -190,3 +190,23 @@ Os componentes EventTypePicker/EventTypeIcon separam seleção e representação
 acesso à API; o seletor reutiliza o RadioItem shadcn/Radix de `features/ui`.
 O mesmo código `tipo_evento` é persistido pela API existente e lido nos detalhes.
 Fontes, categorias e limites estão em [Tipos de evento](calendar_event_types.md).
+
+
+## Atualização e desempenho da agenda
+
+A grade não depende da conclusão do fetch para ser desenhada; loading fica no
+indicador da toolbar. `useCalendarEvents` usa `CalendarRangeCache` exclusivamente
+em memória por montagem/conta/escritório/perfil, com TTL de 30 segundos e até oito
+intervalos recentes. Um mês já carregado pode atender semanas contidas nele.
+As respostas de intervalos anteriores são canceladas e não substituem os dados
+visíveis. Após confirmação de criação pela API, o evento retornado é aplicado ao
+intervalo atual e os demais caches são invalidados. Se o intervalo ainda estiver
+carregando ou tiver erro, uma leitura completa é necessária. Retry ignora o cache.
+Não há sincronização em tempo real ou polling: alterações feitas por outra sessão
+podem usar dados de cache com até 30 segundos ao consultar um período. Permanecer
+no mesmo período não dispara busca automática após esse tempo.
+
+Formatadores Intl são reutilizados; eventos são indexados por dia em memória e
+os layouts semanais são calculados uma vez por conjunto de dados. A visão de dia
+todo ocupa a coluna e compartilha espaço com eventos cronometrados quando houver.
+Diagnóstico e limites: [Desempenho do calendário](calendar_performance.md).

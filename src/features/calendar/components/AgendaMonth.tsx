@@ -1,6 +1,14 @@
+import { useMemo } from 'react';
 import { AgendaEventDetails } from './AgendaEventDetails';
 import type { AgendaEvent } from '../calendar-api.types';
-import { dateKey, occursOn, eventTime } from '../calendar-dates';
+import {
+  dateKey,
+  eventTime,
+  weekdayLabel,
+  fullDateLabel,
+  isSameMonth,
+  indexEventsByDay,
+} from '../calendar-dates';
 export function AgendaMonth({
   days,
   events,
@@ -14,6 +22,8 @@ export function AgendaMonth({
   today: Date;
   onCreate: (day: Date) => void;
 }) {
+  const currentMonth = isSameMonth(date, today);
+  const indexed = useMemo(() => indexEventsByDay(events, days), [events, days]);
   return (
     <div
       className="agenda-scroll"
@@ -24,15 +34,12 @@ export function AgendaMonth({
       <div className="agenda-month">
         {days.slice(0, 7).map((day) => (
           <div className="agenda-month-label" key={dateKey(day)}>
-            {new Intl.DateTimeFormat('pt-BR', { weekday: 'short' }).format(day)}
+            {weekdayLabel(day)}
           </div>
         ))}
-        {days.map((day, index) => {
-          const outside =
-            day.getMonth() !== date.getMonth() ||
-            day.getFullYear() !== date.getFullYear();
-          const isToday = dateKey(day) === dateKey(today);
-          const showMonth = outside && (index === 0 || day.getDate() === 1);
+        {days.map((day) => {
+          const outside = currentMonth && !isSameMonth(day, date);
+          const isToday = currentMonth && dateKey(day) === dateKey(today);
           return (
             <div
               key={dateKey(day)}
@@ -44,36 +51,27 @@ export function AgendaMonth({
                 <button
                   className="agenda-date"
                   aria-current={isToday ? 'date' : undefined}
-                  aria-label={`Novo evento em ${new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' }).format(day)}`}
+                  aria-label={`Novo evento em ${fullDateLabel(day)}`}
                   onClick={() => onCreate(day)}
                 >
                   {day.getDate()}
                 </button>
-                {showMonth && (
-                  <span className="agenda-adjacent-month" aria-hidden="true">
-                    {new Intl.DateTimeFormat('pt-BR', {
-                      month: 'short',
-                    }).format(day)}
-                  </span>
-                )}
               </div>
-              {events
-                .filter((event) => occursOn(event, day))
-                .map((event) => (
-                  <AgendaEventDetails key={event.id} event={event}>
-                    <button
-                      className="agenda-month-event"
-                      title={`${eventTime(event)} · ${event.titulo}`}
-                    >
-                      <time>
-                        {event.dia_inteiro
-                          ? ''
-                          : eventTime(event).split(' – ')[0]}
-                      </time>{' '}
-                      {event.titulo}
-                    </button>
-                  </AgendaEventDetails>
-                ))}
+              {indexed.get(dateKey(day))!.map((event) => (
+                <AgendaEventDetails key={event.id} event={event}>
+                  <button
+                    className="agenda-month-event"
+                    title={`${eventTime(event)} · ${event.titulo}`}
+                  >
+                    <time>
+                      {event.dia_inteiro
+                        ? ''
+                        : eventTime(event).split(' – ')[0]}
+                    </time>{' '}
+                    {event.titulo}
+                  </button>
+                </AgendaEventDetails>
+              ))}
             </div>
           );
         })}

@@ -1,4 +1,26 @@
 import type { AgendaEvent, CalendarView } from './calendar-api.types';
+const timeFormatter = new Intl.DateTimeFormat('pt-BR', {
+  hour: '2-digit',
+  minute: '2-digit',
+});
+const dayFormatter = new Intl.DateTimeFormat('pt-BR', {
+  day: 'numeric',
+  month: 'long',
+});
+const monthFormatter = new Intl.DateTimeFormat('pt-BR', {
+  month: 'long',
+  year: 'numeric',
+});
+const weekdayFormatter = new Intl.DateTimeFormat('pt-BR', { weekday: 'short' });
+const fullDateFormatter = new Intl.DateTimeFormat('pt-BR', {
+  dateStyle: 'full',
+});
+export const weekdayLabel = (date: Date) => weekdayFormatter.format(date);
+export const fullDateLabel = (date: Date) => fullDateFormatter.format(date);
+export const isSameMonth = (left: Date, right: Date) =>
+  left.getFullYear() === right.getFullYear() &&
+  left.getMonth() === right.getMonth();
+
 export function dateKey(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
@@ -34,15 +56,8 @@ export function occursOn(event: AgendaEvent, day: Date) {
     Math.max(end, start + 1) > startOfDay(day).getTime()
   );
 }
-export const timeLabel = (date: Date) =>
-  new Intl.DateTimeFormat('pt-BR', {
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date);
-export const longDate = (date: Date) =>
-  new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long' }).format(
-    date,
-  );
+export const timeLabel = (date: Date) => timeFormatter.format(date);
+export const longDate = (date: Date) => dayFormatter.format(date);
 export function eventTime(event: AgendaEvent) {
   return event.dia_inteiro
     ? 'Dia inteiro'
@@ -55,9 +70,26 @@ export function minutesOnDay(date: Date, day: Date) {
 }
 
 export function monthLabel(date: Date) {
-  const label = new Intl.DateTimeFormat('pt-BR', {
-    month: 'long',
-    year: 'numeric',
-  }).format(date);
+  const label = monthFormatter.format(date);
   return label.charAt(0).toLocaleUpperCase('pt-BR') + label.slice(1);
+}
+
+/** Parse event timestamps once, then bucket by the visible civil-day boundaries. */
+export function indexEventsByDay(
+  events: AgendaEvent[],
+  days: Date[],
+): Map<string, AgendaEvent[]> {
+  const ranges = days.map((day) => ({
+    key: dateKey(day),
+    start: +startOfDay(day),
+    end: +addDays(startOfDay(day), 1),
+  }));
+  const result = new Map(ranges.map((day) => [day.key, [] as AgendaEvent[]]));
+  for (const event of events) {
+    const start = +new Date(event.data_inicio),
+      end = Math.max(+new Date(event.data_fim), start + 1);
+    for (const day of ranges)
+      if (start < day.end && end > day.start) result.get(day.key)!.push(event);
+  }
+  return result;
 }

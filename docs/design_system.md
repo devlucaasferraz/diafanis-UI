@@ -197,9 +197,11 @@ para alternar os três modos da sidebar, mantendo o mesmo desenho entre modos.
 ### Contexto de mês no calendário
 
 O título capitaliza apenas a inicial do mês (ex.: Novembro de 2026), preservando
-o formato pt-BR. Na visão mensal, dias de meses adjacentes têm fundo #0d0d0d e
-números #8c8e87; o início de cada bloco identifica o mês abreviado. Eventos e
-criação nesses dias continuam acessíveis. O dia atual mantém seu destaque.
+o formato pt-BR. Na visão do mês atual, dias adjacentes têm fundo #0d0d0d e
+números #8c8e87. Em outros meses, todos os dias usam a mesma apresentação,
+inclusive os que completam a grade. Não há abreviações de mês nas células.
+Eventos e criação nesses dias continuam acessíveis. O dia atual é destacado
+apenas na visão do próprio mês atual.
 
 
 ### Cadastro de eventos
@@ -211,3 +213,27 @@ nos detalhes do compromisso. A balança jurídica usa Scale do Lucide.
 
 A toolbar não exibe mais o botão Hoje; a grade preserva o destaque do dia atual.
 Novo evento fica branco, com texto/ícone escuros, no hover e no foco de teclado.
+
+
+### Eventos de dia todo na semana
+
+A antiga faixa horizontal e a inscrição Dia inteiro foram removidas. Eventos
+sem horário preenchem a altura da coluna em um painel; múltiplos eventos formam
+uma lista com rolagem própria. Havendo também eventos com horário no mesmo dia,
+a coluna divide o espaço horizontal entre a lista e os compromissos cronometrados,
+sem encobrir nenhum deles. O popup continua disponível para cada item.
+
+A grade aparece imediatamente ao navegar, com um indicador discreto junto ao
+mês enquanto os eventos são carregados. O estado vazio só é anunciado após uma
+resposta válida; uma falha HTTP continua sendo apresentada como erro.
+
+
+### Transição entre períodos
+
+A troca de semana/mês usa Motion (pacote framer-motion já instalado), em
+CalendarTransition: entrada de 180ms com rotação Y de até 6° e deslocamento de
+12px conforme a direção das setas. A troca de modo usa apenas um fade curto.
+O primeiro desenho não anima. `prefers-reduced-motion` desativa rotação,
+deslocamento e transição. Não há espera por animação de saída nem por resposta
+HTTP, e a chegada dos eventos não repete a rotação. Somente a grade é animada;
+toolbar, foco dos controles e moldura permanecem estáveis.

@@ -57,6 +57,9 @@ export function layoutDay(
 }
 export function weekHours(events: AgendaEvent[], days: Date[]) {
   const items = days.flatMap((day) => layoutDay(events, day));
+  return hoursForLayouts(items);
+}
+export function hoursForLayouts(items: PositionedEvent[]) {
   return {
     start: Math.min(
       8 * 60,
