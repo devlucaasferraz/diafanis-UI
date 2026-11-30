@@ -8,9 +8,11 @@ import {
   ClientRecipient,
   ClienteAPIResponse,
   FaturaResumoAPIResponse,
-  DocumentoResumoAPIResponse,
+  ProcessoResumoAPIResponse,
+  EventoAPIResponse,
   LawsuitOption,
   FinancialOption,
+  HearingDateOption,
 } from './types';
 
 function formatCurrencyBRL(valor?: string | number): string {
@@ -27,6 +29,15 @@ function formatDateBR(isoDate?: string | null): string {
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
+function formatTimeBR(isoDate?: string | null): string {
+  if (!isoDate || !isoDate.includes('T')) return '00:00';
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) {
+    return isoDate.split('T')[1]?.slice(0, 5) || '00:00';
+  }
+  return parsed.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
 export function mapFinancialFromAPI(apiItem: FaturaResumoAPIResponse): FinancialOption {
   const id = String(apiItem.id);
   return {
@@ -37,14 +48,24 @@ export function mapFinancialFromAPI(apiItem: FaturaResumoAPIResponse): Financial
   };
 }
 
-export function mapDocumentoFromAPI(apiItem: DocumentoResumoAPIResponse): LawsuitOption {
+export function mapProcessoFromAPI(apiItem: ProcessoResumoAPIResponse): LawsuitOption {
   const id = String(apiItem.id);
   return {
     id,
-    number: apiItem.numero_processo || apiItem.nome || 'Processo / Documento',
-    court: apiItem.tipo_documento || 'Documento',
-    jurisdiction: apiItem.comarca || '',
-    title: apiItem.nome,
+    number: apiItem.numero_processo?.trim() || `PROC-${id.slice(0, 6)}`,
+    court: apiItem.vara?.trim() || 'Vara não informada',
+    jurisdiction: apiItem.comarca_nome?.trim() || apiItem.comarca?.trim() || '',
+    title: apiItem.status || undefined,
+  };
+}
+
+export function mapHearingDateFromAPI(apiItem: EventoAPIResponse): HearingDateOption {
+  return {
+    id: String(apiItem.id),
+    title: apiItem.titulo?.trim() || 'Evento',
+    date: formatDateBR(apiItem.data_inicio),
+    time: apiItem.dia_inteiro ? 'Dia inteiro' : formatTimeBR(apiItem.data_inicio),
+    location: apiItem.descricao?.trim() || apiItem.tipo_evento || '',
   };
 }
 
@@ -92,7 +113,7 @@ export function mapMessageFromAPI(
   context?: {
     clientesMap?: Record<string, ClientRecipient>;
     faturasMap?: Record<string, FinancialOption>;
-    documentosMap?: Record<string, LawsuitOption>;
+    processosMap?: Record<string, LawsuitOption>;
   }
 ): MessageItem {
   // Resolução do cliente destinatário (prioriza `destinatario_detalhes` da API, com fallback para `context`)
@@ -132,16 +153,16 @@ export function mapMessageFromAPI(
     };
   }
 
-  // Resolução do documento/processo vinculado (prioriza `documento_detalhes` da API, com fallback para `context`)
+  // Resolução do processo vinculado (prioriza `processo_detalhes` da API, com fallback para `context`)
   let resolvedLawsuit: LawsuitOption | null = null;
-  if (apiItem.documento_detalhes) {
-    resolvedLawsuit = mapDocumentoFromAPI(apiItem.documento_detalhes);
-  } else if (typeof apiItem.documento === 'object' && apiItem.documento !== null) {
-    resolvedLawsuit = apiItem.documento;
-  } else if (typeof apiItem.documento === 'string') {
-    resolvedLawsuit = context?.documentosMap?.[apiItem.documento] || {
-      id: apiItem.documento,
-      number: 'Processo / Documento',
+  if (apiItem.processo_detalhes) {
+    resolvedLawsuit = mapProcessoFromAPI(apiItem.processo_detalhes);
+  } else if (typeof apiItem.processo === 'object' && apiItem.processo !== null) {
+    resolvedLawsuit = apiItem.processo;
+  } else if (typeof apiItem.processo === 'string') {
+    resolvedLawsuit = context?.processosMap?.[apiItem.processo] || {
+      id: apiItem.processo,
+      number: 'Processo Vinculado',
       court: 'Vara Judicial',
       jurisdiction: 'Comarca',
     };

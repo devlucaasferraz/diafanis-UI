@@ -1,26 +1,5 @@
 /**
- * Camada de integração com a API para Notificações, Mensagens e Modelos.
- *
- * Siga as instruções numeradas abaixo para implementar cada requisição.
- * Para testar ou referenciar, compare com o padrão implementado em `src/features/financial/api.ts`.
- *
- * ============================================================================
- * TODO — SUBSTITUIÇÕES FUTURAS (PALIATIVOS E RESPOSTAS FAKE)
- * ============================================================================
- * 1. [Auth/JWT] Remover `getCurrentUserId()` e os query params paliativos
- *    `?rcp=` (notificações) e `?rmtnt=` (mensagens) quando o token JWT de
- *    sessão estiver integrado; enviar `Authorization: Bearer <token>` em
- *    `fetchWithFallback`.
- * 2. [Req. 4 - API/Serializers] Substituir os fallbacks fake de
- *    `destinatario_detalhes`, `fatura_detalhes` e `documento_detalhes` em
- *    `diafanis-api/mensagens/serializers.py` pelos serializers oficiais de
- *    Cliente, Fatura e Documento/Processo após o merge das demais branches.
- * 3. [Catálogos] Substituir `listarFaturasMensagens()`,
- *    `listarProcessosMensagens()` e `listarDatasAudiencias()` (mocks) pelos
- *    endpoints reais da API quando estiverem disponíveis.
- * 4. [Req. 8 - Envio] Substituir o fluxo fake de `POST /api/mensagens/:id/enviar/`
- *    pela integração real com o bot de mensageria/e-mail.
- * ============================================================================
+ * Camada de integração com a API para Notificações, Mensagens, Modelos e catálogos de apoio.
  */
 
 import { apiFetch, getApiBaseUrl, parseApiError } from '@/shared/api-client';
@@ -39,58 +18,32 @@ import {
   NotificationAPIResponse,
   MessageAPIResponse,
   TemplateAPIResponse,
+  FaturaResumoAPIResponse,
+  ProcessoResumoAPIResponse,
+  EventoAPIResponse,
 } from './types';
 import {
   mapClientFromAPI,
+  mapFinancialFromAPI,
+  mapHearingDateFromAPI,
   mapMessageFromAPI,
   mapNotificationFromAPI,
+  mapProcessoFromAPI,
   mapTemplateFromAPI,
 } from './utils';
 
 export { getApiBaseUrl };
 
-// ============================================================================
-// CONFIGURAÇÃO BASE DE URL, USUÁRIO E VALIDAÇÕES
-// ============================================================================
-
-const DEFAULT_USER_ID = '51a03fca-9084-4a12-ad90-2c5faa89040e';
-
-/** Limite máximo de caracteres para o campo `titulo` na API Django (max_length=50). */
+/** Limite máximo de caracteres do campo `titulo` na API (max_length=50). */
 export const MAX_TITLE_LENGTH = 50;
 
-/**
- * Retorna o UUID padrão de fallback apenas para testes/ambientes sem sessão autenticada.
- */
-export function getCurrentUserId(): string {
-  const envUserId = import.meta.env?.VITE_DEFAULT_USER_ID;
-  return typeof envUserId === 'string' && envUserId.trim().length > 0
-    ? envUserId.trim()
-    : DEFAULT_USER_ID;
-}
-
-/**
- * Normaliza o título respeitando o limite máximo aceito pela API (50 caracteres).
- */
+/** Normaliza o título respeitando o limite máximo aceito pela API. */
 export function normalizeTitle(title: string | undefined, fallback = ''): string {
   const cleaned = (title ?? '').trim() || fallback;
   return cleaned.slice(0, MAX_TITLE_LENGTH);
 }
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/**
- * Retorna o ID apenas se for um UUID válido; caso contrário retorna `null`.
- * Evita erro 400 na API enquanto catálogos mock (faturas/documentos) ainda usam IDs fictícios.
- */
-export function toValidUuidOrNull(value?: string | null): string | null {
-  if (!value) return null;
-  const trimmed = value.trim();
-  return UUID_REGEX.test(trimmed) ? trimmed : null;
-}
-
-/**
- * Converte uma string de data/hora (`YYYY-MM-DDTHH:mm` ou ISO) para ISO-8601 UTC aceito pelo DRF.
- */
+/** Converte data/hora (`YYYY-MM-DDTHH:mm` ou ISO) para ISO-8601 UTC. */
 export function formatDateTimeForAPI(value?: string | null): string | undefined {
   if (!value) return undefined;
   const parsed = new Date(value);
@@ -98,38 +51,22 @@ export function formatDateTimeForAPI(value?: string | null): string | undefined 
   return parsed.toISOString();
 }
 
-/**
- * Função utilitária para requisições autenticadas via cliente compartilhado (`apiFetch`),
- * com cookies HttpOnly (`credentials: 'include'`), header anti-CSRF e proxy relativo do Vite.
- */
+/** Executa requisições autenticadas via cliente compartilhado (`apiFetch`). */
 export async function fetchWithFallback(path: string, options?: RequestInit): Promise<Response> {
   return apiFetch(path, options);
 }
 
+/** Extrai a mensagem de erro formatada a partir da resposta HTTP da API. */
 export async function parseErrorMessage(response: Response): Promise<string> {
   const err = await parseApiError(response);
   return err.message;
 }
 
-// ============================================================================
-// REQUISIÇÕES PARA VOCÊ IMPLEMENTAR (NUMERADAS DE 1 A 13)
-// ============================================================================
-
 // ----------------------------------------------------------------------------
-// ABA 1: NOTIFICAÇÕES INTERNAS
+// NOTIFICAÇÕES INTERNAS
 // ----------------------------------------------------------------------------
 
-/**
- * [REQUISIÇÃO 1] Listar Notificações
- * Método: GET
- * Endpoint: /api/notificacoes/
- * Retorno: Promise<NotificationItem[]>
- * Dica:
- *  - Use `fetchWithFallback('/api/notificacoes/', { method: 'GET', headers: { Accept: 'application/json' } })`
- *  - Se response.ok: faça `const data: NotificationAPIResponse[] = await response.json();`
- *  - Retorne `data.map(mapNotificationFromAPI)`
- *  - Em caso de erro, faça fallback para `initialNotifications` ou dispare erro formatado com `parseErrorMessage`.
- */
+/** Lista as notificações internas do usuário/escritório autenticado (`GET /api/notificacoes/`). */
 export async function listarNotificacoes(): Promise<NotificationItem[]> {
   const response = await fetchWithFallback('/api/notificacoes/', {
     method: 'GET',
@@ -145,12 +82,7 @@ export async function listarNotificacoes(): Promise<NotificationItem[]> {
   return list.map(mapNotificationFromAPI);
 }
 
-/**
- * [REQUISIÇÃO 2] Alternar Status de Leitura da Notificação (Marcar/Desmarcar como Lida)
- * Método: PATCH
- * Endpoint: /api/notificacoes/:id/alternar-lida/
- * Retorno: Promise<{ id: string; isRead: boolean }>
- */
+/** Alterna o status de leitura de uma notificação (`PATCH /api/notificacoes/:id/alternar-lida/`). */
 export async function alternarLeituraNotificacao(
   id: string,
   _isRead?: boolean
@@ -171,12 +103,7 @@ export async function alternarLeituraNotificacao(
   };
 }
 
-/**
- * [REQUISIÇÃO 3] Marcar Todas as Notificações como Lidas
- * Método: PATCH
- * Endpoint: /api/notificacoes/marcar-todas-lidas/?rcp=<uuid>
- * Retorno: Promise<void>
- */
+/** Marca todas as notificações não lidas como lidas (`PATCH /api/notificacoes/marcar-todas-lidas/`). */
 export async function marcarTodasNotificacoesLidas(): Promise<void> {
   const response = await fetchWithFallback('/api/notificacoes/marcar-todas-lidas/', {
     method: 'PATCH',
@@ -189,22 +116,14 @@ export async function marcarTodasNotificacoesLidas(): Promise<void> {
 }
 
 // ----------------------------------------------------------------------------
-// ABA 2: MENSAGENS
+// MENSAGENS
 // ----------------------------------------------------------------------------
 
-/**
- * [REQUISIÇÃO 4] Listar Mensagens
- * Método: GET
- * Endpoint: /api/mensagens/
- * Retorno: Promise<MessageItem[]>
- *
- * Consome `destinatario_detalhes`, `fatura_detalhes` e `documento_detalhes`
- * retornados pela API (com fallback opcional para `context`).
- */
+/** Lista as mensagens do escritório autenticado (`GET /api/mensagens/`). */
 export async function listarMensagens(context?: {
   clientesMap?: Record<string, ClientRecipient>;
   faturasMap?: Record<string, FinancialOption>;
-  documentosMap?: Record<string, LawsuitOption>;
+  processosMap?: Record<string, LawsuitOption>;
 }): Promise<MessageItem[]> {
   const response = await fetchWithFallback('/api/mensagens/', {
     method: 'GET',
@@ -220,13 +139,7 @@ export async function listarMensagens(context?: {
   return list.map((item) => mapMessageFromAPI(item, context));
 }
 
-/**
- * [REQUISIÇÃO 5] Criar Nova Mensagem
- * Método: POST
- * Endpoint: /api/mensagens/
- * Body: MensagemAPIPayload
- * Retorno: Promise<MessageItem>
- */
+/** Cria uma nova mensagem (`POST /api/mensagens/`). */
 export async function criarMensagem(payload: MessagePayload): Promise<MessageItem> {
   const destinatarioId = payload.clients?.[0]?.id;
   if (!destinatarioId) {
@@ -239,16 +152,13 @@ export async function criarMensagem(payload: MessagePayload): Promise<MessageIte
   }
 
   const dataDisparo = formatDateTimeForAPI(payload.scheduledAt);
-
-  // `remetente` é preenchido automaticamente no backend pelo usuário autenticado (RLS).
-  // TODO [Catálogos]: `toValidUuidOrNull` ignora IDs mock de fatura/documento até os catálogos reais entrarem.
   const body: Record<string, unknown> = {
     titulo: normalizeTitle(payload.title, 'Nova Mensagem'),
     texto,
     urgente: Boolean(payload.hasAlert),
     destinatario: destinatarioId,
-    fatura: toValidUuidOrNull(payload.selectedFinancial?.id),
-    documento: toValidUuidOrNull(payload.selectedLawsuit?.id),
+    fatura: payload.selectedFinancial?.id || null,
+    processo: payload.selectedLawsuit?.id || null,
   };
 
   if (dataDisparo) {
@@ -275,13 +185,7 @@ export async function criarMensagem(payload: MessagePayload): Promise<MessageIte
   return mapMessageFromAPI(data, { clientesMap });
 }
 
-/**
- * [REQUISIÇÃO 6] Atualizar Mensagem (Edição geral ou agendamento)
- * Método: PATCH
- * Endpoint: /api/mensagens/:id/
- * Body: Partial<MensagemAPIPayload>
- * Retorno: Promise<MessageItem>
- */
+/** Atualiza parcialmente uma mensagem existente (`PATCH /api/mensagens/:id/`). */
 export async function atualizarMensagem(
   id: string,
   payload: Partial<MessagePayload>
@@ -308,18 +212,16 @@ export async function atualizarMensagem(
     }
   }
   if (payload.clients !== undefined && payload.clients.length > 0) {
-    const destinatarioId = toValidUuidOrNull(payload.clients[0]?.id);
+    const destinatarioId = payload.clients[0]?.id?.trim();
     if (destinatarioId) {
       body.destinatario = destinatarioId;
     }
   }
   if (payload.selectedFinancial !== undefined) {
-    // TODO [Catálogos]: `toValidUuidOrNull` ignora IDs mock até o catálogo real de faturas entrar.
-    body.fatura = toValidUuidOrNull(payload.selectedFinancial?.id);
+    body.fatura = payload.selectedFinancial?.id || null;
   }
   if (payload.selectedLawsuit !== undefined) {
-    // TODO [Catálogos]: `toValidUuidOrNull` ignora IDs mock até o catálogo real de documentos entrar.
-    body.documento = toValidUuidOrNull(payload.selectedLawsuit?.id);
+    body.processo = payload.selectedLawsuit?.id || null;
   }
 
   const response = await fetchWithFallback(`/api/mensagens/${id}/`, {
@@ -342,12 +244,7 @@ export async function atualizarMensagem(
   return mapMessageFromAPI(data, { clientesMap });
 }
 
-/**
- * [REQUISIÇÃO 7] Alternar Status de Urgência da Mensagem
- * Método: PATCH
- * Endpoint: /api/mensagens/:id/alternar-urgencia/
- * Retorno: Promise<{ id: string; hasAlert: boolean }>
- */
+/** Alterna ou define o indicador de urgência de uma mensagem (`PATCH /api/mensagens/:id/alternar-urgencia/`). */
 export async function alternarUrgenciaMensagem(
   id: string,
   hasAlert?: boolean
@@ -372,12 +269,7 @@ export async function alternarUrgenciaMensagem(
   };
 }
 
-/**
- * [REQUISIÇÃO 8] Enviar / Disparar Mensagem (fluxo simulado na API)
- * Método: POST
- * Endpoint: /api/mensagens/:id/enviar/
- * Retorno: Promise<void>
- */
+/** Registra o disparo de uma mensagem (`POST /api/mensagens/:id/enviar/`). */
 export async function enviarMensagem(id: string): Promise<void> {
   const response = await fetchWithFallback(`/api/mensagens/${id}/enviar/`, {
     method: 'POST',
@@ -389,12 +281,7 @@ export async function enviarMensagem(id: string): Promise<void> {
   }
 }
 
-/**
- * [REQUISIÇÃO 9] Excluir Mensagem Individual
- * Método: DELETE
- * Endpoint: /api/mensagens/:id/
- * Retorno: Promise<void>
- */
+/** Exclui uma mensagem (`DELETE /api/mensagens/:id/`). */
 export async function deletarMensagem(id: string): Promise<void> {
   const response = await fetchWithFallback(`/api/mensagens/${id}/`, {
     method: 'DELETE',
@@ -406,11 +293,7 @@ export async function deletarMensagem(id: string): Promise<void> {
   }
 }
 
-/**
- * [REQUISIÇÃO 10] Ações em Massa no Grid de Mensagens (Urgência, Enviar ou Excluir)
- * Executa as requisições individuais em paralelo via Promise.all.
- * Retorno: Promise<void>
- */
+/** Executa em paralelo ações em massa (`urgencia`, `enviar` ou `excluir`) sobre uma lista de mensagens. */
 export async function executarAcaoEmMassaMensagens(
   ids: string[],
   acao: 'urgencia' | 'enviar' | 'excluir',
@@ -434,15 +317,10 @@ export async function executarAcaoEmMassaMensagens(
 }
 
 // ----------------------------------------------------------------------------
-// ABA 3: MODELOS DE DISPARO
+// MODELOS DE DISPARO
 // ----------------------------------------------------------------------------
 
-/**
- * [REQUISIÇÃO 11] Listar Modelos de Disparo
- * Método: GET
- * Endpoint: /api/mensagens/modelos/
- * Retorno: Promise<TemplateItem[]>
- */
+/** Lista os modelos de disparo do escritório (`GET /api/mensagens/modelos/`). */
 export async function listarModelos(): Promise<TemplateItem[]> {
   const response = await fetchWithFallback('/api/mensagens/modelos/', {
     method: 'GET',
@@ -458,20 +336,13 @@ export async function listarModelos(): Promise<TemplateItem[]> {
   return list.map(mapTemplateFromAPI);
 }
 
-/**
- * [REQUISIÇÃO 12] Criar Novo Modelo
- * Método: POST
- * Endpoint: /api/mensagens/modelos/
- * Body: ModeloMensagemAPIPayload
- * Retorno: Promise<TemplateItem>
- */
+/** Cria um novo modelo de disparo (`POST /api/mensagens/modelos/`). */
 export async function criarModelo(payload: TemplatePayload): Promise<TemplateItem> {
   const texto = (payload.content ?? '').trim();
   if (!texto) {
     throw new Error('O texto do modelo deve conter ao menos um caractere.');
   }
 
-  // `criador` é preenchido automaticamente no backend pelo usuário autenticado (RLS).
   const body = {
     titulo: normalizeTitle(payload.title, 'Novo Modelo'),
     texto,
@@ -499,13 +370,7 @@ export async function criarModelo(payload: TemplatePayload): Promise<TemplateIte
   };
 }
 
-/**
- * [REQUISIÇÃO 13] Atualizar Modelo Existente
- * Método: PATCH
- * Endpoint: /api/mensagens/modelos/:id/
- * Body: Partial<ModeloMensagemAPIPayload>
- * Retorno: Promise<TemplateItem>
- */
+/** Atualiza um modelo de disparo existente (`PATCH /api/mensagens/modelos/:id/`). */
 export async function atualizarModelo(
   id: string,
   payload: Partial<TemplatePayload>
@@ -546,27 +411,21 @@ export async function atualizarModelo(
   };
 }
 
-/**
- * [REQUISIÇÃO EXTRA] Usar Modelo para Criar Mensagens em Lote
- * Método: POST
- * Endpoint: /api/mensagens/usar-modelo/
- * Body: UsarModeloAPIPayload
- * Retorno: Promise<MessageItem[]>
- */
+/** Cria mensagens em lote a partir de um modelo (`POST /api/mensagens/usar-modelo/`). */
 export async function usarModelo(params: {
   modeloId: string;
   titulo?: string;
   incluirNomeCliente?: boolean;
   remetenteId?: string;
   faturaId?: string | null;
-  documentoId?: string | null;
+  processoId?: string | null;
   destinatarios: Array<{
     client: ClientRecipient;
     scheduledAt?: string | null;
   }>;
 }): Promise<MessageItem[]> {
-  const modeloUuid = toValidUuidOrNull(params.modeloId);
-  if (!modeloUuid) {
+  const modeloId = params.modeloId?.trim();
+  if (!modeloId) {
     throw new Error('Modelo inválido para criação em lote.');
   }
   if (!params.destinatarios.length) {
@@ -575,12 +434,8 @@ export async function usarModelo(params: {
 
   let remetente = params.remetenteId;
   if (!remetente) {
-    try {
-      const currentUser = await fetchCurrentUser();
-      remetente = currentUser.id;
-    } catch {
-      remetente = getCurrentUserId();
-    }
+    const currentUser = await fetchCurrentUser();
+    remetente = currentUser.id;
   }
 
   const defaultFutureDate = new Date(Date.now() + 60_000).toISOString();
@@ -589,12 +444,11 @@ export async function usarModelo(params: {
     data_disparo: formatDateTimeForAPI(scheduledAt) ?? defaultFutureDate,
   }));
 
-  // TODO [Catálogos]: `toValidUuidOrNull` ignora IDs mock até os catálogos reais entrarem.
   const body: Record<string, unknown> = {
-    modelo: modeloUuid,
+    modelo: modeloId,
     remetente,
-    fatura: toValidUuidOrNull(params.faturaId),
-    documento: toValidUuidOrNull(params.documentoId),
+    fatura: params.faturaId || null,
+    processo: params.processoId || null,
     incluir_nome_cliente: params.incluirNomeCliente ?? true,
     dest_e_data,
   };
@@ -624,9 +478,10 @@ export async function usarModelo(params: {
 }
 
 // ----------------------------------------------------------------------------
-// DADOS DE CATÁLOGO / APOIO (CLIENTES, PROCESSOS, FATURAS, DATAS)
+// CATÁLOGOS DE APOIO
 // ----------------------------------------------------------------------------
 
+/** Lista os clientes disponíveis para seleção de destinatários (`GET /api/clientes/`). */
 export async function listarClientesMensagens(): Promise<ClientRecipient[]> {
   try {
     const response = await fetchWithFallback('/api/clientes/', {
@@ -646,14 +501,62 @@ export async function listarClientesMensagens(): Promise<ClientRecipient[]> {
   return [];
 }
 
+/** Lista os processos disponíveis para vínculo em mensagens (`GET /api/processos/`). */
 export async function listarProcessosMensagens(): Promise<LawsuitOption[]> {
+  try {
+    const response = await fetchWithFallback('/api/processos/', {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      const list: ProcessoResumoAPIResponse[] = Array.isArray(data) ? data : data?.results || [];
+      return list.map(mapProcessoFromAPI);
+    }
+  } catch (err) {
+    console.warn('Falha ao buscar processos da API:', err);
+  }
+
   return [];
 }
 
+/** Lista as faturas disponíveis para vínculo em mensagens (`GET /api/faturas/`). */
 export async function listarFaturasMensagens(): Promise<FinancialOption[]> {
+  try {
+    const response = await fetchWithFallback('/api/faturas/', {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      const list: FaturaResumoAPIResponse[] = Array.isArray(data) ? data : data?.results || [];
+      return list.map(mapFinancialFromAPI);
+    }
+  } catch (err) {
+    console.warn('Falha ao buscar faturas da API:', err);
+  }
+
   return [];
 }
 
+/** Lista os eventos/audiências disponíveis para referência em mensagens (`GET /api/eventos/`). */
 export async function listarDatasAudiencias(): Promise<HearingDateOption[]> {
+  try {
+    const response = await fetchWithFallback('/api/eventos/', {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      const list: EventoAPIResponse[] = Array.isArray(data) ? data : data?.results || [];
+      return list.map(mapHearingDateFromAPI);
+    }
+  } catch (err) {
+    console.warn('Falha ao buscar eventos/audiências da API:', err);
+  }
+
   return [];
 }

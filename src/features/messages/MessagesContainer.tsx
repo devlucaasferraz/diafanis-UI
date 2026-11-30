@@ -521,7 +521,7 @@ export const MessagesContainer: React.FC = () => {
           titulo: baseTitle,
           incluirNomeCliente,
           faturaId: items[0]?.selectedFinancial?.id ?? null,
-          documentoId: items[0]?.selectedLawsuit?.id ?? null,
+          processoId: items[0]?.selectedLawsuit?.id ?? null,
           destinatarios,
         });
       } catch {

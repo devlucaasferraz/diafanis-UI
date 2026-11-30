@@ -145,13 +145,23 @@ export interface FaturaResumoAPIResponse {
   data_vencimento?: string | null;
 }
 
-export interface DocumentoResumoAPIResponse {
+export interface ProcessoResumoAPIResponse {
   id: string | number;
-  nome?: string;
-  tipo_documento?: string;
-  status?: string;
   numero_processo?: string | null;
+  vara?: string | null;
   comarca?: string | null;
+  comarca_nome?: string | null;
+  status?: string | null;
+}
+
+export interface EventoAPIResponse {
+  id: string | number;
+  titulo?: string;
+  descricao?: string;
+  tipo_evento?: string;
+  data_inicio?: string;
+  data_fim?: string;
+  dia_inteiro?: boolean;
 }
 
 export interface MessageAPIResponse {
@@ -165,10 +175,10 @@ export interface MessageAPIResponse {
   destinatario?: string | ClientRecipient;
   modelo?: string | null;
   fatura?: string | FinancialOption | null;
-  documento?: string | LawsuitOption | null;
+  processo?: string | LawsuitOption | null;
   destinatario_detalhes?: ClienteAPIResponse | null;
   fatura_detalhes?: FaturaResumoAPIResponse | null;
-  documento_detalhes?: DocumentoResumoAPIResponse | null;
+  processo_detalhes?: ProcessoResumoAPIResponse | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -211,7 +221,7 @@ export interface MensagemAPIPayload {
   data_disparo?: string; // ISO string
   modelo?: string | null; // UUID do ModeloMensagem
   fatura?: string | null; // UUID da Fatura
-  documento?: string | null; // UUID do Documento
+  processo?: string | null; // UUID do Processo
 }
 
 export interface DestinatarioDataPayload {
@@ -224,7 +234,7 @@ export interface UsarModeloAPIPayload {
   titulo?: string;
   remetente: string; // UUID do usuário
   fatura?: string | null; // UUID da Fatura
-  documento?: string | null; // UUID do Documento
+  processo?: string | null; // UUID do Processo
   dest_e_data: DestinatarioDataPayload[];
 }
 
