@@ -155,8 +155,8 @@ Os testes DOM não substituem essa revisão.
 Topo e lateral compartilham `--shell-background` e não têm divisor entre si.
 O conteúdo operacional fica numa superfície com borda discreta e raio de 16px
 (14px em telas menores), com respiro lateral/inferior. A lateral expandida usa
-224px e o trilho retraído 64px. A organização fica entre a marca e a navegação,
-inclusive no drawer mobile. No trilho, marca, organização e links usam alvos de
+224px e o trilho retraído 64px. A organização fica no rodapé da sidebar,
+inclusive no modo retraído e no drawer mobile. No trilho, marca, organização e links usam alvos de
 44px centralizados no mesmo eixo. O toggle usa `PanelLeft` do Lucide, com tamanho de 22px e `strokeWidth={1.5}`,
 sem rotações ou traços acrescentados. O símbolo permanece constante nos três modos,
 com rótulo acessível indicando o estado e a próxima ação.
