@@ -110,6 +110,7 @@ afterEach(() => {
 });
 
 describe('Gestão de Equipe (/equipe) e Convites de Uso Único para GESTOR', () => {
+  // Fluxo completo com várias operações e digitação no jsdom.
   it('gera e revoga convites travados por perfil, cadastra colaborador e desativa membro', async () => {
     let members = [...initialCollaborators];
     let invites = [...initialInvites];
@@ -240,5 +241,5 @@ describe('Gestão de Equipe (/equipe) e Convites de Uso Único para GESTOR', () 
       expect(screen.getByText('2 / 5')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Reativar' })).toBeInTheDocument();
     });
-  });
+  }, 15000);
 });

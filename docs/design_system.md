@@ -115,8 +115,9 @@ Critérios de aceite incluem estados reais e autorização, além do print visua
 | --- | --- |
 | Landing e Sobre nós | Referências vigentes da nova UI |
 | Autenticação | Cadastro/recovery e e-mails revisados e aprovados; preservar a composição dos campos e o alinhamento à esquerda |
-| Dashboard, calendário, prazos, triagem, mensagens e financeiro | Migração visual pendente; não usar como referência estética para novas telas |
-| Sidebar e header internos | Estrutura existente a adaptar à nova identidade |
+| Calendário | Primeira implementação Prisma: semana/mês e detalhes flutuantes; revisão visual desktop/mobile pendente |
+| Dashboard, prazos, triagem, mensagens e financeiro | Composições legadas; migração por feature pendente |
+| Sidebar e header internos | Shell Prisma com navegação compartilhada, menus e três modos de sidebar |
 
 Ao migrar uma feature:
 
@@ -127,3 +128,23 @@ Ao migrar uma feature:
 5. Conferir desktop, mobile, teclado, movimento reduzido e estados de carregamento, vazio, erro e sucesso.
 
 As imagens em `references/` são referências históricas da PoC. Em decisões de identidade visual, prevalecem as páginas institucionais atuais e este documento.
+
+## Tokens operacionais Prisma
+
+A primeira fatia usa `.prisma-theme` em `styles/prisma.css`: canvas `#151515`,
+sidebar `#111111`, superfície `#202020`, borda `#343434`, texto próximo de
+`#e6e6e3`, secundário `#aaaba7` e foco verde acinzentado. Manrope, raio de 7px,
+marca de 26px e wordmark de 25px seguem o protótipo aprovado. Os tokens HSL
+alimentam os componentes shadcn existentes. Portais recebem a mesma classe
+explicitamente, preservando o tema fora da árvore visual do shell. Landing e
+páginas de autenticação mantêm os próprios estilos.
+
+Botões, menus, avatar, checkbox, Sheet, Dialog, Input e Popover ficam em
+`features/ui`; componentes novos usam Ionicons de `react-icons/io5`. A agenda não
+reutiliza o visual de GlassPanel. Alternativas claro/preto do protótipo ainda não
+são temas operacionais implementados. A aplicação de tokens nos módulos legados
+não conclui sua migração visual.
+
+A inspeção visual em navegador e os prints desktop/mobile desta fatia permanecem
+pendentes: a sessão de implementação não disponibilizou acesso ao navegador.
+Os testes DOM não substituem essa revisão.

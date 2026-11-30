@@ -131,3 +131,15 @@ flowchart TD
 ## Corte recomendado para começar
 
 Abrir BASE-01 com shell e tokens, seguido de CLI-01 e CAL-01/CAL-02. Enquanto a agenda se integra, homologar PRA-01/PRA-02. Publicar a primeira fatia somente quando cliente → prazo → calendário persistir de ponta a ponta. F2 vem em seguida; a escolha do canal pode avançar em paralelo sem atrasar esse núcleo.
+
+
+## Entrega parcial na branch `feature/new-ui-migration`
+
+- BASE-01/BASE-03: shell Prisma modular e tokens operacionais isolados; navegação
+  única desktop/mobile, RBAC preservado, badge fixo removido e notificações HTTP.
+- CAL-01/CAL-02, parcial: semana/mês, intervalo atual, geometria por minutos,
+  sobreposições, detalhes flutuantes, responsável real e criação via API. Removida
+  a dependência operacional de setembro/2026 e localStorage.
+- Pendentes: revisão visual e prints desktop/mobile, edição/exclusão, visão de
+  lista, vínculo e exibição de cliente/local no contrato, fuso por escritório e
+  preparação/envio de lembretes. Não considerar F1 concluída nem publicada.

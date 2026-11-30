@@ -7,7 +7,7 @@ O [system design](system_design.md) define o alvo e o [plano de implementação]
 
 O Diafanís é uma PoC de gestão para escritórios de advocacia, com foco regional em Petrolina/PE e Juazeiro/BA. O workspace reúne dois repositórios independentes: `diafanis-UI` (frontend) e `diafanis-api` (Django REST Framework).
 
-**A landing page e a página Sobre nós definem a nova identidade visual do produto.** As features internas ainda carregam o visual anterior e precisam ser migradas. A separação entre páginas públicas e aplicação operacional é estrutural; a diferença de identidade atual é transitória.
+**A landing page e a página Sobre nós definem a nova identidade visual do produto.** O shell e o calendário iniciam a migração Prisma; os demais módulos ainda carregam composições anteriores. A separação entre páginas públicas e aplicação operacional é estrutural; a diferença de identidade atual é transitória.
 
 Consulte o [design system](design_system.md) antes de criar ou alterar interfaces. Os antigos prompts baseados em azul, Inter/Plus Jakarta Sans e `GlassPanel` não são mais a especificação visual vigente.
 
@@ -29,17 +29,18 @@ src/
     landing/           Landing e demonstrações da nova identidade
     about/             Sobre nós e componentes visuais associados
     auth/              Login, cadastro e recuperação de senha
-    calendar/          Calendário e eventos locais
+    calendar/          Agenda semanal/mensal e criação integradas à API
     deadlines/         Simulador de prazos
     triage/            Central de documentos com dados simulados
-    messages/          Mensagens, modelos e notificações simuladas
+    messages/          Mensagens e modelos com demonstrações locais
+    notifications/     Consulta de notificações reais no shell
     financial/         Integração de clientes e faturas com a API
     team/              Equipe e convites integrados à API
     plans/             Placeholder de planos; sem cobrança integrada
     events/            Diálogo compartilhado de evento
     ui/                Componentes reutilizáveis e elementos da marca
   shared/              Utilitários compartilhados
-  styles/              CSS e tokens globais da interface anterior
+  styles/              CSS global e tokens isolados do shell Prisma
 ```
 
 `docs/` registra requisitos e diretrizes. `references/` contém imagens e protótipos históricos. `public/media/` contém mídia institucional e seu arquivo de fontes.
@@ -56,7 +57,7 @@ src/
 
 As rotas `/`, `/sobre-nos`, `/login`, `/cadastro`, `/esqueci-senha` e `/redefinir-senha` são renderizadas sem o shell operacional. A decisão está em `src/routes/__root.tsx`.
 
-As rotas `/dashboard`, `/calendar`, `/deadlines`, `/triage`, `/messages`, `/financial`, `/equipe` e `/planos` usam sidebar, header e menu mobile. Esse shell ainda pertence ao visual anterior e faz parte da migração.
+As rotas `/dashboard`, `/calendar`, `/deadlines`, `/triage`, `/messages`, `/financial` e `/equipe` usam o shell Prisma, com sidebar, header e menu mobile. `/planos` é renderizada fora desse shell. A composição interna dos módulos, exceto calendário, ainda aguarda migração por feature.
 
 O `AuthProvider` consulta `/api/auth/me/` para hidratar a sessão por cookie HttpOnly.
 As rotas operacionais exigem autenticação e trial ativo; financeiro e equipe também
@@ -103,7 +104,7 @@ títulos/textos à esquerda e a frase lateral fixa “Clareza em cada detalhe.�
 | Módulo | Interface atual | API atual / lacuna |
 | --- | --- | --- |
 | Dashboard | Atalhos | Sem agregado gerencial integrado |
-| Calendário | Exemplos e localStorage; grade mensal de setembro/2026 | CRUD real de `Evento` e filtros existem; tela não os usa |
+| Calendário | Prisma: semana/mês, datas reais, detalhes flutuantes, criação HTTP e responsáveis | Usa `/api/eventos/` com filtros de intervalo e paginação; responsável por `/api/auth/colaboradores/`; edição/exclusão e lembretes ainda pendentes |
 | Prazos | Cálculo local de fins de semana; agenda via localStorage | Motor com feriados cadastrados, memória, simulação e evento vinculado existe; falta integrar e homologar |
 | Documentos/triagem | Exemplos e estado local | Sessões, processos, revisão, histórico e upload/download privados existem; WhatsApp é simulado |
 | Relacionamento/mensagens | Exemplos e estado local | CRUD de mensagens/modelos existe; ação `enviar` só altera timestamp, sem provedor |
@@ -151,3 +152,34 @@ yarn test
 `yarn build` executa TypeScript e a build do Vite. `yarn test` executa os testes automatizados. Ainda não há script ou configuração de ESLint/Prettier no repositório; não assumir que essas verificações estão disponíveis.
 
 Para mudanças de UI, complementar os testes aplicáveis com inspeção visual de desktop e mobile. O sucesso dos testes não comprova a migração visual ou a integração dos fluxos simulados.
+
+## Primeira fatia Prisma: shell e agenda
+
+O shell em `layout/` usa navegação compartilhada entre desktop/mobile e preserva
+as permissões da sessão. `SidebarContext` guarda somente a preferência visual
+(fixa, trilho de ícones ou autohide); o botão mantém o mesmo Ionicon nos três modos.
+A área autohide pode ser revelada por mouse, foco ou clique e fechada por Escape.
+Conta e notificações usam menus shadcn/Radix; perfil e configurações estão
+indisponíveis. Logout continua usando a sessão real. A consulta de notificações
+fica em `features/notifications`, filtra o receptor atual e trata erros reais.
+
+`CalendarContainer` compõe toolbar, semana, mês, detalhes e formulário. HTTP e
+validação de contratos ficam em `calendar/api.ts` e `calendar-api.types.ts`;
+`useCalendarEvents` gerencia cancelamento, recarga e estados. Cálculos puros de
+datas e colisões ficam em `calendar-dates.ts` e `calendar-layout.ts`. O CSS da
+agenda fica na própria feature. Não há leitura de agenda do localStorage nem
+fallback para os exemplos antigos. Componentes antigos de calendário continuam
+apenas como legado e fixtures de testes; a rota usa o novo container.
+
+A grade inclui sete dias, eventos de dia inteiro e segmentação por dia de eventos
+longos. Altura/posição usam minutos exatos; eventos menores que 20 minutos têm
+alvo visual mínimo, com faixa de duração proporcional e detalhes completos ao
+abrir. Colisões consideram também esse alvo mínimo. Datas seguem o fuso do
+navegador e são transmitidas em ISO/UTC; a configuração de fuso por escritório
+continua pendente. O formulário permite início/término em dias diferentes.
+
+A API atual não expõe cliente/local no contrato de eventos. Esses campos não são
+inventados. Preparar lembrete permanece desabilitado até existir integração real.
+Não há edição/exclusão na nova agenda nesta fatia; eventos de prazos continuam
+sob as regras do módulo de prazos. Os demais módulos preservam suas composições
+legadas e ainda precisam de migração visual por feature.
