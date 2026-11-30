@@ -179,7 +179,7 @@ navegador e são transmitidas em ISO/UTC; a configuração de fuso por escritór
 continua pendente. O formulário permite início/término em dias diferentes.
 
 A API expõe cliente, processo e responsável quando associados ao evento. Local
-continua fora do contrato. O card mostra o ícone ao lado do título e campos
+continua fora do contrato. O detalhe flutuante mostra o ícone ao lado do título e campos
 estruturados para prazos. Eventos comuns oferecem edição e exclusão com confirmação;
 erros da API preservam o formulário e os dados na grade. As capacidades retornadas
 pela API e o perfil limitam as ações. Prazos vinculados são gerenciados no módulo
@@ -191,8 +191,9 @@ exige confirmação e aguarda persistência. As mutações só alteram a grade a
 sucesso e invalidam os outros intervalos em cache.
 
 O enum `EventType` e seus rótulos são gerados a partir de `core.enums.TipoEvento`
-da API. `EventTypePicker` usa RadioItem shadcn/Radix; `EventTypeIcon` e
-`EventCardTitle` reutilizam o mapa de ícones no seletor, nos cards e nos detalhes.
+da API. `EventTypePicker` usa RadioItem shadcn/Radix; `EventTypeIcon` reutiliza o mapa
+de ícones no seletor e nos detalhes flutuantes. Os blocos das grades semanal e
+mensal preservam a composição anterior, sem ícones ou dados adicionais.
 Fontes, categorias e limites estão em [Tipos de evento](calendar_event_types.md).
 
 

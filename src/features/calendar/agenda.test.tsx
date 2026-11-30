@@ -434,41 +434,46 @@ describe('Agenda operacional Prisma', () => {
   });
 });
 
-it('mantém eventos simultâneos distintos e identifica o responsável nos cards', () => {
+it('mantém os ícones de categoria apenas nos detalhes, sem alterar os blocos da grade', async () => {
+  const user = userEvent.setup();
   const day = new Date(2026, 10, 24);
-  const timed = {
-    titulo: 'Reunião',
-    tipo_evento: EventType.REUNIAO,
+  const item = {
+    id: 'no-grid-icon',
+    titulo: 'Audiência de instrução',
+    tipo_evento: EventType.AUDIENCIA,
     dia_inteiro: false,
     data_inicio: new Date(2026, 10, 24, 9).toISOString(),
     data_fim: new Date(2026, 10, 24, 10).toISOString(),
   };
-  const { container } = render(
-    <AgendaWeek
-      days={[day]}
+  const { container, unmount } = render(
+    <AgendaWeek days={[day]} events={[item]} today={day} />,
+  );
+  const trigger = screen.getByRole('button', {
+    name: /^Audiência de instrução,/,
+  });
+  expect(trigger.querySelector('svg')).toBeNull();
+  expect(
+    container.querySelector('.agenda-week')?.getAttribute('style'),
+  ).toBeNull();
+  await user.click(trigger);
+  expect(
+    screen
+      .getByRole('heading', { name: item.titulo })
+      .parentElement?.querySelector('svg'),
+  ).toBeInTheDocument();
+  unmount();
+  render(
+    <AgendaMonth
+      days={visibleDays(day, 'month')}
+      events={[item]}
+      date={day}
       today={day}
-      events={[
-        { ...timed, id: 'office-a', responsavel_nome: 'Ana Costa' },
-        { ...timed, id: 'office-b', responsavel_nome: 'Bruno Silva' },
-        {
-          ...timed,
-          id: 'all-day',
-          titulo: 'Ausência programada',
-          dia_inteiro: true,
-          data_inicio: day.toISOString(),
-          data_fim: new Date(2026, 10, 25).toISOString(),
-        },
-      ]}
+      onCreate={vi.fn()}
     />,
   );
-  expect(screen.getAllByRole('button', { name: /^Reunião,/ })).toHaveLength(2);
-  expect(screen.getByText('Ana Costa')).toBeInTheDocument();
-  expect(screen.getByText('Bruno Silva')).toBeInTheDocument();
-  expect(container.querySelector('.agenda-week')).toHaveStyle({
-    minWidth: '412px',
-  });
-  expect(container.querySelector('.agenda-timed-events')).toHaveAttribute(
-    'data-shared',
-    'true',
-  );
+  expect(
+    screen
+      .getByRole('button', { name: /Audiência de instrução/ })
+      .querySelector('svg'),
+  ).toBeNull();
 });

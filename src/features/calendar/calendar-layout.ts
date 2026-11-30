@@ -74,13 +74,3 @@ export function hoursForLayouts(items: PositionedEvent[]) {
     ),
   };
 }
-
-// A timed lane must remain readable even when sharing the day with all-day events.
-export const ALL_DAY_COLUMN_WIDTH = 144;
-export function weekDayWidth(timed: PositionedEvent[], hasAllDay: boolean) {
-  const lanes = Math.max(1, ...timed.map((item) => item.columns));
-  return Math.max(
-    136,
-    lanes * 112 + (hasAllDay && timed.length ? ALL_DAY_COLUMN_WIDTH : 0),
-  );
-}

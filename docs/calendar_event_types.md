@@ -39,7 +39,7 @@ IoScaleOutline representa pesagem e não deve ser usado para audiências.
 - `event-type.enum.ts` é gerado, não editado manualmente. A partir da API, executar:
   `.venv/bin/python manage.py export_event_types --format typescript > ../diafanis-UI/src/features/calendar/event-type.enum.ts`.
 - `event-types.ts` deriva o catálogo manual e os rótulos. `EventTypeIcon` mantém o
-  mapa de ícones tipado e é reutilizado pelo seletor, cards e detalhes.
+  mapa de ícones tipado e é reutilizado pelo seletor e detalhes flutuantes. Os blocos da grade não exibem ícones.
 - `EventTypePicker` usa menu radio shadcn/Radix com teclado e retorno do foco.
   A lista tem altura máxima de 320px limitada ao espaço disponível, com rolagem interna.
 - `GET /api/eventos/tipos/` expõe o catálogo autenticado. A API valida os códigos
@@ -67,9 +67,6 @@ estiver na semana exibida; nunca é aplicado ao mesmo número de dia de outro m�
 Na semana, os eventos de dia todo aparecem em um painel que ocupa a altura da
 coluna, com uma lista rolável se houver vários. A faixa horizontal com o rótulo
 Dia inteiro foi removida. Se o mesmo dia também contiver eventos com horário,
-a lista usa uma faixa de 144px, e as faixas simultâneas com horário preservam
-a largura mínima de 112px cada. A coluna cresce conforme a concorrência e a grade
-tem rolagem horizontal quando necessário. Títulos usam reticências, sem quebrar
-palavras letra por letra; o responsável diferencia compromissos homônimos.
+a lista ocupa uma metade da coluna e os eventos temporizados a outra metade.
 Todos continuam abrindo detalhes individualmente. A marcação de cadastro continua
 sendo persistida no campo `dia_inteiro` da API.

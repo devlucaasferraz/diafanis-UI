@@ -49,10 +49,7 @@
 .agenda-week-heading,
 .agenda-week-body {
   display: grid;
-  grid-template-columns: 44px var(
-      --agenda-day-tracks,
-      repeat(7, minmax(136px, 1fr))
-    );
+  grid-template-columns: 44px repeat(7, minmax(0, 1fr));
 }
 .agenda-day-heading {
   text-align: center;
@@ -137,6 +134,7 @@
   font-size: 12px;
   line-height: 1.35;
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 .agenda-event time,
 .agenda-event > span {
@@ -145,22 +143,6 @@
 }
 .agenda-event > span {
   overflow: hidden;
-}
-.agenda-event time,
-.agenda-event-responsible {
-  display: block;
-  width: 100%;
-  flex-shrink: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.agenda-timed-events {
-  position: absolute;
-  inset: 0;
-}
-.agenda-timed-events[data-shared='true'] {
-  left: var(--agenda-all-day-width);
 }
 .agenda-event[data-compact='true'] {
   padding: 1px 5px;
@@ -193,8 +175,7 @@
   border-radius: 7px;
 }
 .agenda-full-day-list[data-shared='true'] {
-  right: auto;
-  width: calc(var(--agenda-all-day-width) - 8px);
+  right: calc(50% + 4px);
 }
 .agenda-full-day-list > li:only-child {
   flex: 1;
@@ -216,10 +197,12 @@
 .agenda-full-day-event strong {
   font-size: 12px;
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 .agenda-full-day-event > span {
   font-size: 11px;
   color: hsl(var(--muted-foreground));
+  overflow-wrap: anywhere;
 }
 .agenda-update-indicator {
   display: inline-flex;
@@ -487,46 +470,6 @@
   backface-visibility: hidden;
 }
 
-.agenda-card-title {
-  display: flex;
-  width: 100%;
-  flex-shrink: 0;
-  align-items: flex-start;
-  gap: 6px;
-  min-width: 0;
-}
-.agenda-card-title svg {
-  flex-shrink: 0;
-  margin-top: 1px;
-}
-.agenda-card-title strong {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.agenda-event > .agenda-card-title,
-.agenda-full-day-event > .agenda-card-title {
-  color: hsl(var(--foreground));
-}
-.agenda-month-event {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.agenda-month-event > time {
-  flex-shrink: 0;
-}
-.agenda-month-event .agenda-card-title {
-  flex: 1;
-  align-items: center;
-}
-.agenda-month-event .agenda-card-title strong {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  font-weight: 500;
-}
 .agenda-detail-title {
   display: flex;
   align-items: flex-start;

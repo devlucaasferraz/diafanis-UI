@@ -49,13 +49,3 @@ imediatamente com rotação curta conforme a direção da navegação, sem reten
 da grade anterior por AnimatePresence/exit, sem aguardar HTTP e sem replay ao
 receber os eventos. Não há animação de layout por célula. A preferência por
 movimento reduzido desativa a transição.
-
-
-### Legibilidade em dias com eventos simultâneos
-
-A largura mínima de cada dia depende do número máximo de faixas simultâneas,
-sem depender do total de eventos sequenciais. `weekDayWidth` preserva 112px por
-faixa com horário e reserva 144px quando há também uma lista de dia todo.
-Cabeçalho e corpo compartilham as mesmas trilhas; a rolagem fica em `agenda-scroll`.
-O cálculo é puro e usa o layout já calculado, sem medição de DOM. Títulos, horários
-e responsáveis têm truncamento; a descrição completa permanece nos detalhes.
