@@ -98,9 +98,7 @@
   padding-inline: 10px;
 }
 .prisma-sidebar[data-mode='autohide'] {
-  border-right: 1px solid hsl(var(--border));
   transform: translateX(-100%);
-  box-shadow: 12px 0 32px #0003;
 }
 .prisma-sidebar[data-mode='autohide'][data-revealed='true'] {
   transform: translateX(0);
@@ -287,6 +285,18 @@
 @media (min-width: 1024px) {
   .prisma-shell[data-sidebar-mode='autohide'] .prisma-content {
     margin-left: 10px;
+  }
+  /* Keep the rounded content frame visible when the temporary panel opens. */
+  .prisma-shell:has(
+    > .prisma-sidebar[data-mode='autohide'][data-revealed='true']
+  ) {
+    --sidebar-width: var(--shell-sidebar-expanded);
+  }
+  .prisma-shell:has(
+      > .prisma-sidebar[data-mode='autohide'][data-revealed='true']
+    )
+    .prisma-content {
+    margin-left: 0;
   }
 }
 @media (max-width: 1023px) {

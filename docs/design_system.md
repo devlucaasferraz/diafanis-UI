@@ -163,3 +163,10 @@ três modos, com rótulo acessível indicando o estado e a próxima ação.
 A auditoria de ícones confirmou Ionicons no shell e no calendário Prisma.
 Ainda existem imports de Lucide em componentes legados, landing e autenticação;
 a padronização de toda a aplicação continua pendente nas respectivas migrações.
+
+
+No autohide, o painel revelado usa a mesma moldura dos modos fixo e retraído,
+sem divisória vertical nem sombra própria. Durante a abertura, o workspace
+acompanha a largura do painel para manter o canto arredondado do conteúdo visível;
+ao ocultar, a área de conteúdo recupera o recuo esquerdo de 10px. Em telas menores,
+permanece o drawer mobile e o recuo de 8px.
