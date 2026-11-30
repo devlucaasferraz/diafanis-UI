@@ -641,3 +641,13 @@
   transform: none;
   transition: none;
 }
+
+.prisma-theme .agenda-edit-event {
+  background: #2b2b2b;
+  color: hsl(var(--foreground));
+  border: 1px solid #ffffff0d;
+  box-shadow: none;
+}
+.prisma-theme .agenda-edit-event:hover {
+  background: #333;
+}

@@ -161,7 +161,8 @@ export function AgendaEventDetails({
             actions && (
               <div className="agenda-card-actions">
                 <Button
-                  variant="default"
+                  variant="secondary"
+                  className="agenda-edit-event"
                   size="sm"
                   disabled={!canEdit}
                   onClick={() => {
