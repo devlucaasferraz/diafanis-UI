@@ -1,7 +1,10 @@
 /// <reference types="vitest" />
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
+import { getDevelopmentProxyOrigin } from './dev/proxy-origin';
+
+const apiProxyTarget = process.env.VITE_API_PROXY_TARGET || 'https://api.diafanis.app.br';
 
 export default defineConfig({
   plugins: [react()],
@@ -13,9 +16,15 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: process.env.VITE_API_PROXY_TARGET || 'https://api.diafanis.app.br',
+        target: apiProxyTarget,
         changeOrigin: true,
         secure: true,
+        configure(proxy) {
+          proxy.on('proxyReq', (proxyRequest, request) => {
+            const origin = getDevelopmentProxyOrigin(request.headers.origin, request.headers.host, apiProxyTarget);
+            if (origin) proxyRequest.setHeader('Origin', origin);
+          });
+        },
       },
     },
   },

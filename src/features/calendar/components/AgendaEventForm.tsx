@@ -1,4 +1,8 @@
 import * as React from 'react';
+import '../calendar.css';
+import { isoDateToBrazilian } from '@/features/ui/brazilian-date-input';
+import { EventTypeIcon } from './EventTypeIcon';
+import { eventTypeLabel } from '../event-types';
 import {
   Dialog,
   DialogContent,
@@ -11,10 +15,14 @@ import { Button } from '@/features/ui/button';
 import type { AgendaEvent, EventInput } from '../calendar-api.types';
 import { eventFormValues } from '../event-form-values';
 import { EventTypePicker } from './EventTypePicker';
-import { EventType, type ManualEventType } from '../event-types';
+import { EventType, isManualEventType, type ManualEventType } from '../event-types';
 interface Props {
   date: Date;
   event?: AgendaEvent;
+  initialValues?: EventInput;
+  calculatedDeadline?: boolean;
+  saveDisabled?: boolean;
+  saveNotice?: React.ReactNode;
   onReturnFocus?: () => void;
   onClose: () => void;
   onSave: (event: EventInput) => Promise<void>;
@@ -25,26 +33,32 @@ export function AgendaEventForm({
   onClose,
   onSave,
   onReturnFocus,
+  initialValues,
+  calculatedDeadline = false,
+  saveDisabled = false,
+  saveNotice,
 }: Props) {
-  const [busy, setBusy] = React.useState(false),
-    [error, setError] = React.useState(''),
-    [allDay, setAllDay] = React.useState(initialEvent?.dia_inteiro ?? false);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState('');
+  const [allDay, setAllDay] = React.useState(
+    calculatedDeadline || (initialEvent?.dia_inteiro ?? initialValues?.dia_inteiro ?? false),
+  );
+  const initialType = initialEvent?.tipo_evento ?? initialValues?.tipo_evento;
   const [eventType, setEventType] = React.useState<ManualEventType>(
-    initialEvent?.tipo_evento &&
-      initialEvent.tipo_evento !== EventType.PRAZO_PROCESSUAL
-      ? initialEvent.tipo_evento
+    initialType && isManualEventType(initialType)
+      ? initialType
       : EventType.COMPROMISSO,
   );
-  const initial = eventFormValues(date, initialEvent);
+  const initial = eventFormValues(date, initialEvent ?? initialValues);
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || saveDisabled) return;
     const data = new FormData(event.currentTarget);
     const start = new Date(
-      `${data.get('startDate')}T${allDay ? '00:00' : data.get('startTime')}`,
+      `${calculatedDeadline ? initial.startDate : data.get('startDate')}T${allDay ? '00:00' : data.get('startTime')}`,
     );
     const end = new Date(
-      `${data.get('endDate')}T${allDay ? '23:59:59' : data.get('endTime')}`,
+      `${calculatedDeadline ? initial.endDate : data.get('endDate')}T${allDay ? '23:59:59' : data.get('endTime')}`,
     );
     if (
       !Number.isFinite(start.getTime()) ||
@@ -60,7 +74,7 @@ export function AgendaEventForm({
       await onSave({
         titulo: String(data.get('title')).trim(),
         descricao: String(data.get('description')).trim(),
-        tipo_evento: eventType,
+        tipo_evento: calculatedDeadline ? EventType.PRAZO_PROCESSUAL : eventType,
         data_inicio: start.toISOString(),
         data_fim: end.toISOString(),
         dia_inteiro: allDay,
@@ -112,22 +126,31 @@ export function AgendaEventForm({
               pattern=".*\S.*"
               required
               maxLength={200}
-              defaultValue={initialEvent?.titulo}
+              minLength={calculatedDeadline ? 3 : undefined}
+              defaultValue={initialEvent?.titulo ?? initialValues?.titulo}
               autoFocus
             />
           </label>
           <div className="agenda-form-field">
             <label htmlFor="agenda-event-type">Tipo</label>
-            <EventTypePicker
-              id="agenda-event-type"
-              value={eventType}
-              onChange={setEventType}
-              disabled={busy}
-            />
+            {calculatedDeadline ? (
+              <div className="agenda-type-trigger agenda-fixed-type" id="agenda-event-type">
+                <EventTypeIcon type={EventType.PRAZO_PROCESSUAL} />
+                {eventTypeLabel(EventType.PRAZO_PROCESSUAL)}
+              </div>
+            ) : (
+              <EventTypePicker
+                id="agenda-event-type"
+                value={eventType}
+                onChange={setEventType}
+                disabled={busy}
+              />
+            )}
           </div>
           <div className="flex items-center gap-2">
             <Checkbox
               id="agenda-all-day"
+              disabled={calculatedDeadline || busy}
               checked={allDay}
               onCheckedChange={(checked) => setAllDay(checked === true)}
             />
@@ -138,8 +161,9 @@ export function AgendaEventForm({
               Início
               <Input
                 name="startDate"
-                type="date"
-                defaultValue={initial.startDate}
+                type={calculatedDeadline ? "text" : "date"}
+                readOnly={calculatedDeadline}
+                defaultValue={calculatedDeadline ? isoDateToBrazilian(initial.startDate) : initial.startDate}
                 required
               />
             </label>
@@ -147,8 +171,9 @@ export function AgendaEventForm({
               Término
               <Input
                 name="endDate"
-                type="date"
-                defaultValue={initial.endDate}
+                type={calculatedDeadline ? "text" : "date"}
+                readOnly={calculatedDeadline}
+                defaultValue={calculatedDeadline ? isoDateToBrazilian(initial.endDate) : initial.endDate}
                 required
               />
             </label>
@@ -180,7 +205,7 @@ export function AgendaEventForm({
             <Input
               name="description"
               maxLength={2000}
-              defaultValue={initialEvent?.descricao ?? ''}
+              defaultValue={initialEvent?.descricao ?? initialValues?.descricao ?? ''}
             />
           </label>
           {error && (
@@ -188,6 +213,7 @@ export function AgendaEventForm({
               {error}
             </p>
           )}
+          {saveNotice}
           <div className="agenda-form-actions">
             <Button
               type="button"
@@ -197,7 +223,7 @@ export function AgendaEventForm({
             >
               Cancelar
             </Button>
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" disabled={busy || saveDisabled}>
               {busy
                 ? 'Salvando…'
                 : initialEvent

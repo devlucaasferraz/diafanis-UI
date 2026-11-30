@@ -143,3 +143,34 @@ Abrir BASE-01 com shell e tokens, seguido de CLI-01 e CAL-01/CAL-02. Enquanto a 
 - Pendentes: revisão visual e prints desktop/mobile, edição/exclusão, visão de
   lista, vínculo e exibição de cliente/local no contrato, fuso por escritório e
   preparação/envio de lembretes. Não considerar F1 concluída nem publicada.
+
+
+## Calculadora de prazos — entrega de 30/11/2026
+
+- PRA-02/PRA-03 parciais: composição Prisma semelhante à landing, comarcas reais
+  TJPE/TJBA, simulação no backend, representação dos dias e salvamento do prazo
+  com evento vinculado. Removidos cálculo local e agenda em localStorage.
+- A UI usa o contrato existente; fonte/cobertura oficial, versão do motor,
+  homologação das divergências, vínculo de processo na UI e confirmação
+  idempotente ainda estão pendentes. Não considerar F1 concluída.
+- Escopo do piloto confirmado: TJPE e TJBA, começando por Petrolina e Juazeiro.
+  Fonte, versão e fluxo proposto: [calendários judiciais](judicial_calendar_sync.md).
+
+
+## Histórico: bloqueio provisório — 30/11/2026 (substituído)
+
+Atualização e cobertura verificáveis dos calendários são requisitos críticos.
+A UI teve um bloqueio provisório de adição à agenda, posteriormente removido pela
+decisão de entrega simplificada registrada na seção seguinte.
+O bloqueio de cobertura no backend, a coleta monitorada e a homologação ainda não
+estão implementados. Não publicar o fluxo como calculadora jurídica pronta.
+Critérios completos: [calendários judiciais](judicial_calendar_sync.md#requisito-crítico-de-liberação--30112026).
+
+
+## Ajuste de escopo para apresentação de 01/12/2026
+
+Por decisão do produto, priorizar cálculo e persistência com a base manual de
+2026 para Petrolina/TJPE e Juazeiro/TJBA, sem selo na UI. Removido o bloqueio
+provisório de adição à agenda. Sincronização automática e os controles completos
+de cobertura, monitoramento e homologação são a etapa posterior. Esta alteração
+não afirma cobertura integral de atos extraordinários nem atualiza produção.

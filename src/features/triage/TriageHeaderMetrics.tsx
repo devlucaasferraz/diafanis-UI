@@ -31,16 +31,6 @@ export const TriageHeaderMetrics: React.FC<TriageHeaderMetricsProps> = ({
 }) => {
   return (
     <div className="flex flex-col gap-4">
-      {/* Page Header */}
-      <div className="flex flex-col gap-0.5">
-        <h1 className="text-2xl font-bold font-headline text-foreground tracking-tight">
-          Central de Documentos & Triagem
-        </h1>
-        <p className="text-xs text-muted-foreground">
-          Conferência de pacotes documentais do WhatsApp, validação de arquivos e intervenção assistida.
-        </p>
-      </div>
-
       {/* 3 Streamlined Indicator Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {/* Card 1: Em Coleta (Bot WhatsApp) */}

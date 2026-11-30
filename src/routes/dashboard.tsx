@@ -1,3 +1,5 @@
+import { PageHeader } from '@/features/ui/page-header';
+import { IoGridOutline } from 'react-icons/io5';
 import { createRoute, Link } from '@tanstack/react-router';
 import { Calendar, MessageSquare, Users, Wallet } from 'lucide-react';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -39,7 +41,7 @@ const allModules = [
 ];
 
 function Dashboard() {
-  const { escritorio, canAccessFinancial, canManageTeam } = useAuth();
+  const { canAccessFinancial, canManageTeam } = useAuth();
   const visibleModules = allModules.filter((item) => {
     if (item.requiresFinancial && !canAccessFinancial) return false;
     if (item.requiresTeam && !canManageTeam) return false;
@@ -47,10 +49,8 @@ function Dashboard() {
   });
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-12">
-      <p className="text-sm text-muted-foreground">{escritorio?.nome || 'Diafanís'}</p>
-      <h1 className="mt-3 text-3xl font-medium tracking-tight">Visão geral</h1>
-      <p className="mt-4 text-muted-foreground">Escolha um recurso para começar.</p>
+    <div className="feature-page">
+      <PageHeader title="Visão geral" icon={IoGridOutline} />
       <div className="mt-10 grid gap-5 md:grid-cols-3">
         {visibleModules.map(({ name, description, to, icon: Icon }) => (
           <Link

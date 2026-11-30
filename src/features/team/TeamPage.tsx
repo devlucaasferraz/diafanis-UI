@@ -1,3 +1,5 @@
+import { PageHeader } from '@/features/ui/page-header';
+import { IoPeopleOutline } from 'react-icons/io5';
 import * as React from 'react';
 import { Ban, Check, Copy, KeyRound, Plus, UserPlus } from 'lucide-react';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -292,46 +294,45 @@ export function TeamPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10">
-      <header className="flex flex-col gap-3 border-b border-border/50 pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            {activeOffice ? activeOffice.nome : 'Gestão de acessos'}
-          </p>
-          <h1 className="mt-1.5 text-2xl font-medium tracking-tight text-foreground">
-            Equipe do escritório
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Gere convites de uso único travados por perfil ou gerencie colaboradores do escritório.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-          {isAdmin && adminOffices.length > 0 && (
-            <label className="flex items-center gap-2">
-              <span className="font-medium text-foreground">Escritório:</span>
-              <select
-                aria-label="Filtrar por escritório"
-                value={selectedOfficeId}
-                onChange={(e) => setSelectedOfficeId(e.target.value)}
-                className="h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground"
-              >
-                {adminOffices.map((office) => (
-                  <option key={office.id} value={office.id}>
-                    {office.nome}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <div className="rounded-lg border border-border/60 bg-card px-3.5 py-2 text-right">
-            <span className="block text-[11px] text-muted-foreground">Colaboradores ativos</span>
-            <span className="text-sm font-semibold text-foreground">
-              {activeCount} / {maxColaboradores}
-            </span>
-          </div>
-        </div>
-      </header>
+    <div className="feature-page">
+      <PageHeader
+        title="Equipe do escritório"
+        icon={IoPeopleOutline}
+        description={activeOffice?.nome}
+        actions={
+          <>
+            <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+              {isAdmin && adminOffices.length > 0 && (
+                <label className="flex items-center gap-2">
+                  <span className="font-medium text-foreground">
+                    Escritório:
+                  </span>
+                  <select
+                    aria-label="Filtrar por escritório"
+                    value={selectedOfficeId}
+                    onChange={(e) => setSelectedOfficeId(e.target.value)}
+                    className="h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground"
+                  >
+                    {adminOffices.map((office) => (
+                      <option key={office.id} value={office.id}>
+                        {office.nome}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <div className="rounded-lg border border-border/60 bg-card px-3.5 py-2 text-right">
+                <span className="block text-[11px] text-muted-foreground">
+                  Colaboradores ativos
+                </span>
+                <span className="text-sm font-semibold text-foreground">
+                  {activeCount} / {maxColaboradores}
+                </span>
+              </div>
+            </div>
+          </>
+        }
+      />
 
       {errorMessage && (
         <div

@@ -1,6 +1,9 @@
 import type { AgendaEvent } from './calendar-api.types';
 import { dateKey } from './calendar-dates';
-export function eventFormValues(date: Date, event?: AgendaEvent) {
+export function eventFormValues(
+  date: Date,
+  event?: Pick<AgendaEvent, 'data_inicio' | 'data_fim' | 'dia_inteiro'>,
+) {
   const start = event ? new Date(event.data_inicio) : date;
   const end = event ? new Date(event.data_fim) : date;
   const exclusiveMidnight = Boolean(

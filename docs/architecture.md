@@ -1,6 +1,6 @@
 # Arquitetura Frontend — Diafanís
 
-Referência: 29/11/2026. Este documento descreve o estado observado no código.
+Referência: 30/11/2026. Este documento descreve o estado observado no código.
 O [system design](system_design.md) define o alvo e o [plano de implementação](implementation_plan.md) organiza a evolução; propostas nesses documentos ainda não são recursos disponíveis.
 
 ## Contexto e direção
@@ -30,7 +30,7 @@ src/
     about/             Sobre nós e componentes visuais associados
     auth/              Login, cadastro e recuperação de senha
     calendar/          Agenda semanal/mensal e CRUD integrados à API
-    deadlines/         Simulador de prazos
+    deadlines/         Calculadora Prisma com simulação e persistência pela API
     triage/            Central de documentos integrada à API; coleta manual e arquivos privados
     messages/          Mensagens, modelos e notificações simuladas
     financial/         Integração de clientes e faturas com a API
@@ -56,7 +56,7 @@ src/
 
 As rotas `/`, `/sobre-nos`, `/login`, `/cadastro`, `/esqueci-senha` e `/redefinir-senha` são renderizadas sem o shell operacional. A decisão está em `src/routes/__root.tsx`.
 
-As rotas `/dashboard`, `/calendar`, `/deadlines`, `/triage`, `/messages`, `/financial` e `/equipe` usam o shell Prisma, com sidebar, header e menu mobile. `/planos` é renderizada fora desse shell. A composição interna dos módulos, exceto calendário, ainda aguarda migração por feature.
+As rotas `/dashboard`, `/calendar`, `/deadlines`, `/triage`, `/messages`, `/financial` e `/equipe` usam o shell Prisma, com sidebar, header e menu mobile. `/planos` é renderizada fora desse shell. A composição interna dos módulos, exceto calendário e prazos, ainda aguarda migração por feature.
 
 O `AuthProvider` consulta `/api/auth/me/` para hidratar a sessão por cookie HttpOnly.
 As rotas operacionais exigem autenticação e trial ativo; financeiro e equipe também
@@ -104,7 +104,7 @@ títulos/textos à esquerda e a frase lateral fixa “Clareza em cada detalhe.�
 | --- | --- | --- |
 | Dashboard | Atalhos | Sem agregado gerencial integrado |
 | Calendário | Prisma: semana/mês, detalhes estruturados, enum e CRUD HTTP | Usa `/api/eventos/` com permissões, filtros e paginação; lembretes ainda pendentes |
-| Prazos | Cálculo local de fins de semana; agenda via localStorage | Motor com feriados cadastrados, memória, simulação e evento vinculado existe; falta integrar e homologar |
+| Prazos | Prisma: Petrolina/TJPE e Juazeiro/TJBA, cálculo HTTP, memória e salvamento com evento vinculado | Usa feriados cadastrados; faltam fonte/cobertura versionada, idempotência e homologação do motor |
 | Documentos/triagem | Integração de clientes, processos, sessões, revisão e upload/download privados com a API | Fluxo manual real na branch; envio automático desabilitado sem integração WhatsApp |
 | Relacionamento/mensagens | Exemplos e estado local | CRUD de mensagens/modelos existe; ação `enviar` só altera timestamp, sem provedor |
 | Financeiro | Faturas/clientes por HTTP; resumo/filtros na UI | CRUD real; método/histórico de recebimento e agregado por período ainda faltam |
@@ -112,9 +112,18 @@ títulos/textos à esquerda e a frase lateral fixa “Clareza em cada detalhe.�
 | Planos | Placeholder após trial | Sem assinatura, checkout ou cobrança automática |
 | WhatsApp/bot | Apenas demonstração | Não existe integração, worker nem pipeline de webhook nestes repositórios; confirmado pelo produto |
 
-O simulador **da UI operacional** exclui apenas sábados e domingos na contagem útil. Feriados e suspensões não são calculados. O backend já considera feriados/suspensões cadastrados, mas isso não fornece
-calendários automaticamente atualizados nem garante regras homologadas. As quatro
-divergências conhecidas na suíte de prazos precisam ser reavaliadas antes da integração.
+A calculadora operacional de prazos usa `/api/comarcas/`,
+`/api/prazos/simular/` e `/api/prazos/`; não calcula vencimento localmente nem grava
+agenda em localStorage. O backend considera os feriados/suspensões cadastrados;
+isso não fornece calendários automaticamente atualizados ou regras homologadas.
+As fontes e os limites da base manual estão documentados no repositório. A apresentação diária reconstrói
+a regra atual a partir da memória resumida, sem escolher uma nova data final.
+A entrega para a apresentação usa a base anual de 2026 mantida manualmente no
+backend e permite salvar o prazo com evento vinculado. Não há selo ou bloqueio de
+homologação na UI por decisão do produto. Atualização automática e os controles
+completos de cobertura/homologação continuam pendentes. Processo e escolha de outro responsável ainda não estão nesta UI.
+As divergências conhecidas na suíte de prazos precisam ser reavaliadas antes da
+homologação. Fontes e evolução proposta: [calendários judiciais](judicial_calendar_sync.md).
 Demonstrações institucionais não devem ser interpretadas como evidência de capacidades implementadas nos módulos.
 
 Há confirmação fictícia também no backend: `mensagens/views.py::enviar` marca

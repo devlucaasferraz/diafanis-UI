@@ -1,61 +1,55 @@
-# Motor de Prazos (`deadlines/`)
+# Calculadora de prazos
 
-Componentes React + TypeScript para uma **simulação simplificada** de contagem de dias.
+Entrega simplificada para a apresentação de 01/12/2026: comarcas reais de
+Petrolina/TJPE e Juazeiro/TJBA, cálculo e salvamento via API, sem selo na tela.
+A base anual de 2026 é carregada manualmente; não há sincronização automática
+ou garantia de cobertura de atos extraordinários posteriores.
 
-## Arquivos
+## Fluxo
 
-- `DeadlineCalculator.tsx`: formulário, validação, resultado, memória de cálculo e ponto de integração com calendário.
-- `CourtSelector.tsx`: seletor de Petrolina-PE e Juazeiro-BA.
-- `HolidayNotice.tsx`: aviso explícito sobre feriados e suspensões não consultados.
-- `schemas.ts`: tipos, opções de comarca e validação.
-- `deadlines.test.ts`: testes com Vitest.
+A data inicial é exibida e digitada em `dd/mm/aaaa`, independentemente do idioma
+do navegador. O seletor de calendário preenche o mesmo campo; a conversão para
+`aaaa-mm-dd` acontece antes do envio à API, com validação de datas inexistentes.
 
-## Integração
+1. `/api/comarcas/?ativo=true` fornece os UUIDs cadastrados; a UI restringe o
+   primeiro recorte a Petrolina/TJPE e Juazeiro/TJBA.
+2. `/api/prazos/simular/` calcula com os feriados/suspensões do banco.
+3. `/api/prazos/` salva o prazo e seu evento vinculado de dia inteiro, com o
+   responsável padrão da sessão. Não há agenda operacional em localStorage.
+4. Sucesso só é exibido após IDs e vencimento retornarem da API. Erro de rede ou
+   resposta incerta orienta conferir a agenda, sem repetição automática do POST.
 
-Importe o componente:
+`DeadlineCalculator` mantém o formulário e a invalidação; `DeadlineResultPanel`
+mostra dias/vencimento; `DeadlineSaveAction` reutiliza `AgendaEventForm` do calendário e grava; `DeadlineMemory`
+mostra a memória lateral. A faixa diária representa a memória resumida do servidor,
+sem escolher outro vencimento. O formulário abre com título, vencimento de dia inteiro e tipo Prazo processual.
+Título e descrição são editáveis; data e tipo preservam o cálculo. A descrição é
+persistida atomicamente com o evento por `descricao_evento` e confirmada na resposta
+`evento_descricao` da API. Isso requer atualizar também o backend, sem migration.
+A faixa de dias tem rolagem horizontal e setas quando há dias além da largura.
+Processo e outro responsável ainda não são campos
+desta primeira fatia.
 
-```tsx
-import DeadlineCalculator from "@/deadlines/DeadlineCalculator";
+## Carregar a base no backend
 
-export default function PrazosPage() {
-  return (
-    <DeadlineCalculator
-      onCreateCalendarEvent={(result) => {
-        // Integrar aqui com a API/serviço de calendário do projeto.
-        // Ex.: abrir modal de confirmação e persistir o evento.
-        console.log("Evento a preparar:", result);
-      }}
-    />
-  );
-}
-```
+O entrypoint da nova imagem executa `manage.py seed_regional_calendars` após as
+migrations e antes de trocar para a role de runtime. Para um backend já iniciado,
+executar o mesmo comando com credenciais de provisionamento. Ele pode ser repetido:
+adiciona apenas registros ausentes e preserva registros manuais e prazos/eventos.
 
-O callback `onCreateCalendarEvent` é intencionalmente uma integração, não uma
-persistência automática. Ligue-o ao serviço de calendário já existente no app.
+Fontes e datas ficam em `prazos/regional_calendar_2026_v1.py` no backend. O recorte
+inclui calendários anuais/localidades de 2026 e o intervalo de suspensão civil
+até 20/01/2027. Isso não constitui calendário completo de 2027.
 
-## Testes
+## Roteiros rápidos
 
-Com Vitest instalado no projeto:
+- Data inicial **30/11/2026**, **5 dias úteis**: Petrolina retorna **07/12/2026**;
+  Juazeiro retorna **09/12/2026**, pela base cadastrada.
+- Data inicial **18/09/2026**, **1 dia útil**: Petrolina retorna **22/09/2026**;
+  Juazeiro retorna **21/09/2026**, pela ocorrência local de Petrolina.
+- Adicionar ao calendário → preencher título → salvar → abrir calendário.
 
-```bash
-npx vitest run deadlines/deadlines.test.ts
-```
-
-## Limitações importantes
-
-1. O componente exclui o dia informado e inicia a contagem no dia seguinte.
-   A data informada deve representar o marco inicial processualmente correto.
-2. A contagem de dias úteis exclui sábado e domingo, mas **não** consulta
-   feriados nacionais, estaduais, municipais, suspensões de expediente ou
-   indisponibilidades do sistema eletrônico.
-3. A comarca é coletada e exibida no aviso, mas não altera o cálculo sem uma
-   fonte oficial de feriados integrada.
-4. Antes de uso real, implemente uma fonte de calendário forense oficial,
-   versionada por tribunal/comarca, e revise as regras específicas da classe
-   processual e modalidade de intimação. Não utilize a data estimada como
-   aconselhamento jurídico.
-
-## CSS
-
-O componente usa classes `deadline-*` para permitir que você aplique o estilo
-do projeto. Nenhum framework visual específico é exigido.
+Os resultados pressupõem essa base e podem mudar se houver outras ocorrências
+cadastradas no ambiente. Testes de transporte/UI usam fixtures; os testes regionais
+do backend verificam cálculo, persistência e consulta da agenda em PostgreSQL
+isolado. Sincronização e controles futuros: [calendários judiciais](../../../docs/judicial_calendar_sync.md).
