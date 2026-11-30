@@ -1,57 +1,94 @@
 import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { X, Scale, Check, Plus } from 'lucide-react';
+import { X, Scale, Check, Plus, AlertCircle } from 'lucide-react';
 import { Button } from '@/features/ui/button';
 import { Processo } from './types';
-import { availableProcesses } from './mock-data';
 import { cn } from '@/shared/cn';
 
 interface LinkProcessModalProps {
   isOpen: boolean;
   clientName: string;
+  processes: Processo[];
   onClose: () => void;
-  onLinkProcess: (processo: Processo) => void;
+  onLinkProcess: (
+    processo: Processo,
+    isCustom?: boolean
+  ) => void | Promise<void>;
 }
 
 export const LinkProcessModal: React.FC<LinkProcessModalProps> = ({
   isOpen,
   clientName,
+  processes,
   onClose,
   onLinkProcess,
 }) => {
   const [selectedProcessId, setSelectedProcessId] = React.useState<string>(
-    availableProcesses[0]?.id || ''
+    processes[0]?.id || ''
   );
-  const [customMode, setCustomMode] = React.useState(false);
+  const [customMode, setCustomMode] = React.useState(processes.length === 0);
   const [customCnj, setCustomCnj] = React.useState('');
   const [customVara, setCustomVara] = React.useState('');
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [error, setError] = React.useState('');
 
   React.useEffect(() => {
     if (isOpen) {
-      setSelectedProcessId(availableProcesses[0]?.id || '');
-      setCustomMode(false);
+      setSelectedProcessId(processes[0]?.id || '');
+      setCustomMode(processes.length === 0);
       setCustomCnj('');
       setCustomVara('');
+      setError('');
+      setIsSubmitting(false);
     }
-  }, [isOpen]);
+  }, [isOpen, processes]);
 
-  const handleConfirm = (e: React.FormEvent) => {
+  const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+
     if (customMode) {
-      if (!customCnj.trim() || !customVara.trim()) return;
-      onLinkProcess({
-        id: `proc-custom-${Date.now()}`,
-        numero_cnj: customCnj.trim(),
-        vara: customVara.trim(),
-      });
-      onClose();
+      if (!customCnj.trim() || !customVara.trim()) {
+        setError('Informe o número CNJ e a vara/juízo do processo.');
+        return;
+      }
+      setIsSubmitting(true);
+      try {
+        await onLinkProcess(
+          {
+            id: '',
+            numero_cnj: customCnj.trim(),
+            vara: customVara.trim(),
+          },
+          true
+        );
+        onClose();
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : 'Não foi possível vincular o processo.'
+        );
+      } finally {
+        setIsSubmitting(false);
+      }
       return;
     }
 
-    const found = availableProcesses.find((p) => p.id === selectedProcessId);
-    if (found) {
-      onLinkProcess(found);
+    const found = processes.find((p) => p.id === selectedProcessId);
+    if (!found) {
+      setError('Selecione um processo válido da lista.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await onLinkProcess(found, false);
       onClose();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Não foi possível vincular o processo.'
+      );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -73,7 +110,9 @@ export const LinkProcessModal: React.FC<LinkProcessModalProps> = ({
                   id="link-process-desc"
                   className="text-xs text-muted-foreground"
                 >
-                  Vincule o atendimento de <span className="font-semibold text-foreground">{clientName}</span> a um processo judicial em andamento.
+                  Vincule o atendimento de{' '}
+                  <span className="font-semibold text-foreground">{clientName}</span> a
+                  um processo judicial em andamento.
                 </DialogPrimitive.Description>
               </div>
               <DialogPrimitive.Close asChild>
@@ -89,7 +128,7 @@ export const LinkProcessModal: React.FC<LinkProcessModalProps> = ({
 
             {!customMode ? (
               <div className="flex flex-col gap-2 max-h-64 overflow-y-auto pr-1">
-                {availableProcesses.map((proc) => {
+                {processes.map((proc) => {
                   const isSelected = proc.id === selectedProcessId;
                   return (
                     <button
@@ -158,26 +197,50 @@ export const LinkProcessModal: React.FC<LinkProcessModalProps> = ({
               </div>
             )}
 
+            {error && (
+              <div className="flex items-center gap-1.5 rounded-xl bg-destructive/10 border border-destructive/30 px-3 py-2 text-xs font-medium text-destructive">
+                <AlertCircle className="size-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
             <div className="flex items-center justify-between pt-2 border-t border-border/40">
-              <button
-                type="button"
-                onClick={() => setCustomMode((prev) => !prev)}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-              >
-                <Plus className="size-3.5" />
-                <span>
-                  {customMode
-                    ? 'Selecionar da lista existente'
-                    : 'Informar outro número CNJ'}
+              {processes.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setCustomMode((prev) => !prev)}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                >
+                  <Plus className="size-3.5" />
+                  <span>
+                    {customMode
+                      ? 'Selecionar da lista existente'
+                      : 'Informar outro número CNJ'}
+                  </span>
+                </button>
+              ) : (
+                <span className="text-[11px] text-muted-foreground">
+                  Nenhum processo cadastrado ainda
                 </span>
-              </button>
+              )}
 
               <div className="flex items-center gap-2">
-                <Button type="button" variant="outline" size="sm" onClick={onClose}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={onClose}
+                  disabled={isSubmitting}
+                >
                   Cancelar
                 </Button>
-                <Button type="submit" variant="default" size="sm">
-                  Vincular Processo
+                <Button
+                  type="submit"
+                  variant="default"
+                  size="sm"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? 'Vinculando...' : 'Vincular Processo'}
                 </Button>
               </div>
             </div>

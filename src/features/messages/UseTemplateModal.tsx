@@ -32,11 +32,12 @@ import {
   HearingDateOption,
 } from './types';
 import {
-  allOfficeClients,
-  availableLawsuits,
-  availableFinancials,
-  availableHearingDates,
-} from './mock-data';
+  listarClientesMensagens,
+  listarProcessosMensagens,
+  listarFaturasMensagens,
+  listarDatasAudiencias,
+  MAX_TITLE_LENGTH,
+} from './api';
 import { getNextBirthdayDate } from './ScheduleDispatchModal';
 import { renderContentWithPills } from './MessageModal';
 
@@ -78,8 +79,13 @@ export const UseTemplateModal: React.FC<UseTemplateModalProps> = ({
 
   // Título da mensagem (preenchido inicialmente com o título do modelo)
   const [messageTitle, setMessageTitle] = React.useState('');
+  const [appendClientNameToTitle, setAppendClientNameToTitle] = React.useState(true);
 
-  // Etapa 1: Destinatários
+  // Etapa 1: Destinatários e catálogos de referência (iniciam vazios até resposta da API)
+  const [officeClients, setOfficeClients] = React.useState<ClientRecipient[]>([]);
+  const [lawsuitOptions, setLawsuitOptions] = React.useState<LawsuitOption[]>([]);
+  const [financialOptions, setFinancialOptions] = React.useState<FinancialOption[]>([]);
+  const [hearingDateOptions, setHearingDateOptions] = React.useState<HearingDateOption[]>([]);
   const [selectedClients, setSelectedClients] = React.useState<ClientRecipient[]>([]);
   const [clientSearchTerm, setClientSearchTerm] = React.useState('');
   const [isAddingClient, setIsAddingClient] = React.useState(false);
@@ -105,10 +111,11 @@ export const UseTemplateModal: React.FC<UseTemplateModalProps> = ({
     if (template && isOpen) {
       setCurrentStep(1);
       setMessageTitle(template.title || '');
-      // Pré-preenche clientes se o modelo já tiver algum ou inicializa com os dois primeiros
+      setAppendClientNameToTitle(true);
+      // Pré-preenche apenas se o modelo já tiver clientes explícitos; caso contrário inicia vazio
       const initialClients = template.clients && template.clients.length > 0
         ? [...template.clients]
-        : [allOfficeClients[0], allOfficeClients[1]];
+        : [];
       setSelectedClients(initialClients);
 
       // Agendamento padrão
@@ -144,6 +151,39 @@ export const UseTemplateModal: React.FC<UseTemplateModalProps> = ({
     }
   }, [template, isOpen]);
 
+  // Carrega clientes e catálogos da API ao abrir UseTemplateModal
+  React.useEffect(() => {
+    if (!isOpen) return;
+
+    let isMounted = true;
+    Promise.all([
+      listarClientesMensagens(),
+      listarProcessosMensagens(),
+      listarFaturasMensagens(),
+      listarDatasAudiencias(),
+    ])
+      .then(([clients, lawsuits, financials, dates]) => {
+        if (!isMounted) return;
+        setOfficeClients(clients || []);
+        setLawsuitOptions(lawsuits || []);
+        setFinancialOptions(financials || []);
+        setHearingDateOptions(dates || []);
+      })
+      .catch((err) => {
+        console.warn('Falha ao listar catálogos em UseTemplateModal:', err);
+        if (isMounted) {
+          setOfficeClients([]);
+          setLawsuitOptions([]);
+          setFinancialOptions([]);
+          setHearingDateOptions([]);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isOpen]);
+
   if (!isOpen || !template) return null;
 
   // Verifica quais objetos de referência foram marcados (boolean) no modal de edição do modelo
@@ -159,7 +199,7 @@ export const UseTemplateModal: React.FC<UseTemplateModalProps> = ({
       c.name.toLowerCase().includes(clientSearchTerm.toLowerCase())
   );
 
-  const availableToAdd = allOfficeClients.filter(
+  const availableToAdd = officeClients.filter(
     (c) =>
       !selectedClients.some((sc) => sc.id === c.id) &&
       (c.fullName.toLowerCase().includes(addSearchTerm.toLowerCase()) ||
@@ -255,20 +295,20 @@ export const UseTemplateModal: React.FC<UseTemplateModalProps> = ({
   };
 
   // Handlers da Etapa 3 (Referências)
-  const filteredLawsuits = availableLawsuits.filter(
+  const filteredLawsuits = lawsuitOptions.filter(
     (l) =>
       l.number.toLowerCase().includes(lawsuitSearch.toLowerCase()) ||
       l.court.toLowerCase().includes(lawsuitSearch.toLowerCase()) ||
       l.jurisdiction.toLowerCase().includes(lawsuitSearch.toLowerCase())
   );
 
-  const filteredFinancials = availableFinancials.filter(
+  const filteredFinancials = financialOptions.filter(
     (f) =>
       f.code.toLowerCase().includes(financialSearch.toLowerCase()) ||
       f.amount.toLowerCase().includes(financialSearch.toLowerCase())
   );
 
-  const filteredDates = availableHearingDates.filter(
+  const filteredDates = hearingDateOptions.filter(
     (d) =>
       d.title.toLowerCase().includes(dateSearch.toLowerCase()) ||
       d.date.toLowerCase().includes(dateSearch.toLowerCase()) ||
@@ -284,6 +324,9 @@ export const UseTemplateModal: React.FC<UseTemplateModalProps> = ({
     if (selectedClients.length > 0) {
       const clientMessages: Partial<MessageItem>[] = selectedClients.map((client) => {
         const shortClientName = formatClientShortName(client.fullName || client.name);
+        const computedTitle = appendClientNameToTitle
+          ? `${finalTitle} - ${shortClientName}`
+          : finalTitle;
 
         if (scheduleScope === 'individual') {
           const cfg = clientSchedules[client.id] || {
@@ -295,7 +338,7 @@ export const UseTemplateModal: React.FC<UseTemplateModalProps> = ({
           const clientScheduledAt = cfg.date ? `${cfg.date}T${cfg.time || '09:00'}` : null;
 
           return {
-            title: `${finalTitle} - ${shortClientName}`,
+            title: computedTitle,
             content: template.content,
             category: template.category,
             clients: [client],
@@ -312,7 +355,7 @@ export const UseTemplateModal: React.FC<UseTemplateModalProps> = ({
         }
 
         return {
-          title: `${finalTitle} - ${shortClientName}`,
+          title: computedTitle,
           content: template.content,
           category: template.category,
           clients: [client],
@@ -1033,21 +1076,42 @@ export const UseTemplateModal: React.FC<UseTemplateModalProps> = ({
 
               {/* Campo de Título da Mensagem (preenchido com o título do modelo) */}
               <div className="space-y-1.5">
-                <label
-                  htmlFor="use-template-title-input"
-                  className="text-xs font-semibold text-foreground block"
-                >
-                  Título da Mensagem
-                </label>
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="use-template-title-input"
+                    className="text-xs font-semibold text-foreground block"
+                  >
+                    Título da Mensagem
+                  </label>
+                  <span className="text-[10px] text-muted-foreground">
+                    {messageTitle.length}/{MAX_TITLE_LENGTH}
+                  </span>
+                </div>
                 <input
                   id="use-template-title-input"
                   data-testid="use-template-title-input"
                   type="text"
+                  maxLength={MAX_TITLE_LENGTH}
                   value={messageTitle}
                   onChange={(e) => setMessageTitle(e.target.value)}
                   placeholder="Digite o título da mensagem..."
                   className="w-full rounded-xl border border-border/60 bg-background px-3.5 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
                 />
+
+                <label
+                  htmlFor="use-template-append-client-name"
+                  className="flex items-center gap-2 pt-1 text-xs text-muted-foreground cursor-pointer select-none"
+                >
+                  <input
+                    id="use-template-append-client-name"
+                    data-testid="use-template-append-client-name"
+                    type="checkbox"
+                    checked={appendClientNameToTitle}
+                    onChange={(e) => setAppendClientNameToTitle(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded border-border/60 text-primary focus:ring-primary/30 cursor-pointer"
+                  />
+                  <span>Adicionar nome do cliente ao final do título</span>
+                </label>
               </div>
 
               {/* Informações Resumidas */}
@@ -1140,7 +1204,11 @@ export const UseTemplateModal: React.FC<UseTemplateModalProps> = ({
             <Button
               type="button"
               data-testid="wizard-next-btn"
-              onClick={() => setCurrentStep((prev) => (prev + 1) as WizardStep)}
+              disabled={currentStep === 1 && selectedClients.length === 0}
+              onClick={() => {
+                if (currentStep === 1 && selectedClients.length === 0) return;
+                setCurrentStep((prev) => (prev + 1) as WizardStep);
+              }}
               className="gap-1.5 text-xs shadow-sm"
             >
               <span>Avançar</span>
