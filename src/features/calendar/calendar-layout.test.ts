@@ -1,6 +1,6 @@
 import { EventType } from './event-type.enum';
 import { describe, it, expect } from 'vitest';
-import { layoutDay, weekHours } from './calendar-layout';
+import { layoutDay, weekHours, groupDayOverlaps } from './calendar-layout';
 import { dateKey, visibleDays, occursOn, shiftPeriod } from './calendar-dates';
 import type { AgendaEvent } from './calendar-api.types';
 const day = new Date(2026, 10, 24);
@@ -76,4 +76,22 @@ describe('Geometria e datas da agenda', () => {
       '2026-02-01',
     );
   });
+});
+
+it('agrupa colisões encadeadas sem incluir eventos consecutivos ou perder IDs', () => {
+  const groups = groupDayOverlaps(
+    layoutDay(
+      [
+        event('a', 9, 0, 60),
+        event('b', 9, 30, 60),
+        event('c', 10, 15, 30),
+        event('next', 10, 45, 60),
+      ],
+      day,
+    ),
+  );
+  expect(groups).toHaveLength(2);
+  expect(groups[0].items.map((item) => item.event.id)).toEqual(['a', 'b', 'c']);
+  expect(groups[0]).toMatchObject({ start: 540, height: 105 });
+  expect(groups[1].items.map((item) => item.event.id)).toEqual(['next']);
 });

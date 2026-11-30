@@ -69,8 +69,12 @@ a grade de horários. Os sete dias preservam larguras iguais em todas as faixas.
 Os itens ficam empilhados por dia, com título truncado; a faixa cresce até três
 linhas e listas maiores têm rolagem interna. Não há painel vertical de dia todo.
 
-Os compromissos com horário usam toda a largura do dia; apenas eventos simultâneos
-dividem as faixas. Altura e posição continuam representando a duração. Os blocos
+Os compromissos com horário usam toda a largura do dia. Conflitos encadeados
+formam um resumo na largura inteira, com os títulos que couberem e uma indicação
+da quantidade restante. Ao clicar, uma lista rolável oferece cada evento
+individualmente, com seus horários completos e acesso aos detalhes. Não há
+deduplicação ou exclusão por título, horário ou escritório. Eventos isolados
+preservam sua posição e duração; o resumo cobre o intervalo total do conflito. Os blocos
 mostram somente título em até duas linhas e horário, sem descrição ou ícones, e truncam texto sem
 quebrar palavras. Informações completas e ações aparecem ao clicar no evento.
 

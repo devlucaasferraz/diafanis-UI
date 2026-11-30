@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { AgendaEventDetails } from './AgendaEventDetails';
+import { AgendaOverlapGroup } from './AgendaOverlapGroup';
 import { AgendaAllDayRow } from './AgendaAllDayRow';
 import type { AgendaEvent } from '../calendar-api.types';
 import {
@@ -8,7 +9,11 @@ import {
   weekdayLabel,
   indexEventsByDay,
 } from '../calendar-dates';
-import { layoutDay, hoursForLayouts } from '../calendar-layout';
+import {
+  layoutDay,
+  hoursForLayouts,
+  groupDayOverlaps,
+} from '../calendar-layout';
 export function AgendaWeek({
   days,
   events,
@@ -87,35 +92,42 @@ export function AgendaWeek({
                   style={{ top: hour - range.start }}
                 />
               ))}
-              {timed.map((item) => (
-                <AgendaEventDetails key={item.event.id} event={item.event}>
-                  <button
-                    className="agenda-event"
-                    data-compact={item.height < 36}
-                    data-short={item.height < 60}
-                    data-critical={Boolean(item.event.prazo_id)}
-                    style={{
-                      top: item.start - range.start,
-                      height: item.height,
-                      left: `calc(${(item.lane / item.columns) * 100}% + 4px)`,
-                      width: `calc(${100 / item.columns}% - 8px)`,
-                    }}
-                    aria-label={`${item.event.titulo}, ${eventTime(item.event)}`}
-                    title={`${item.event.titulo} · ${eventTime(item.event)}`}
-                  >
-                    <i
-                      aria-hidden="true"
-                      style={{ height: Math.max(1, item.end - item.start) }}
-                    />
-                    <time>
-                      {item.columns > 1
-                        ? eventTime(item.event).split(' – ')[0]
-                        : eventTime(item.event)}
-                    </time>
-                    <strong>{item.event.titulo}</strong>
-                  </button>
-                </AgendaEventDetails>
-              ))}
+              {groupDayOverlaps(timed).map((group) =>
+                group.items.length > 1 ? (
+                  <AgendaOverlapGroup
+                    key={group.items[0].event.id}
+                    group={group}
+                    rangeStart={range.start}
+                    day={day}
+                  />
+                ) : (
+                  group.items.map((item) => (
+                    <AgendaEventDetails key={item.event.id} event={item.event}>
+                      <button
+                        className="agenda-event"
+                        data-compact={item.height < 36}
+                        data-short={item.height < 60}
+                        data-critical={Boolean(item.event.prazo_id)}
+                        style={{
+                          top: item.start - range.start,
+                          height: item.height,
+                          left: `calc(${(item.lane / item.columns) * 100}% + 4px)`,
+                          width: `calc(${100 / item.columns}% - 8px)`,
+                        }}
+                        aria-label={`${item.event.titulo}, ${eventTime(item.event)}`}
+                        title={`${item.event.titulo} · ${eventTime(item.event)}`}
+                      >
+                        <i
+                          aria-hidden="true"
+                          style={{ height: Math.max(1, item.end - item.start) }}
+                        />
+                        <time>{eventTime(item.event)}</time>
+                        <strong>{item.event.titulo}</strong>
+                      </button>
+                    </AgendaEventDetails>
+                  ))
+                ),
+              )}
             </div>
           ))}
         </div>

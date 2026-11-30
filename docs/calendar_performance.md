@@ -58,3 +58,14 @@ dos cálculos de posição e largura dos eventos temporizados. A faixa usa o mes
 grid de sete colunas iguais do cabeçalho e dos horários. O limite de duas linhas
 mantém a altura previsível; listas maiores têm rolagem própria. Nenhuma consulta
 adicional à API ou medição de DOM é necessária.
+
+
+### Conflitos sem compressão horizontal
+
+`groupDayOverlaps` reutiliza os eventos ordenados de `layoutDay` para agrupar
+colisões encadeadas em uma passagem. `AgendaOverlapGroup` mostra um resumo na
+largura inteira do dia, sem criar faixas estreitas; a lista completa usa Popover
+shadcn/Radix e mantém cada ID original. A quantidade de títulos visíveis depende
+da altura do intervalo, com indicação explícita dos eventos restantes. Eventos
+consecutivos sem sobreposição permanecem separados. A abertura do grupo não
+faz novas consultas HTTP e não muda a autorização das ações dos eventos.

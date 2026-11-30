@@ -1,6 +1,12 @@
 import { EventType } from './event-type.enum';
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CalendarContainer } from './CalendarContainer';
 import { AgendaWeek } from './components/AgendaWeek';
@@ -515,10 +521,10 @@ it('limita a faixa de dia todo e mantém descrições e ícones apenas no detalh
   ).toBeInTheDocument();
 });
 
-it('divide apenas os horários simultâneos e não reserva espaço quando não há dia todo', () => {
+it('mantém conflitos na largura inteira e permite abrir cada evento sem removê-los', async () => {
+  const user = userEvent.setup();
   const day = new Date(2026, 10, 24);
   const item = {
-    titulo: 'Reunião',
     tipo_evento: EventType.REUNIAO,
     dia_inteiro: false,
     data_inicio: new Date(2026, 10, 24, 9).toISOString(),
@@ -529,8 +535,8 @@ it('divide apenas os horários simultâneos e não reserva espaço quando não h
       days={[day]}
       today={day}
       events={[
-        { ...item, id: 'a' },
-        { ...item, id: 'b' },
+        { ...item, id: 'a', titulo: 'Reunião Alfa' },
+        { ...item, id: 'b', titulo: 'Reunião Beta' },
       ]}
     />,
   );
@@ -538,13 +544,55 @@ it('divide apenas os horários simultâneos e não reserva espaço quando não h
     screen.queryByRole('group', { name: 'Eventos de dia todo' }),
   ).not.toBeInTheDocument();
   const cards = container.querySelectorAll('.agenda-event');
-  expect(cards).toHaveLength(2);
-  for (const card of cards)
-    expect(card).toHaveStyle({ width: 'calc(50% - 8px)' });
-  expect(cards[0]).toHaveStyle({ left: 'calc(0% + 4px)' });
-  expect(cards[1]).toHaveStyle({ left: 'calc(50% + 4px)' });
-  for (const card of cards) {
-    expect(card.querySelector('time')).toHaveTextContent(/^09:00$/);
-    expect(card).toHaveAccessibleName(/09:00 – 10:00/);
-  }
+  expect(cards).toHaveLength(1);
+  expect(cards[0]).toHaveStyle({ width: 'calc(100% - 8px)', left: '4px' });
+  expect(cards[0].querySelector('svg')).toBeNull();
+  expect(cards[0]).toHaveTextContent('+1 evento');
+  await user.click(
+    screen.getByRole('button', { name: /2 eventos simultâneos/ }),
+  );
+  expect(
+    screen.getByRole('dialog', { name: 'Eventos simultâneos' }),
+  ).toBeInTheDocument();
+  expect(
+    within(
+      screen.getByRole('dialog', { name: 'Eventos simultâneos' }),
+    ).getByRole('button', { name: /Reunião Alfa/ }),
+  ).toBeInTheDocument();
+  await user.click(
+    within(
+      screen.getByRole('dialog', { name: 'Eventos simultâneos' }),
+    ).getByRole('button', { name: /Reunião Beta/ }),
+  );
+  expect(
+    screen.getByRole('heading', { name: 'Reunião Beta' }),
+  ).toBeInTheDocument();
+});
+
+it('resume conflitos curtos com uma contagem e preserva todos os eventos na lista', async () => {
+  const user = userEvent.setup();
+  const day = new Date(2026, 10, 24);
+  const item = {
+    tipo_evento: EventType.REUNIAO,
+    dia_inteiro: false,
+    data_inicio: new Date(2026, 10, 24, 9).toISOString(),
+    data_fim: new Date(2026, 10, 24, 9, 15).toISOString(),
+  };
+  render(
+    <AgendaWeek
+      days={[day]}
+      today={day}
+      events={Array.from({ length: 5 }, (_, n) => ({
+        ...item,
+        id: String(n),
+        titulo: `Evento ${n}`,
+      }))}
+    />,
+  );
+  const summary = screen.getByRole('button', { name: /5 eventos simultâneos/ });
+  expect(summary).toHaveTextContent('5 eventos');
+  await user.click(summary);
+  expect(
+    screen.getAllByRole('button', { name: /09:00 – 09:15 Evento/ }),
+  ).toHaveLength(5);
 });

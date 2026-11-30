@@ -569,3 +569,64 @@
   font-size: 13px;
   margin-bottom: 24px;
 }
+
+
+/* Conflict summaries preserve the full width of a day. */
+.agenda-overlap-group {
+  gap: 2px !important;
+}
+.agenda-overlap-title,
+.agenda-overlap-count {
+  display: block;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+  font-size: 12px;
+  line-height: 17px;
+  color: hsl(var(--foreground));
+}
+.agenda-overlap-count {
+  color: hsl(var(--muted-foreground));
+  font-size: 11px;
+  line-height: 15px;
+}
+.agenda-overlap-popover {
+  width: 320px;
+  max-width: calc(100vw - 32px);
+  padding: 16px;
+  border-color: hsl(var(--border));
+}
+.agenda-overlap-date {
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+.agenda-overlap-list {
+  max-height: min(360px, 55dvh);
+  overflow-y: auto;
+}
+.agenda-overlap-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  padding: 10px;
+  text-align: left;
+  background: transparent;
+}
+.agenda-overlap-option:hover,
+.agenda-overlap-option[data-state='open'] {
+  background: hsl(var(--accent));
+}
+.agenda-overlap-option time {
+  font-size: 11px;
+  color: hsl(var(--muted-foreground));
+}
+.agenda-overlap-option strong {
+  font-size: 13px;
+  font-weight: 400;
+  white-space: normal;
+  overflow-wrap: break-word;
+}

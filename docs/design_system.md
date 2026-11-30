@@ -221,9 +221,11 @@ Eventos de dia todo ficam numa faixa horizontal abaixo das datas e acima da
 linha de horários. As colunas dos sete dias mantêm larguras iguais. Eventos de
 dia todo empilham por dia; listas maiores que duas linhas têm rolagem interna.
 Eles não dividem a largura da coluna com eventos temporizados.
-Os blocos usam fundo discreto, borda suave e título com até duas linhas. Em
-colisões, o bloco exibe só o horário inicial; o intervalo completo permanece no
-rótulo acessível e no detalhe. Ícones, descrição,
+Os blocos usam fundo discreto, borda suave e título com até duas linhas.
+Conflitos ocupam um resumo na largura inteira do dia, com títulos empilhados e
+quantidade excedente. O clique abre a lista de todos os eventos; cada item abre
+seus próprios detalhes. Compromissos isolados preservam título e horário.
+Ícones, descrição,
 responsável e ações ficam nos detalhes flutuantes ao clicar.
 
 A grade aparece imediatamente ao navegar, com um indicador discreto junto ao

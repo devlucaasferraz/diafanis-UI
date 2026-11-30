@@ -74,3 +74,28 @@ export function hoursForLayouts(items: PositionedEvent[]) {
     ),
   };
 }
+
+export interface EventOverlapGroup {
+  items: PositionedEvent[];
+  start: number;
+  height: number;
+}
+
+/** Collect connected collisions, keeping unrelated appointments at their own time. */
+export function groupDayOverlaps(
+  items: PositionedEvent[],
+): EventOverlapGroup[] {
+  const groups: EventOverlapGroup[] = [];
+  for (const item of items) {
+    const previous = groups[groups.length - 1];
+    const end = item.start + item.height;
+    if (previous && item.start < previous.start + previous.height) {
+      previous.items.push(item);
+      previous.height =
+        Math.max(previous.start + previous.height, end) - previous.start;
+    } else {
+      groups.push({ items: [item], start: item.start, height: item.height });
+    }
+  }
+  return groups;
+}
