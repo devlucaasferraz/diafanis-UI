@@ -55,6 +55,7 @@ export function DeleteEventDialog({
           </Button>
           <Button
             variant="destructive"
+            className="agenda-confirm-delete"
             disabled={busy}
             onClick={() => {
               setBusy(true);

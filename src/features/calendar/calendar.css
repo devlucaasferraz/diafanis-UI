@@ -630,3 +630,14 @@
   white-space: normal;
   overflow-wrap: break-word;
 }
+
+
+.prisma-theme .agenda-confirm-delete,
+.prisma-theme .agenda-confirm-delete:hover,
+.prisma-theme .agenda-confirm-delete:active {
+  background-color: #dc2626;
+  color: #fff;
+  box-shadow: none;
+  transform: none;
+  transition: none;
+}
