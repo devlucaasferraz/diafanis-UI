@@ -42,7 +42,6 @@ describe('Agenda operacional Prisma', () => {
         view="month"
         onView={vi.fn()}
         onShift={vi.fn()}
-        onToday={vi.fn()}
         onCreate={vi.fn()}
       />,
     );
@@ -101,6 +100,114 @@ describe('Agenda operacional Prisma', () => {
     ).toBeInTheDocument();
     fireEvent.click(december);
     expect(dateKey(create.mock.calls[0][0])).toBe('2026-12-28');
+  });
+
+  it('avança e retorna sete dias na semana, e um mês no modo mensal', async () => {
+    const user = userEvent.setup();
+    render(<CalendarContainer />);
+    await screen.findByRole('region', { name: 'Calendário semanal' });
+    const firstWeek = vi
+      .mocked(fetchCalendarEvents)
+      .mock.calls.slice(-1)[0]![0];
+    await user.click(screen.getByRole('button', { name: 'Próxima semana' }));
+    await screen.findByRole('region', { name: 'Calendário semanal' });
+    const nextWeek = vi.mocked(fetchCalendarEvents).mock.calls.slice(-1)[0]![0];
+    const expectedWeek = new Date(firstWeek);
+    expectedWeek.setDate(expectedWeek.getDate() + 7);
+    expect(dateKey(nextWeek)).toBe(dateKey(expectedWeek));
+    await user.click(screen.getByRole('button', { name: 'Semana anterior' }));
+    await screen.findByRole('region', { name: 'Calendário semanal' });
+    expect(
+      dateKey(vi.mocked(fetchCalendarEvents).mock.calls.slice(-1)[0]![0]),
+    ).toBe(dateKey(firstWeek));
+    await user.click(screen.getByRole('button', { name: 'Semana' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Mês' }));
+    await screen.findByRole('region', { name: 'Calendário mensal' });
+    const currentTitle = screen.getByRole('heading', { level: 2 }).textContent;
+    const currentMonth = new Date();
+    const nextMonth = new Date(
+      currentMonth.getFullYear(),
+      currentMonth.getMonth() + 1,
+      1,
+    );
+    const label = new Intl.DateTimeFormat('pt-BR', {
+      month: 'long',
+      year: 'numeric',
+    }).format(nextMonth);
+    await user.click(screen.getByRole('button', { name: 'Próximo mês' }));
+    await screen.findByRole('region', { name: 'Calendário mensal' });
+    expect(
+      screen
+        .getByRole('heading', { level: 2 })
+        .textContent?.toLocaleLowerCase('pt-BR'),
+    ).toBe(label);
+    await user.click(screen.getByRole('button', { name: 'Próximo mês' }));
+    await screen.findByRole('region', { name: 'Calendário mensal' });
+    const followingMonth = new Date(
+      currentMonth.getFullYear(),
+      currentMonth.getMonth() + 2,
+      1,
+    );
+    expect(
+      screen
+        .getByRole('heading', { level: 2 })
+        .textContent?.toLocaleLowerCase('pt-BR'),
+    ).toBe(
+      new Intl.DateTimeFormat('pt-BR', {
+        month: 'long',
+        year: 'numeric',
+      }).format(followingMonth),
+    );
+    await user.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    await screen.findByRole('region', { name: 'Calendário mensal' });
+    await user.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    await screen.findByRole('region', { name: 'Calendário mensal' });
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
+      currentTitle!,
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Hoje' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('mostra ícones próprios e envia o tipo escolhido no cadastro', async () => {
+    const user = userEvent.setup(),
+      save = vi.fn().mockResolvedValue(undefined);
+    render(
+      <AgendaEventForm
+        date={new Date(2026, 10, 24)}
+        onSave={save}
+        onClose={vi.fn()}
+      />,
+    );
+    await user.type(screen.getByLabelText('Título'), 'Perícia técnica');
+    await user.click(screen.getByRole('button', { name: 'Tipo: Compromisso' }));
+    const hearing = screen.getByRole('menuitemradio', { name: 'Audiência' });
+    const expertise = screen.getByRole('menuitemradio', { name: 'Perícia' });
+    expect(hearing.querySelector('svg')?.innerHTML).not.toBe(
+      expertise.querySelector('svg')?.innerHTML,
+    );
+    expect(screen.getAllByRole('menuitemradio')).toHaveLength(11);
+    await user.keyboard('{End}');
+    expect(
+      screen.getByRole('menuitemradio', { name: 'Ausência' }),
+    ).toHaveFocus();
+    expect(
+      screen.queryByRole('menuitemradio', { name: 'Prazo processual' }),
+    ).not.toBeInTheDocument();
+    await user.click(expertise);
+    expect(
+      screen.getByRole('button', { name: 'Tipo: Perícia' }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Criar evento' }));
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tipo_evento: 'PERICIA',
+          titulo: 'Perícia técnica',
+        }),
+      ),
+    );
   });
 
   it('abre detalhes flutuantes, mantém lembretes desabilitados e devolve foco ao evento', async () => {

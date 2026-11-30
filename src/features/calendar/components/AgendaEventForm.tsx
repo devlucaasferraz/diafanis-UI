@@ -10,6 +10,8 @@ import { Checkbox } from '@/features/ui/checkbox';
 import { Button } from '@/features/ui/button';
 import type { EventInput } from '../calendar-api.types';
 import { dateKey } from '../calendar-dates';
+import { EventTypePicker } from './EventTypePicker';
+import type { ManualEventType } from '../event-types';
 interface Props {
   date: Date;
   onClose: () => void;
@@ -19,6 +21,8 @@ export function AgendaEventForm({ date, onClose, onSave }: Props) {
   const [busy, setBusy] = React.useState(false),
     [error, setError] = React.useState(''),
     [allDay, setAllDay] = React.useState(false);
+  const [eventType, setEventType] =
+    React.useState<ManualEventType>('COMPROMISSO');
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -86,18 +90,19 @@ export function AgendaEventForm({ date, onClose, onSave }: Props) {
               name="title"
               pattern=".*\S.*"
               required
-              maxLength={255}
+              maxLength={200}
               autoFocus
             />
           </label>
-          <label>
-            Tipo
-            <select name="type">
-              <option value="COMPROMISSO">Compromisso</option>
-              <option value="AUDIENCIA">Audiência</option>
-              <option value="REUNIAO">Reunião</option>
-            </select>
-          </label>
+          <div className="agenda-form-field">
+            <label htmlFor="agenda-event-type">Tipo</label>
+            <EventTypePicker
+              id="agenda-event-type"
+              value={eventType}
+              onChange={setEventType}
+              disabled={busy}
+            />
+          </div>
           <div className="flex items-center gap-2">
             <Checkbox
               id="agenda-all-day"

@@ -200,3 +200,14 @@ O título capitaliza apenas a inicial do mês (ex.: Novembro de 2026), preservan
 o formato pt-BR. Na visão mensal, dias de meses adjacentes têm fundo #0d0d0d e
 números #8c8e87; o início de cada bloco identifica o mês abreviado. Eventos e
 criação nesses dias continuam acessíveis. O dia atual mantém seu destaque.
+
+
+### Cadastro de eventos
+
+O seletor de tipo usa menu radio shadcn/Radix com ícone por categoria e rolagem
+interna limitada à área disponível da tela. O catálogo e as fontes da pesquisa
+estão em [Tipos de evento](calendar_event_types.md). Os mesmos ícones aparecem
+nos detalhes do compromisso. A balança jurídica usa Scale do Lucide.
+
+A toolbar não exibe mais o botão Hoje; a grade preserva o destaque do dia atual.
+Novo evento fica branco, com texto/ícone escuros, no hover e no foco de teclado.

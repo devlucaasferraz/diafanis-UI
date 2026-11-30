@@ -183,3 +183,10 @@ inventados. Preparar lembrete permanece desabilitado até existir integração r
 Não há edição/exclusão na nova agenda nesta fatia; eventos de prazos continuam
 sob as regras do módulo de prazos. Os demais módulos preservam suas composições
 legadas e ainda precisam de migração visual por feature.
+
+
+O catálogo manual de tipos da agenda está em `features/calendar/event-types.ts`.
+Os componentes EventTypePicker/EventTypeIcon separam seleção e representação de
+acesso à API; o seletor reutiliza o RadioItem shadcn/Radix de `features/ui`.
+O mesmo código `tipo_evento` é persistido pela API existente e lido nos detalhes.
+Fontes, categorias e limites estão em [Tipos de evento](calendar_event_types.md).

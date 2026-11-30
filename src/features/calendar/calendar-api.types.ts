@@ -23,13 +23,3 @@ export type EventInput = Pick<
   | 'dia_inteiro'
 >;
 export type CalendarView = 'week' | 'month';
-export const eventTypeLabels: Record<string, string> = {
-  AUDIENCIA: 'Audiência',
-  REUNIAO: 'Reunião',
-  COMPROMISSO: 'Compromisso',
-  PRAZO_PROCESSUAL: 'Prazo processual',
-  PRAZO: 'Prazo',
-};
-export function eventTypeLabel(type: string) {
-  return eventTypeLabels[type] || type;
-}

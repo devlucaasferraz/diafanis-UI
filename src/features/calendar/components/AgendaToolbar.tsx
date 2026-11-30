@@ -19,7 +19,6 @@ interface Props {
   view: CalendarView;
   onView: (view: CalendarView) => void;
   onShift: (direction: number) => void;
-  onToday: () => void;
   onCreate: () => void;
 }
 export function AgendaToolbar({
@@ -27,14 +26,17 @@ export function AgendaToolbar({
   view,
   onView,
   onShift,
-  onToday,
   onCreate,
 }: Props) {
   return (
     <>
       <div className="agenda-heading">
         <h1>Calendário</h1>
-        <Button onClick={onCreate} variant="outline">
+        <Button
+          onClick={onCreate}
+          variant="outline"
+          className="agenda-new-event"
+        >
           <IoAddOutline size={18} />
           Novo evento
         </Button>
@@ -57,9 +59,6 @@ export function AgendaToolbar({
             onClick={() => onShift(1)}
           >
             <IoChevronForwardOutline />
-          </Button>
-          <Button variant="outline" onClick={onToday}>
-            Hoje
           </Button>
         </div>
         <DropdownMenu>

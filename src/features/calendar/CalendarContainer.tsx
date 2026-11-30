@@ -26,7 +26,6 @@ export function CalendarContainer() {
         onShift={(direction) =>
           setDate((previous) => shiftPeriod(previous, view, direction))
         }
-        onToday={() => setDate(new Date())}
         onCreate={() => setNewEventDate(date)}
       />
       {loading ? (

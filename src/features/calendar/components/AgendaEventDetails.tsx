@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react';
 import {
-  IoCalendarOutline,
   IoCloseOutline,
   IoMailOutline,
   IoArrowUpOutline,
@@ -15,7 +14,9 @@ import { Button } from '@/features/ui/button';
 import { useEventResponsible } from '../useEventResponsible';
 import { Avatar, AvatarFallback } from '@/features/ui/avatar';
 import { initials } from '@/shared/initials';
-import { eventTypeLabel, type AgendaEvent } from '../calendar-api.types';
+import type { AgendaEvent } from '../calendar-api.types';
+import { eventTypeLabel } from '../event-types';
+import { EventTypeIcon } from './EventTypeIcon';
 import { longDate, eventTime, dateKey } from '../calendar-dates';
 export function AgendaEventDetails({
   event,
@@ -39,7 +40,7 @@ export function AgendaEventDetails({
         aria-label={event.titulo}
       >
         <div className="agenda-details-top">
-          <IoCalendarOutline />
+          <EventTypeIcon type={event.tipo_evento} />
           <span>{eventTypeLabel(event.tipo_evento)}</span>
           <PopoverClose asChild>
             <Button variant="ghost" size="icon" aria-label="Fechar detalhes">
