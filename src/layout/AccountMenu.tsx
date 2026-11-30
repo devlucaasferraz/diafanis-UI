@@ -17,8 +17,11 @@ import {
   DropdownMenuSeparator,
 } from '@/features/ui/dropdown-menu';
 import { initials } from '@/shared/initials';
+import { getOrganizationName } from './navigation';
 export function AccountMenu() {
-  const { user, escritorio, logout } = useAuth();
+  const auth = useAuth();
+  const { user, logout } = auth;
+  const organizationName = getOrganizationName(auth);
   const navigate = useNavigate();
   const [error, setError] = React.useState('');
   return (
@@ -45,7 +48,7 @@ export function AccountMenu() {
             <p>{user?.nome}</p>
             <small>
               {user && USER_ROLE_LABELS[user.role]}
-              {escritorio?.nome && ` · ${escritorio.nome}`}
+              {` · ${organizationName}`}
             </small>
           </div>
           <DropdownMenuSeparator />

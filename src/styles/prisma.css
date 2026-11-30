@@ -24,6 +24,7 @@
   --shell-sidebar-expanded: 224px;
   --shell-sidebar-compact: 64px;
   --shell-content-radius: 16px;
+  --shell-navigation-font-size: 14px;
   color-scheme: dark;
   color: hsl(var(--foreground));
   background: hsl(var(--background));
@@ -134,6 +135,7 @@
   gap: 6px;
 }
 .prisma-navigation a {
+  font-size: var(--shell-navigation-font-size);
   display: grid;
   grid-template-columns: 26px minmax(0, 1fr);
   align-items: center;
@@ -179,7 +181,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 13px;
 }
 .prisma-header {
   height: 62px;
@@ -193,12 +195,32 @@
 }
 .prisma-breadcrumb {
   display: flex;
+  min-width: 0;
   gap: 12px;
-  font-size: 11px;
+  font-size: var(--shell-navigation-font-size);
   color: hsl(var(--muted-foreground));
 }
 .prisma-breadcrumb span:last-child {
   color: hsl(var(--foreground));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prisma-sidebar-toggle-icon {
+  position: relative;
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+/* Ionicon outline plus a divider represents the sidebar within the window. */
+.prisma-sidebar-toggle-icon::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 4px;
+  bottom: 4px;
+  border-left: 1.4px solid currentColor;
 }
 .prisma-account {
   padding: 0;

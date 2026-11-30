@@ -295,6 +295,18 @@ describe('Fluxos de autenticação OAuth (Cookie HttpOnly), Multi-Tenant Escrit�
     expect(screen.queryByRole('link', { name: 'Equipe' })).not.toBeInTheDocument();
   });
 
+  it('exibe Diafanís como organização de ADMIN na lateral e no menu da conta', async () => {
+    mockAuthApi({ meUser: makeUser({ role: 'ADMIN' }) });
+    const user = userEvent.setup();
+    const testRouter = createRouter({ routeTree: router.routeTree, history: createMemoryHistory({ initialEntries: ['/dashboard'] }) });
+    render(<AuthProvider><RouterProvider router={testRouter} /></AuthProvider>);
+    await screen.findByRole('heading', { name: 'Visão geral' });
+    expect(document.querySelector('.prisma-office')).toHaveAttribute('title', 'Diafanís');
+    expect(document.querySelector('.prisma-office')).toHaveTextContent('Diafanís');
+    await user.click(screen.getByRole('button', { name: 'Menu da conta' }));
+    expect(screen.getByText('Administrador · Diafanís')).toBeInTheDocument();
+  });
+
   it('preserva o ícone nos três modos da sidebar e deixa perfil/configurações indisponíveis', async () => {
     mockAuthApi({ meUser: makeUser() });
     const user = userEvent.setup();

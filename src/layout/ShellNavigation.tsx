@@ -2,7 +2,7 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import { IoBusinessOutline } from 'react-icons/io5';
 import { useAuth } from '@/features/auth/AuthContext';
 import { BrandMark } from '@/features/ui/brand-mark';
-import { getNavigation } from './navigation';
+import { getNavigation, getOrganizationName } from './navigation';
 export function ShellNavigation({
   compact = false,
   onNavigate,
@@ -11,6 +11,7 @@ export function ShellNavigation({
   onNavigate?: () => void;
 }) {
   const auth = useAuth();
+  const organizationName = getOrganizationName(auth);
   const path = useRouterState({ select: (state) => state.location.pathname });
   return (
     <>
@@ -23,12 +24,9 @@ export function ShellNavigation({
         <BrandMark width={26} height={26} />
         {!compact && <span>diafanís</span>}
       </Link>
-      <div
-        className="prisma-office"
-        title={auth.escritorio?.nome || 'Organização'}
-      >
+      <div className="prisma-office" title={organizationName}>
         <IoBusinessOutline aria-hidden="true" />
-        {!compact && <span>{auth.escritorio?.nome || 'Organização'}</span>}
+        {!compact && <span>{organizationName}</span>}
       </div>
       <nav aria-label="Navegação principal" className="prisma-navigation">
         {getNavigation(auth).map(({ icon: Icon, label, to }) => (

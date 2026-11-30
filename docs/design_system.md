@@ -157,8 +157,9 @@ O conteúdo operacional fica numa superfície com borda discreta e raio de 16px
 (14px em telas menores), com respiro lateral/inferior. A lateral expandida usa
 224px e o trilho retraído 64px. A organização fica entre a marca e a navegação,
 inclusive no drawer mobile. No trilho, marca, organização e links usam alvos de
-44px centralizados no mesmo eixo. O toggle usa `IoMenuOutline`, constante nos
-três modos, com rótulo acessível indicando o estado e a próxima ação.
+44px centralizados no mesmo eixo. O toggle usa a moldura `IoTabletLandscapeOutline` com um divisor vertical em CSS,
+representando um painel lateral. O símbolo permanece constante nos três modos,
+com rótulo acessível indicando o estado e a próxima ação.
 
 A auditoria de ícones confirmou Ionicons no shell e no calendário Prisma.
 Ainda existem imports de Lucide em componentes legados, landing e autenticação;
@@ -170,3 +171,9 @@ sem divisória vertical nem sombra própria. Durante a abertura, o workspace
 acompanha a largura do painel para manter o canto arredondado do conteúdo visível;
 ao ocultar, a área de conteúdo recupera o recuo esquerdo de 10px. Em telas menores,
 permanece o drawer mobile e o recuo de 8px.
+
+
+A navegação lateral e o breadcrumb do topo usam 14px; a organização usa 13px.
+Para contas `ADMIN`, a organização exibida é Diafanís, tanto na lateral quanto
+no menu da conta. Os demais perfis continuam exibindo o escritório da sessão.
+Essa apresentação não altera o vínculo de escritório nem as permissões da API.

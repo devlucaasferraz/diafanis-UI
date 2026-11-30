@@ -34,3 +34,9 @@ export function getNavigation(
 export function getPageTitle(path: string) {
   return items.find((item) => path.startsWith(item.to))?.label ?? 'Diafanís';
 }
+
+export function getOrganizationName(
+  auth: Pick<AuthContextValue, 'isAdmin' | 'escritorio'>,
+) {
+  return auth.isAdmin ? 'Diafanís' : auth.escritorio?.nome || 'Organização';
+}
