@@ -1,4 +1,4 @@
-import { IoReaderOutline, IoMenuOutline } from 'react-icons/io5';
+import { IoMenuOutline } from 'react-icons/io5';
 import { useRouterState } from '@tanstack/react-router';
 import { Button } from '@/features/ui/button';
 import { useSidebar, sidebarModeLabels } from './SidebarContext';
@@ -26,7 +26,7 @@ export function AppHeader({
           aria-label={`Barra lateral: ${sidebarModeLabels[mode]}. Alterar para ${sidebarModeLabels[next]}`}
           title={`Barra lateral: ${sidebarModeLabels[mode]} → ${sidebarModeLabels[next]}`}
         >
-          <IoReaderOutline size={20} />
+          <IoMenuOutline size={21} />
         </Button>
         <Button
           variant="ghost"

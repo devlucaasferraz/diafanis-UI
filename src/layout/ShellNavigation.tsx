@@ -23,6 +23,13 @@ export function ShellNavigation({
         <BrandMark width={26} height={26} />
         {!compact && <span>diafanís</span>}
       </Link>
+      <div
+        className="prisma-office"
+        title={auth.escritorio?.nome || 'Organização'}
+      >
+        <IoBusinessOutline aria-hidden="true" />
+        {!compact && <span>{auth.escritorio?.nome || 'Organização'}</span>}
+      </div>
       <nav aria-label="Navegação principal" className="prisma-navigation">
         {getNavigation(auth).map(({ icon: Icon, label, to }) => (
           <Link
@@ -38,13 +45,6 @@ export function ShellNavigation({
           </Link>
         ))}
       </nav>
-      <div
-        className="prisma-office"
-        title={auth.escritorio?.nome || 'Organização'}
-      >
-        <IoBusinessOutline aria-hidden="true" />
-        {!compact && <span>{auth.escritorio?.nome || 'Organização'}</span>}
-      </div>
     </>
   );
 }

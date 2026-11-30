@@ -132,7 +132,7 @@ As imagens em `references/` são referências históricas da PoC. Em decisões d
 ## Tokens operacionais Prisma
 
 A primeira fatia usa `.prisma-theme` em `styles/prisma.css`: canvas `#151515`,
-sidebar `#111111`, superfície `#202020`, borda `#343434`, texto próximo de
+moldura superior/lateral `#111111`, superfície `#202020`, borda `#343434`, texto próximo de
 `#e6e6e3`, secundário `#aaaba7` e foco verde acinzentado. Manrope, raio de 7px,
 marca de 26px e wordmark de 25px seguem o protótipo aprovado. Os tokens HSL
 alimentam os componentes shadcn existentes. Portais recebem a mesma classe
@@ -148,3 +148,18 @@ não conclui sua migração visual.
 A inspeção visual em navegador e os prints desktop/mobile desta fatia permanecem
 pendentes: a sessão de implementação não disponibilizou acesso ao navegador.
 Os testes DOM não substituem essa revisão.
+
+
+### Moldura integrada do shell
+
+Topo e lateral compartilham `--shell-background` e não têm divisor entre si.
+O conteúdo operacional fica numa superfície com borda discreta e raio de 16px
+(14px em telas menores), com respiro lateral/inferior. A lateral expandida usa
+224px e o trilho retraído 64px. A organização fica entre a marca e a navegação,
+inclusive no drawer mobile. No trilho, marca, organização e links usam alvos de
+44px centralizados no mesmo eixo. O toggle usa `IoMenuOutline`, constante nos
+três modos, com rótulo acessível indicando o estado e a próxima ação.
+
+A auditoria de ícones confirmou Ionicons no shell e no calendário Prisma.
+Ainda existem imports de Lucide em componentes legados, landing e autenticação;
+a padronização de toda a aplicação continua pendente nas respectivas migrações.

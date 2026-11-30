@@ -39,7 +39,7 @@ function RootContent() {
       />
       <div className="prisma-workspace">
         <AppHeader onOpenMobileMenu={() => setIsMobileMenuOpen(true)} />
-        <main>
+        <main className="prisma-content">
           <Outlet />
         </main>
       </div>
