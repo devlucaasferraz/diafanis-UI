@@ -193,3 +193,10 @@ de 1.5 no Lucide para esta linguagem outline. Não compor ícones com linhas em 
 nem girar símbolos de outro significado para contornar lacunas do catálogo.
 Novas exceções devem registrar componente e finalidade; a primeira é PanelLeft,
 para alternar os três modos da sidebar, mantendo o mesmo desenho entre modos.
+
+### Contexto de mês no calendário
+
+O título capitaliza apenas a inicial do mês (ex.: Novembro de 2026), preservando
+o formato pt-BR. Na visão mensal, dias de meses adjacentes têm fundo #0d0d0d e
+números #8c8e87; o início de cada bloco identifica o mês abreviado. Eventos e
+criação nesses dias continuam acessíveis. O dia atual mantém seu destaque.

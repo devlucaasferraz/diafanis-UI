@@ -53,3 +53,11 @@ export function minutesOnDay(date: Date, day: Date) {
   if (date >= addDays(startOfDay(day), 1)) return 1440;
   return date.getHours() * 60 + date.getMinutes();
 }
+
+export function monthLabel(date: Date) {
+  const label = new Intl.DateTimeFormat('pt-BR', {
+    month: 'long',
+    year: 'numeric',
+  }).format(date);
+  return label.charAt(0).toLocaleUpperCase('pt-BR') + label.slice(1);
+}

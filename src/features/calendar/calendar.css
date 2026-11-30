@@ -185,8 +185,22 @@
   min-width: 0;
 }
 .agenda-month-day[data-outside='true'] {
-  color: hsl(var(--muted-foreground));
-  background: #111;
+  background: #0d0d0d;
+}
+.agenda-month-day[data-outside='true'] .agenda-date {
+  color: #8c8e87;
+}
+.agenda-month-day[data-outside='true'] .agenda-month-event {
+  background: #202020;
+}
+.agenda-day-date {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.agenda-adjacent-month {
+  color: #8c8e87;
+  font-size: 11px;
 }
 .agenda-month-day[data-today='true'] {
   background: #ffffff07;

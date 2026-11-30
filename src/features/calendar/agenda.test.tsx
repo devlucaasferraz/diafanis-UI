@@ -3,6 +3,9 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CalendarContainer } from './CalendarContainer';
 import { AgendaWeek } from './components/AgendaWeek';
+import { AgendaMonth } from './components/AgendaMonth';
+import { AgendaToolbar } from './components/AgendaToolbar';
+import { visibleDays, dateKey } from './calendar-dates';
 import { AgendaEventForm } from './components/AgendaEventForm';
 import { fetchCalendarEvents } from './api';
 vi.mock('./api', () => ({
@@ -32,6 +35,74 @@ describe('Agenda operacional Prisma', () => {
       screen.getAllByRole('button', { name: /^Novo evento em/ }),
     ).toHaveLength(42);
   });
+  it('mostra a inicial do mês em maiúscula sem capitalizar a preposição', () => {
+    render(
+      <AgendaToolbar
+        date={new Date(2026, 10, 1)}
+        view="month"
+        onView={vi.fn()}
+        onShift={vi.fn()}
+        onToday={vi.fn()}
+        onCreate={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole('heading', { name: 'Novembro de 2026' }),
+    ).toBeInTheDocument();
+  });
+
+  it('identifica meses adjacentes na virada do ano e preserva eventos e criação nesses dias', () => {
+    const date = new Date(2027, 0, 15),
+      create = vi.fn();
+    render(
+      <AgendaMonth
+        days={visibleDays(date, 'month')}
+        date={date}
+        today={date}
+        onCreate={create}
+        events={[
+          {
+            id: 'adjacent-event',
+            titulo: 'Revisão de dezembro',
+            tipo_evento: 'REUNIAO',
+            dia_inteiro: false,
+            data_inicio: new Date(2026, 11, 28, 9).toISOString(),
+            data_fim: new Date(2026, 11, 28, 10).toISOString(),
+          },
+        ]}
+      />,
+    );
+    const december = screen.getByRole('button', {
+      name: /28 de dezembro de 2026/,
+    });
+    const january = screen.getByRole('button', {
+      name: /15 de janeiro de 2027/,
+    });
+    const february = screen.getByRole('button', {
+      name: /1 de fevereiro de 2027/,
+    });
+    expect(december.closest('.agenda-month-day')).toHaveAttribute(
+      'data-outside',
+      'true',
+    );
+    expect(february.closest('.agenda-month-day')).toHaveAttribute(
+      'data-outside',
+      'true',
+    );
+    expect(january.closest('.agenda-month-day')).toHaveAttribute(
+      'data-outside',
+      'false',
+    );
+    expect(january).toHaveAttribute('aria-current', 'date');
+    expect(screen.getByText('dez.')).toBeInTheDocument();
+    expect(screen.getByText('fev.')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Revisão de dezembro/ }),
+    ).toBeInTheDocument();
+    fireEvent.click(december);
+    expect(dateKey(create.mock.calls[0][0])).toBe('2026-12-28');
+  });
+
   it('abre detalhes flutuantes, mantém lembretes desabilitados e devolve foco ao evento', async () => {
     const user = userEvent.setup();
     render(

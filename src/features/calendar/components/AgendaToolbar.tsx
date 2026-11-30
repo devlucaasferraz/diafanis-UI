@@ -13,6 +13,7 @@ import {
   DropdownMenuItem,
 } from '@/features/ui/dropdown-menu';
 import type { CalendarView } from '../calendar-api.types';
+import { monthLabel } from '../calendar-dates';
 interface Props {
   date: Date;
   view: CalendarView;
@@ -40,12 +41,7 @@ export function AgendaToolbar({
       </div>
       <div className="agenda-toolbar">
         <div className="flex items-center gap-2 flex-wrap">
-          <h2 aria-live="polite">
-            {new Intl.DateTimeFormat('pt-BR', {
-              month: 'long',
-              year: 'numeric',
-            }).format(date)}
-          </h2>
+          <h2 aria-live="polite">{monthLabel(date)}</h2>
           <Button
             variant="ghost"
             size="icon"
