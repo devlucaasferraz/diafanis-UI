@@ -57,7 +57,7 @@ src/
 
 As rotas `/`, `/sobre-nos`, `/login`, `/cadastro`, `/esqueci-senha` e `/redefinir-senha` são renderizadas sem o shell operacional. A decisão está em `src/routes/__root.tsx`.
 
-As rotas `/dashboard`, `/calendar`, `/deadlines`, `/triage`, `/clients`, `/messages`, `/financial` e `/equipe` usam o shell Prisma, com sidebar, header e menu mobile. `/planos` é renderizada fora desse shell. Clientes e Relacionamento também têm composições próprias na identidade Prisma; os demais módulos seguem a migração por feature.
+As rotas `/dashboard`, `/calendar`, `/deadlines`, `/triage`, `/clients`, `/messages`, `/financial` e `/equipe` usam o shell Prisma, com sidebar, header e menu mobile. `/planos` é renderizada fora desse shell. Calendário, Prazos, Clientes e Relacionamento têm composições próprias na identidade Prisma; os demais módulos seguem a migração por feature.
 
 O `AuthProvider` consulta `/api/auth/me/` para hidratar a sessão por cookie HttpOnly.
 As rotas operacionais exigem autenticação e trial ativo; financeiro e equipe também
