@@ -194,3 +194,9 @@ quitados menos despesas quitadas, com valores em aberto separados), identificaç
 PF/PJ na tabela e exportação PDF de todo o período pela API. Cadastro geral de
 clientes permanece fora desta tela; o contrato da API foi ampliado para PJ/CNPJ.
 Publicação pendente de revisão e atualização coordenada de dependências/migrations.
+
+A composição atual separa Visão geral, Recebimentos e Despesas. O seletor mensal
+mantém apenas o dropdown, e as colunas ficam à esquerda com centralização vertical.
+O PDF exige ano completo ou intervalo de datas inclusivo, escolhido em painel
+próprio e independente do mês consultado na plataforma. Consulta sem período e
+`mes=all` são rejeitadas pela API; `mes=AAAA-MM` permanece limitado ao mês.

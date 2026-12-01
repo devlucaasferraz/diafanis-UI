@@ -57,3 +57,32 @@ export function FinancialSummary({
     </div>
   );
 }
+
+export function DirectionSummary({
+  paid,
+  open,
+  expense,
+  loading,
+}: {
+  paid: number;
+  open: number;
+  expense: boolean;
+  loading: boolean;
+}) {
+  return (
+    <div
+      className="finance-summary finance-direction-summary"
+      aria-busy={loading}
+      aria-label={expense ? 'Resumo de despesas' : 'Resumo de recebimentos'}
+    >
+      <div>
+        <span>{expense ? 'Pago no período' : 'Recebido no período'}</span>
+        {loading ? <strong>—</strong> : <Money value={paid} />}
+      </div>
+      <div>
+        <span>{expense ? 'A pagar' : 'A receber'}</span>
+        {loading ? <strong>—</strong> : <Money value={open} />}
+      </div>
+    </div>
+  );
+}

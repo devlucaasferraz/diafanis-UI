@@ -17,9 +17,10 @@ import {
   DropdownMenuItem,
 } from '@/features/ui/dropdown-menu';
 import { useAuth } from '@/features/auth/AuthContext';
-import { FinancialSummary } from './FinancialSummary';
+import { FinancialSummary, DirectionSummary } from './FinancialSummary';
 import { FinancialTable } from './FinancialTable';
 import { InvoiceForm, PaymentDrawer } from './FinancialDrawer';
+import { ReportDrawer } from './ReportDrawer';
 import * as api from './api';
 import type {
   Cliente,
@@ -48,11 +49,11 @@ import './financial.css';
 type Panel =
   | { kind: 'payment'; ids: string[] }
   | { kind: 'form'; id?: string }
+  | { kind: 'report' }
   | null;
 export function FinancialContainer() {
   const { canDeleteRecords, escritorio } = useAuth();
-  const [exporting, setExporting] = useState(false);
-  const exportLock = useRef(false);
+  const [view, setView] = useState<'overview' | FinancialDirection>('overview');
   const [invoices, setInvoices] = useState<Invoice[]>([]),
     [clients, setClients] = useState<Cliente[]>([]),
     [processes, setProcesses] = useState<Processo[]>([]);
@@ -194,7 +195,7 @@ export function FinancialContainer() {
     const invoiceId =
       next?.kind === 'form'
         ? next.id
-        : next?.ids.length === 1
+        : next?.kind === 'payment' && next.ids.length === 1
           ? next.ids[0]
           : undefined;
     const rowButton = invoiceId
@@ -303,37 +304,6 @@ export function FinancialContainer() {
     setPanel(null);
     setNotice('Cobrança reaberta.');
   }
-  async function exportPDF() {
-    if (exportLock.current) return;
-    exportLock.current = true;
-    setExporting(true);
-    setError('');
-    try {
-      const offices = [
-        ...new Set(
-          namedInvoices
-            .map((i) => i.escritorio)
-            .filter((id): id is string => Boolean(id)),
-        ),
-      ];
-      const office =
-        escritorio?.id ?? (offices.length === 1 ? offices[0] : undefined);
-      const blob = await api.gerarRelatorio(month, office);
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `relatorio-financeiro-${month}.pdf`;
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (e) {
-      setError(
-        e instanceof Error ? e.message : 'Não foi possível gerar o relatório.',
-      );
-    } finally {
-      exportLock.current = false;
-      setExporting(false);
-    }
-  }
   function exportCSV() {
     const cell = (value: unknown) =>
       `"${String(value ?? '')
@@ -407,15 +377,6 @@ export function FinancialContainer() {
         actions={
           <>
             <div className="finance-period">
-              <button
-                aria-label="Mês anterior"
-                onClick={() => {
-                  setMonth(shiftMonth(month, -1));
-                  resetFilters();
-                }}
-              >
-                <IoChevronBackOutline />
-              </button>
               <select
                 aria-label="Período"
                 value={month}
@@ -431,25 +392,15 @@ export function FinancialContainer() {
                   </option>
                 ))}
               </select>
-              <button
-                aria-label="Próximo mês"
-                onClick={() => {
-                  setMonth(shiftMonth(month, 1));
-                  resetFilters();
-                }}
-              >
-                <IoChevronForwardOutline />
-              </button>
             </div>
             <button
               className="finance-secondary"
-              disabled={!loaded || loading || exporting}
-              onClick={() => void exportPDF()}
-              aria-busy={exporting}
+              disabled={!loaded || loading}
+              onClick={() => open({ kind: 'report' })}
               title="Balanço geral e todos os lançamentos do período"
             >
               <IoDownloadOutline aria-hidden="true" />
-              {exporting ? 'Gerando PDF…' : 'Relatório PDF'}
+              Relatório PDF
             </button>
             <button
               ref={newButton}
@@ -475,7 +426,7 @@ export function FinancialContainer() {
                   Atualizar
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                  disabled={!loaded || loading}
+                  disabled={!loaded || loading || view === 'overview'}
                   onSelect={exportCSV}
                 >
                   <IoDownloadOutline />
@@ -486,20 +437,31 @@ export function FinancialContainer() {
           </>
         }
       />
-      <nav className="finance-directions" aria-label="Movimentação">
+      <nav className="finance-directions" aria-label="Visões do financeiro">
         <button
-          aria-pressed={direction === 'income'}
+          aria-pressed={view === 'overview'}
+          onClick={() => {
+            setView('overview');
+            resetFilters();
+          }}
+        >
+          Visão geral
+        </button>
+        <button
+          aria-pressed={view === 'income'}
           onClick={() => {
             setDirection('income');
+            setView('income');
             resetFilters();
           }}
         >
           Recebimentos
         </button>
         <button
-          aria-pressed={direction === 'expense'}
+          aria-pressed={view === 'expense'}
           onClick={() => {
             setDirection('expense');
+            setView('expense');
             resetFilters();
           }}
         >
@@ -523,165 +485,227 @@ export function FinancialContainer() {
           {notice}
         </p>
       )}
-      <FinancialSummary balance={balance} loading={loading || !loaded} />
-      <div className="finance-toolbar">
-        <div className="finance-tabs" aria-label="Situação das cobranças">
-          {tabs.map((tab) => (
+      {view === 'overview' ? (
+        <>
+          <FinancialSummary balance={balance} loading={loading || !loaded} />
+          <div className="finance-overview-links">
             <button
-              key={tab.value}
-              aria-pressed={status === tab.value}
               onClick={() => {
-                setStatus(tab.value);
-                setPage(1);
-                setSelected([]);
+                setView('income');
+                setDirection('income');
+                resetFilters();
               }}
             >
-              {tab.label}
-              <span>{tab.count}</span>
+              Ver recebimentos <IoChevronForwardOutline aria-hidden="true" />
             </button>
-          ))}
-        </div>
-        <div className="finance-search">
-          <IoSearchOutline aria-hidden="true" />
-          <input
-            aria-label="Buscar cobranças"
-            placeholder="Buscar cliente ou descrição"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setPage(1);
-              setSelected([]);
-            }}
+            <button
+              onClick={() => {
+                setView('expense');
+                setDirection('expense');
+                resetFilters();
+              }}
+            >
+              Ver despesas <IoChevronForwardOutline aria-hidden="true" />
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <DirectionSummary
+            paid={summary.paidAmount}
+            open={
+              Math.round(
+                (summary.pendingAmount + summary.overdueAmount) * 100,
+              ) / 100
+            }
+            expense={direction === 'expense'}
+            loading={loading || !loaded}
           />
-        </div>
-        <details className="finance-filters">
-          <summary>Filtros</summary>
-          <div>
-            {direction === 'income' && (
-              <label>
-                Tipo
-                <select
-                  value={type}
-                  onChange={(e) => {
-                    setType(e.target.value);
+
+          <div className="finance-toolbar">
+            <div className="finance-tabs" aria-label="Situação das cobranças">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.value}
+                  aria-pressed={status === tab.value}
+                  onClick={() => {
+                    setStatus(tab.value);
                     setPage(1);
                     setSelected([]);
                   }}
                 >
-                  <option value="all">Todos</option>
-                  {['CONTRATUAL', 'SUCUMBENCIAL', 'RECEITA'].map((t) => (
-                    <option key={t} value={t}>
-                      {formatFeeTypeLabel(t)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <label>
-              Ordenar
-              <select
-                value={sort}
-                onChange={(e) => {
-                  setSort(e.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="data_vencimento-asc">Vencimento próximo</option>
-                <option value="data_vencimento-desc">
-                  Vencimento distante
-                </option>
-                <option value="valor-desc">Maior valor</option>
-                <option value="valor-asc">Menor valor</option>
-                <option value="descricao-asc">Descrição (A–Z)</option>
-              </select>
-            </label>
-          </div>
-        </details>
-      </div>
-      {selected.length > 0 && (
-        <div className="finance-bulk">
-          <span>
-            {selected.length} selecionada{selected.length > 1 ? 's' : ''} ·{' '}
-            {formatCurrency(
-              selectedInvoices.reduce(
-                (sum, i) => sum + Math.round(i.valor * 100),
-                0,
-              ) / 100,
-            )}
-          </span>
-          <button onClick={() => open({ kind: 'payment', ids: selected })}>
-            {direction === 'expense'
-              ? 'Registrar pagamento'
-              : 'Registrar recebimento'}
-          </button>
-          <button onClick={() => setSelected([])}>Limpar seleção</button>
-        </div>
-      )}
-      {loading ? (
-        <div className="finance-empty" role="status">
-          Carregando cobranças…
-        </div>
-      ) : !loaded ? (
-        <div className="finance-empty">
-          Não foi possível carregar as cobranças.
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="finance-empty">
-          <IoWalletOutline size={32} aria-hidden="true" />
-          <p>
-            {query || status !== 'all' || type !== 'all'
-              ? 'Nenhuma cobrança encontrada.'
-              : 'Nenhuma cobrança neste período.'}
-          </p>
-          {month !== 'all' && (
-            <button
-              className="finance-link"
-              onClick={() => {
-                setMonth('all');
-                resetFilters();
-              }}
-            >
-              Ver todo o período
-            </button>
-          )}
-        </div>
-      ) : (
-        <>
-          <FinancialTable
-            invoices={visible}
-            selectedIds={selected}
-            setSelected={setSelected}
-            direction={direction}
-            onOpen={(invoice) => open({ kind: 'payment', ids: [invoice.id] })}
-            onEdit={(invoice) => open({ kind: 'form', id: invoice.id })}
-          />
-          <div className="finance-pagination">
-            <span>
-              {(currentPage - 1) * pageSize + 1}–
-              {Math.min(currentPage * pageSize, filtered.length)} de{' '}
-              {filtered.length}
-            </span>
-            <div>
-              <button
-                aria-label="Página anterior"
-                disabled={currentPage === 1}
-                onClick={() => setPage(currentPage - 1)}
-              >
-                <IoChevronBackOutline />
-              </button>
-              <span>
-                {currentPage} / {totalPages}
-              </span>
-              <button
-                aria-label="Próxima página"
-                disabled={currentPage === totalPages}
-                onClick={() => setPage(currentPage + 1)}
-              >
-                <IoChevronForwardOutline />
-              </button>
+                  {tab.label}
+                  <span>{tab.count}</span>
+                </button>
+              ))}
             </div>
+            <div className="finance-search">
+              <IoSearchOutline aria-hidden="true" />
+              <input
+                aria-label="Buscar cobranças"
+                placeholder="Buscar cliente ou descrição"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setPage(1);
+                  setSelected([]);
+                }}
+              />
+            </div>
+            <details className="finance-filters">
+              <summary>Filtros</summary>
+              <div>
+                {direction === 'income' && (
+                  <label>
+                    Tipo
+                    <select
+                      value={type}
+                      onChange={(e) => {
+                        setType(e.target.value);
+                        setPage(1);
+                        setSelected([]);
+                      }}
+                    >
+                      <option value="all">Todos</option>
+                      {['CONTRATUAL', 'SUCUMBENCIAL', 'RECEITA'].map((t) => (
+                        <option key={t} value={t}>
+                          {formatFeeTypeLabel(t)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <label>
+                  Ordenar
+                  <select
+                    value={sort}
+                    onChange={(e) => {
+                      setSort(e.target.value);
+                      setPage(1);
+                    }}
+                  >
+                    <option value="data_vencimento-asc">
+                      Vencimento próximo
+                    </option>
+                    <option value="data_vencimento-desc">
+                      Vencimento distante
+                    </option>
+                    <option value="valor-desc">Maior valor</option>
+                    <option value="valor-asc">Menor valor</option>
+                    <option value="descricao-asc">Descrição (A–Z)</option>
+                  </select>
+                </label>
+              </div>
+            </details>
           </div>
+          {selected.length > 0 && (
+            <div className="finance-bulk">
+              <span>
+                {selected.length} selecionada{selected.length > 1 ? 's' : ''} ·{' '}
+                {formatCurrency(
+                  selectedInvoices.reduce(
+                    (sum, i) => sum + Math.round(i.valor * 100),
+                    0,
+                  ) / 100,
+                )}
+              </span>
+              <button onClick={() => open({ kind: 'payment', ids: selected })}>
+                {direction === 'expense'
+                  ? 'Registrar pagamento'
+                  : 'Registrar recebimento'}
+              </button>
+              <button onClick={() => setSelected([])}>Limpar seleção</button>
+            </div>
+          )}
+          {loading ? (
+            <div className="finance-empty" role="status">
+              Carregando cobranças…
+            </div>
+          ) : !loaded ? (
+            <div className="finance-empty">
+              Não foi possível carregar as cobranças.
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="finance-empty">
+              <IoWalletOutline size={32} aria-hidden="true" />
+              <p>
+                {query || status !== 'all' || type !== 'all'
+                  ? 'Nenhuma cobrança encontrada.'
+                  : 'Nenhuma cobrança neste período.'}
+              </p>
+              {month !== 'all' && (
+                <button
+                  className="finance-link"
+                  onClick={() => {
+                    setMonth('all');
+                    resetFilters();
+                  }}
+                >
+                  Ver todo o período
+                </button>
+              )}
+            </div>
+          ) : (
+            <>
+              <FinancialTable
+                invoices={visible}
+                selectedIds={selected}
+                setSelected={setSelected}
+                direction={direction}
+                onOpen={(invoice) =>
+                  open({ kind: 'payment', ids: [invoice.id] })
+                }
+                onEdit={(invoice) => open({ kind: 'form', id: invoice.id })}
+              />
+              <div className="finance-pagination">
+                <span>
+                  {(currentPage - 1) * pageSize + 1}–
+                  {Math.min(currentPage * pageSize, filtered.length)} de{' '}
+                  {filtered.length}
+                </span>
+                <div>
+                  <button
+                    aria-label="Página anterior"
+                    disabled={currentPage === 1}
+                    onClick={() => setPage(currentPage - 1)}
+                  >
+                    <IoChevronBackOutline />
+                  </button>
+                  <span>
+                    {currentPage} / {totalPages}
+                  </span>
+                  <button
+                    aria-label="Próxima página"
+                    disabled={currentPage === totalPages}
+                    onClick={() => setPage(currentPage + 1)}
+                  >
+                    <IoChevronForwardOutline />
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
         </>
+      )}
+      {panel?.kind === 'report' && (
+        <ReportDrawer
+          month={month}
+          office={
+            escritorio?.id ??
+            (() => {
+              const offices = [
+                ...new Set(
+                  namedInvoices.map((i) => i.escritorio).filter(Boolean),
+                ),
+              ];
+              return offices.length === 1
+                ? (offices[0] ?? undefined)
+                : undefined;
+            })()
+          }
+          onClose={() => setPanel(null)}
+          onReturnFocus={returnFocus}
+        />
       )}
       {panel?.kind === 'form' && (
         <InvoiceForm

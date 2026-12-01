@@ -167,9 +167,11 @@ it('gera relatório do período com sessão e verifica o conteúdo antes do down
     }),
   );
   vi.stubGlobal('fetch', fetch);
-  expect((await gerarRelatorio('2026-12', id)).type).toBe('application/pdf');
+  expect((await gerarRelatorio({ ano: 2026 }, id)).type).toBe(
+    'application/pdf',
+  );
   expect(fetch.mock.calls[0][0]).toContain(
-    `/api/faturas/relatorio/?mes=2026-12&escritorio=${id}`,
+    `/api/faturas/relatorio/?ano=2026&escritorio=${id}`,
   );
   expect(fetch.mock.calls[0][1].credentials).toBe('include');
   fetch.mockResolvedValueOnce(
@@ -177,9 +179,15 @@ it('gera relatório do período com sessão e verifica o conteúdo antes do down
       headers: { 'content-type': 'application/pdf' },
     }),
   );
-  await expect(gerarRelatorio('all')).rejects.toThrow('inválido');
+  await expect(
+    gerarRelatorio({ data_inicio: '2026-11-01', data_fim: '2026-12-31' }),
+  ).rejects.toThrow('inválido');
   fetch.mockResolvedValueOnce(response({ detail: 'No permission' }, 403));
-  await expect(gerarRelatorio('all')).rejects.toThrow();
+  await expect(
+    gerarRelatorio({ data_inicio: '2026-11-01', data_fim: '2026-12-31' }),
+  ).rejects.toThrow();
   fetch.mockResolvedValueOnce(response({}));
-  await expect(gerarRelatorio('all')).rejects.toThrow('não retornou');
+  await expect(
+    gerarRelatorio({ data_inicio: '2026-11-01', data_fim: '2026-12-31' }),
+  ).rejects.toThrow('não retornou');
 });

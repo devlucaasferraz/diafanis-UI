@@ -8,7 +8,7 @@ clientes e processos existentes, sem digitação de UUID.
 
 ## Períodos e valores
 
-- Início no mês civil atual de America/Recife; seletor mensal, setas e Todo o período.
+- Início no mês civil atual de America/Recife; seletor mensal único e opção Todo o período para consulta.
 - Recebimentos: CONTRATUAL, SUCUMBENCIAL e RECEITA. Despesas: DESPESA, em visão separada.
 - Pago/recebido usa o mês de `data_pagamento`; aberto/cancelado usa o mês de vencimento.
 - Cancelados aparecem na lista e no filtro, mas não somam nos totais.
@@ -51,8 +51,8 @@ isolados; não comprovam gravação em produção.
 
 ## Balanço, PF/PJ e relatório PDF
 
-O balanço geral permanece consolidado entre Recebimentos e Despesas no período
-selecionado, mesmo com busca, filtros e troca de aba. Saldo realizado = receitas
+A aba Visão geral reúne o balanço consolidado do período. Recebimentos e
+Despesas têm resumos e tabelas próprios; o balanço não se repete nessas abas. Saldo realizado = receitas
 quitadas - despesas quitadas. A receber e A pagar são apresentados separadamente.
 Não há saldo bancário importado nem saldo inicial de caixa.
 
@@ -62,9 +62,10 @@ pelo nome. Registros sem tipo/documento exibem informação indisponível. O cad
 de novos clientes continua reservado à Gestão de clientes; os vínculos usam os
 clientes existentes, incluindo empresas já cadastradas pela API.
 
-Relatório PDF consulta `GET /api/faturas/relatorio/?mes=AAAA-MM` (ou `all`) e inclui
-as duas movimentações e todos os lançamentos do período, independentemente dos
-filtros da tabela ou da página visível. Usa totais calculados no servidor, fonte
+Relatório PDF abre um painel com escolha Anual (`ano=AAAA`) ou Intervalo de
+datas (`data_inicio=AAAA-MM-DD&data_fim=AAAA-MM-DD`). O período do documento é
+independente do mês da tela e sempre tem início/fim, inclusivos. Inclui as duas
+movimentações, independentemente dos filtros e da página visível da tabela. Usa totais calculados no servidor, fonte
 Manrope incorporada, cabeçalho Diafanís, datas brasileiras e paginação. Cancelados
 aparecem sem compor os totais. CPF/CNPJ completos permanecem na consulta/cadastro;
 o PDF identifica cliente e PF/PJ. Erros não geram download. CSV continua seguindo
@@ -75,3 +76,6 @@ O PDF inclui a marca vetorial no cabeçalho, receitas em verde, despesas em
 vermelho e valores alinhados à esquerda. Detalha quitação, vencimento, dias de
 atraso/prazo restante e repete as contagens por situação em cada página da seção.
 As cores do relatório não modificam a paleta dos componentes da plataforma.
+
+Dados e cabeçalhos da tabela se alinham à esquerda, com células centralizadas
+verticalmente. O seletor mensal não tem setas laterais.

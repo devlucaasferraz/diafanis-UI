@@ -101,6 +101,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 async function ready() {
+  fireEvent.click(screen.getByRole('button', { name: 'Recebimentos' }));
   await screen.findByRole('button', {
     name: 'Abrir cobrança: Honorários contratuais',
   });
@@ -179,7 +180,16 @@ describe('Períodos e valores reais', () => {
 describe('Gestão financeira minimalista', () => {
   it('começa no mês atual com saldo, entradas, saídas e valores em aberto', async () => {
     const { container } = render(<FinancialContainer />);
-    await ready();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Nova cobrança' }),
+      ).toBeEnabled(),
+    );
+    expect(screen.getByRole('button', { name: 'Visão geral' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Período')).toHaveValue('2026-12');
     expect(container.querySelector('.finance-summary')).toHaveTextContent(
       '100,10',
@@ -239,6 +249,7 @@ describe('Gestão financeira minimalista', () => {
       })),
     );
     const { container } = render(<FinancialContainer />);
+    fireEvent.click(screen.getByRole('button', { name: 'Recebimentos' }));
     await screen.findByRole('button', { name: 'Abrir cobrança: Parcela 1' });
     expect(container.querySelector('.finance-summary')).toHaveTextContent(
       '1.200,00',
@@ -529,6 +540,7 @@ describe('Gestão financeira minimalista', () => {
       .mockImplementation(() => {});
     try {
       render(<FinancialContainer />);
+      fireEvent.click(screen.getByRole('button', { name: 'Recebimentos' }));
       await screen.findByRole('button', {
         name: 'Abrir cobrança: Assessoria "tributária"',
       });
@@ -608,17 +620,38 @@ describe('Balanço, clientes PF/PJ e PDF', () => {
     ).toBeInTheDocument();
     expect(formatDocument('12345678901', 'PF')).toBe('123.456.789-01');
   });
-  it('mantém o balanço geral ao alternar e filtrar a tabela', async () => {
-    const { container } = render(<FinancialContainer />);
-    await ready();
-    const summary = container.querySelector('.finance-summary')!.textContent;
-    fireEvent.click(screen.getByRole('button', { name: 'Despesas' }));
-    fireEvent.change(screen.getByLabelText('Buscar cobranças'), {
-      target: { value: 'inexistente' },
-    });
-    expect(container.querySelector('.finance-summary')!.textContent).toBe(
-      summary,
+  it('separa visão geral, recebimentos e despesas', async () => {
+    render(<FinancialContainer />);
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Nova cobrança' }),
+      ).toBeEnabled(),
     );
+    expect(
+      screen.getByLabelText('Balanço geral do período'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Recebimentos' }));
+    expect(
+      screen.queryByLabelText('Balanço geral do período'),
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Resumo de recebimentos')).toHaveTextContent(
+      '100,10',
+    );
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Despesas' }));
+    expect(screen.getByLabelText('Resumo de despesas')).toHaveTextContent(
+      '500,00',
+    );
+    expect(
+      screen.queryByLabelText('Resumo de recebimentos'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Mês anterior' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Próximo mês' }),
+    ).not.toBeInTheDocument();
   });
   it('baixa o PDF completo do período com trava de duplo clique', async () => {
     const create = vi.fn(() => 'blob:report'),
@@ -641,17 +674,18 @@ describe('Balanço, clientes PF/PJ e PDF', () => {
     fireEvent.change(screen.getByLabelText('Buscar cobranças'), {
       target: { value: 'inexistente' },
     });
-    const button = screen.getByRole('button', { name: 'Relatório PDF' });
+    fireEvent.click(screen.getByRole('button', { name: 'Relatório PDF' }));
+    const button = screen.getByRole('button', { name: 'Gerar PDF' });
     fireEvent.click(button);
     fireEvent.click(button);
     expect(api.gerarRelatorio).toHaveBeenCalledTimes(1);
-    expect(api.gerarRelatorio).toHaveBeenCalledWith('2026-12', undefined);
+    expect(api.gerarRelatorio).toHaveBeenCalledWith({ ano: 2026 }, undefined);
     const blob = new Blob(['%PDF-fixture'], { type: 'application/pdf' });
     resolve(blob);
     await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
     expect(create).toHaveBeenCalledWith(blob);
     expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe(
-      'relatorio-financeiro-2026-12.pdf',
+      'relatorio-financeiro-2026.pdf',
     );
     click.mockRestore();
   });
@@ -665,11 +699,42 @@ describe('Balanço, clientes PF/PJ e PDF', () => {
     render(<FinancialContainer />);
     await ready();
     fireEvent.click(screen.getByRole('button', { name: 'Relatório PDF' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Gerar PDF' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Falha ao gerar relatório.',
     );
     expect(click).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Relatório PDF' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Gerar PDF' })).toBeEnabled();
     click.mockRestore();
   });
+});
+
+it('envia intervalo independente do mês e rejeita datas invertidas', async () => {
+  vi.mocked(api.gerarRelatorio).mockRejectedValue(new Error('Indisponível'));
+  render(<FinancialContainer />);
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Relatório PDF' })).toBeEnabled(),
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Relatório PDF' }));
+  fireEvent.change(screen.getByLabelText('Período do relatório'), {
+    target: { value: 'range' },
+  });
+  fireEvent.change(screen.getByLabelText('Data inicial'), {
+    target: { value: '15/11/2026' },
+  });
+  fireEvent.change(screen.getByLabelText('Data final'), {
+    target: { value: '01/11/2026' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Gerar PDF' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('posterior');
+  expect(api.gerarRelatorio).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText('Data final'), {
+    target: { value: '20/12/2026' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Gerar PDF' }));
+  expect(api.gerarRelatorio).toHaveBeenCalledWith(
+    { data_inicio: '2026-11-15', data_fim: '2026-12-20' },
+    undefined,
+  );
+  expect(await screen.findByRole('alert')).toHaveTextContent('Indisponível');
 });

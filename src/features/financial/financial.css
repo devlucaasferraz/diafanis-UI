@@ -791,3 +791,34 @@
     display: none;
   }
 }
+.finance-table th,
+.finance-table td,
+.finance-table .finance-value {
+  text-align: left;
+  vertical-align: middle;
+}
+.finance-direction-summary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.finance-overview-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  border-top: 1px solid #ffffff12;
+  padding-top: 24px;
+}
+.finance-overview-links button {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  color: #a8a8a8;
+  font-size: 13px;
+}
+@media (max-width: 700px) {
+  .financial-page .feature-page-actions .finance-period {
+    justify-content: flex-start;
+  }
+  .finance-period select {
+    text-align: left;
+  }
+}

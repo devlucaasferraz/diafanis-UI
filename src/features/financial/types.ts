@@ -71,3 +71,7 @@ export interface PaymentInput {
   data_pagamento: string;
   forma_pagamento: PaymentMethod;
 }
+
+export type ReportPeriod =
+  | { ano: number }
+  | { data_inicio: string; data_fim: string };

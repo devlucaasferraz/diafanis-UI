@@ -6,6 +6,7 @@ import type {
   FaturaPayload,
   Invoice,
   Processo,
+  ReportPeriod,
 } from './types';
 import { PaymentMethod } from './payment-method.enum';
 import { mapFaturaFromAPI } from './utils';
@@ -163,8 +164,10 @@ export async function obterFaturaPorId(
   return mapFaturaFromAPI(schema.parse(await response.json()), names);
 }
 
-export async function gerarRelatorio(month: string, office?: string) {
-  const params = new URLSearchParams({ mes: month });
+export async function gerarRelatorio(period: ReportPeriod, office?: string) {
+  const params = new URLSearchParams(
+    Object.entries(period).map(([key, value]) => [key, String(value)]),
+  );
   if (office) params.set('escritorio', office);
   const response = await apiFetch(`/api/faturas/relatorio/?${params}`, {
     allowLegacyFallback: true,

@@ -31,7 +31,7 @@ import {
 } from './utils';
 import { UnconfirmedFinancialError } from './api';
 
-function Drawer({
+export function Drawer({
   title,
   description,
   busy,
