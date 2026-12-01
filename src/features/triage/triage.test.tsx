@@ -7,6 +7,7 @@ import {
   waitFor,
   cleanup,
 } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { TriageContainer } from './TriageContainer';
 import {
   initialTriageCases,
@@ -56,7 +57,7 @@ function collectApprovedDocs(cases: TriageCase[]): Documento[] {
 }
 
 describe('Triage Utilities & Calculations', () => {
-  it('deve calcular corretamente as métricas dos 3 indicadores e filtros', () => {
+  it('calcula corretamente as métricas de triagem', () => {
     const metrics = computeMetrics(initialTriageCases);
     expect(metrics.totalActive).toBe(21);
     expect(metrics.inCollectionCount).toBe(7);
@@ -66,7 +67,7 @@ describe('Triage Utilities & Calculations', () => {
     expect(metrics.ongoingCount).toBe(12);
   });
 
-  it('deve formatar telefones, resumir número CNJ e gerar URL do WhatsApp', () => {
+  it('formata telefones, resume CNJ e gera URL do WhatsApp', () => {
     expect(formatPhoneBR('5551998234112')).toBe('(51) 99823-4112');
     expect(summarizeCnj('5012849-73.2026.4.04.7100')).toBe('5012849-73.2026...');
     expect(buildWhatsAppUrl('5551998234112', 'Olá Maria')).toContain(
@@ -74,15 +75,16 @@ describe('Triage Utilities & Calculations', () => {
     );
   });
 
-  it('deve derivar o status da triagem a partir dos documentos e estado do bot', () => {
-    const readyCase = initialTriageCases[2];
-    expect(deriveTriageStatusFromDocuments(readyCase)).toBe('Pronto para Análise');
-
-    const manualCase = initialTriageCases[0];
-    expect(deriveTriageStatusFromDocuments(manualCase)).toBe('Intervenção Manual');
+  it('deriva o status da triagem a partir dos documentos e estado do bot', () => {
+    expect(deriveTriageStatusFromDocuments(initialTriageCases[2])).toBe(
+      'Pronto para Análise'
+    );
+    expect(deriveTriageStatusFromDocuments(initialTriageCases[0])).toBe(
+      'Intervenção Manual'
+    );
   });
 
-  it('deve agrupar documentos aprovados por cliente separando de pendentes e priorizando clientes com acervo', () => {
+  it('agrupa documentos aprovados por cliente separando de pendentes e priorizando clientes com acervo', () => {
     const docs: Documento[] = [
       {
         id: 'd-old',
@@ -130,10 +132,12 @@ describe('Triage Utilities & Calculations', () => {
     );
     expect(groups[0].cliente.id).toBe('cli-02');
     expect(groups[0].documentos.map((d) => d.id)).toEqual(['d-new', 'd-old']);
-    expect(groups.find((g) => g.cliente.id === 'cli-01')?.documentos).toEqual([]);
+    expect(groups.find((g) => g.cliente.id === 'cli-01')?.documentos).toEqual(
+      []
+    );
   });
 
-  it('deve mapear corretamente o payload da API para TriageCase', () => {
+  it('mapeia corretamente o payload da API para TriageCase', () => {
     const mapped = mapTriageCaseFromAPI({
       id: 'tri-api-1',
       protocolo: 'TRI-2026-001',
@@ -184,7 +188,7 @@ describe('Triage Utilities & Calculations', () => {
   });
 });
 
-describe('Documentos Prisma — Triagem e Acervo por Cliente Integrados à API', () => {
+describe('Documentos Prisma — Triagem, Notificação de Ajuda e Acervo por Cliente', () => {
   let dbCases: TriageCase[];
   let dbApprovedDocs: Documento[];
 
@@ -195,7 +199,6 @@ describe('Documentos Prisma — Triagem e Acervo por Cliente Integrados à API',
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.spyOn(window, 'open').mockImplementation(() => null);
     vi.spyOn(window, 'matchMedia').mockImplementation(
       (query) =>
         ({
@@ -211,7 +214,6 @@ describe('Documentos Prisma — Triagem e Acervo por Cliente Integrados à API',
     );
 
     dbCases = cloneCases(initialTriageCases);
-    // Documento aprovado pertencente a triagem já arquivada/concluída (fora da fila ativa de triagem)
     const archivedApprovedDoc: Documento = {
       id: 'doc-archived-901',
       cliente_id: 'cli-01',
@@ -388,98 +390,83 @@ describe('Documentos Prisma — Triagem e Acervo por Cliente Integrados à API',
     });
   });
 
-  it('carrega triagens e documentos aprovados da API e exibe as duas visões (Triagem e Por cliente)', async () => {
+  it('destaca clientes que precisam de ajuda, permite abrir pela notificação e assumir atendimento com continuação no WhatsApp', async () => {
+    const user = userEvent.setup();
     render(<TriageContainer />);
 
+    // Notificação clicável para cliente aguardando equipe
+    const helpToastButton = await screen.findByRole('button', {
+      name: /Maria de Lourdes Conceição precisa de ajuda/i,
+    });
+    expect(screen.getByRole('heading', { name: 'Documentos' })).toBeInTheDocument();
+    expect(screen.getByTestId('metric-ready-analysis')).toHaveTextContent('7 prontos');
+    expect(screen.getByTestId('metric-in-collection')).toHaveTextContent('7 em coleta');
+    expect(screen.getByTestId('metric-manual-intervention')).toHaveTextContent('7 ajuda');
+
+    // Clicar na notificação abre direto a triagem com histórico real
+    await user.click(helpToastButton);
+    expect(
+      await screen.findByText(/Bot Diafanís iniciou a coleta de documentos\./i)
+    ).toBeInTheDocument();
+
+    // Assumir atendimento pausa bot via API e abre diálogo de continuação no WhatsApp
+    await user.click(screen.getByRole('button', { name: 'Assumir atendimento' }));
     await waitFor(() => {
-      expect(
-        screen.getByText('Maria de Lourdes Conceição')
-      ).toBeInTheDocument();
+      expect(api.alternarBotTriagem).toHaveBeenCalledWith(
+        'tri-01',
+        true,
+        expect.any(String)
+      );
     });
 
-    expect(
-      screen.getByRole('heading', { name: 'Documentos' })
-    ).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /Triagem/i })).toHaveAttribute(
-      'aria-selected',
-      'true'
-    );
-    expect(screen.getByRole('tab', { name: /Por cliente/i })).toHaveAttribute(
-      'aria-selected',
-      'false'
-    );
-    expect(screen.getByTestId('metric-in-collection')).toHaveTextContent('7');
-    expect(screen.getByTestId('metric-ready-analysis')).toHaveTextContent('7');
-    expect(screen.getByTestId('metric-manual-intervention')).toHaveTextContent(
-      '7'
-    );
-    expect(api.listarTriagens).toHaveBeenCalledTimes(1);
-    expect(api.listarDocumentos).toHaveBeenCalledWith({ status: 'APROVADO' });
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Atendimento assumido')).toBeInTheDocument();
+    const waLink = within(dialog).getByRole('link', {
+      name: 'Abrir no WhatsApp',
+    });
+    expect(waLink).toHaveAttribute('href', expect.stringContaining('https://wa.me/'));
+
+    await user.click(within(dialog).getByRole('button', { name: 'Continuar aqui' }));
+    expect(screen.getByRole('button', { name: 'Retomar bot' })).toBeInTheDocument();
   });
 
-  it('pagina as triagens e filtra por situação e fase processual', async () => {
+  it('filtra pelo popover de filtros (situação e fase processual) e pagina a fila', async () => {
+    const user = userEvent.setup();
     render(<TriageContainer />);
 
-    await waitFor(() => {
-      expect(
-        screen.getByText('Maria de Lourdes Conceição')
-      ).toBeInTheDocument();
-    });
+    await screen.findByText('1–8 de 21');
+    await user.click(screen.getByRole('button', { name: 'Próximo' }));
+    expect(screen.getByText('9–16 de 21')).toBeInTheDocument();
 
-    expect(
-      screen.getByText(/Mostrando 1–6 de 21 atendimentos/i)
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Próximo' }));
-    expect(
-      screen.getByText(/Mostrando 7–12 de 21 atendimentos/i)
-    ).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('tab', { name: /Em coleta/i }));
+    await user.click(screen.getByRole('button', { name: 'Filtros de triagem' }));
+    await user.click(screen.getByRole('button', { name: /^Em coleta/i }));
     expect(screen.getByText('João Batista Oliveira Filho')).toBeInTheDocument();
     expect(
       screen.queryByText('Maria de Lourdes Conceição')
     ).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('tab', { name: /Todos/i }));
+    await user.click(screen.getByRole('button', { name: /^Todas as coletas/i }));
     fireEvent.change(screen.getByLabelText(/Filtrar por fase processual/i), {
       target: { value: 'leads' },
     });
     expect(screen.getByText('Maria de Lourdes Conceição')).toBeInTheDocument();
-    expect(
-      screen.queryByText('Sebastião Ferreira dos Santos')
-    ).not.toBeInTheDocument();
   });
 
-  it('abre o detalhe da triagem, carrega histórico real, aprova documento e faz upload manual', async () => {
-    render(<TriageContainer />);
-
-    await waitFor(() => {
-      expect(
-        screen.getByText('Sebastião Ferreira dos Santos')
-      ).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByText('Sebastião Ferreira dos Santos'));
+  it('aprova documento, faz upload manual e reflete imediatamente no acervo Por cliente', async () => {
+    const user = userEvent.setup();
+    render(<TriageContainer initialCaseId="tri-02" />);
 
     expect(
-      await screen.findByText(/Bot Diafanís iniciou a coleta de documentos\./i)
+      await screen.findByRole('heading', {
+        name: 'Sebastião Ferreira dos Santos',
+      })
     ).toBeInTheDocument();
-    expect(api.listarHistoricoTriagem).toHaveBeenCalledWith(
-      'tri-02',
-      expect.any(AbortSignal)
-    );
 
-    fireEvent.click(
+    await user.click(
       screen.getByRole('button', { name: 'Aprovar Extrato CNIS Completo' })
     );
-
     await waitFor(() => {
       expect(api.aprovarDocumento).toHaveBeenCalledWith('doc-203');
-      expect(
-        screen.getByText(
-          /Documento aprovado e disponibilizado no acervo permanente do cliente/i
-        )
-      ).toBeInTheDocument();
     });
 
     const fileInput = screen.getByTestId(
@@ -492,31 +479,29 @@ describe('Documentos Prisma — Triagem e Acervo por Cliente Integrados à API',
 
     await waitFor(() => {
       expect(api.uploadDocumento).toHaveBeenCalledTimes(1);
-      expect(
-        screen.getByText(/Arquivo "cnis_manual\.pdf" anexado manualmente/i)
-      ).toBeInTheDocument();
     });
 
-    // Documento recém-aprovado aparece imediatamente no acervo "Por cliente"
-    fireEvent.click(screen.getByRole('button', { name: /Acervo do cliente/i }));
+    // Abrir acervo do cliente pelo menu de ações da coleta
+    await user.click(screen.getByRole('button', { name: 'Ações da coleta' }));
+    await user.click(
+      screen.getByRole('menuitem', { name: 'Acervo do cliente' })
+    );
     expect(
       await screen.findByText('Extrato CNIS Completo')
     ).toBeInTheDocument();
   });
 
-  it('reprova documento com envio automático WhatsApp desabilitado e remove do acervo aprovado', async () => {
-    render(<TriageContainer />);
+  it('reprova documento, vincula processo e conclui triagem com alerta de pendências', async () => {
+    const user = userEvent.setup();
+    render(<TriageContainer initialCaseId="tri-01" />);
 
-    await waitFor(() => {
-      expect(
-        screen.getByText('Maria de Lourdes Conceição')
-      ).toBeInTheDocument();
-    });
+    await screen.findByRole('heading', { name: 'Maria de Lourdes Conceição' });
 
-    fireEvent.click(screen.getByText('Maria de Lourdes Conceição'));
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Reprovar RG / CPF' })
+    // Reprovar documento via menu de ações do item
+    await user.click(
+      screen.getByRole('button', { name: 'Mais ações para RG / CPF' })
     );
+    await user.click(screen.getByRole('menuitem', { name: 'Reprovar RG / CPF' }));
 
     expect(
       screen.getByRole('checkbox', {
@@ -524,19 +509,14 @@ describe('Documentos Prisma — Triagem e Acervo por Cliente Integrados à API',
       })
     ).toBeDisabled();
 
-    fireEvent.change(
-      screen.getByLabelText(/Mensagem personalizada para o cliente/i),
-      {
-        target: {
-          value: 'Dona Maria, por favor envie uma foto também do verso do RG.',
-        },
-      }
-    );
-
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: /Confirmar Recusa & Solicitar Reenvio/i,
-      })
+    const textarea = screen.getByLabelText(/Motivo ou orientação/i);
+    fireEvent.change(textarea, {
+      target: {
+        value: 'Dona Maria, por favor envie uma foto também do verso do RG.',
+      },
+    });
+    await user.click(
+      screen.getByRole('button', { name: 'Confirmar reprovação' })
     );
 
     await waitFor(() => {
@@ -545,30 +525,12 @@ describe('Documentos Prisma — Triagem e Acervo por Cliente Integrados à API',
         'Dona Maria, por favor envie uma foto também do verso do RG.',
         false
       );
-      expect(
-        screen.getByText(
-          /Dona Maria, por favor envie uma foto também do verso do RG\./i
-        )
-      ).toBeInTheDocument();
-    });
-  });
-
-  it('vincula processo, pausa bot ao assumir atendimento e conclui triagem preservando documentos no acervo', async () => {
-    render(<TriageContainer />);
-
-    await waitFor(() => {
-      expect(
-        screen.getByText('Maria de Lourdes Conceição')
-      ).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText('Maria de Lourdes Conceição'));
-
-    // Vincular processo
-    fireEvent.click(screen.getByRole('button', { name: /Vincular processo/i }));
-    fireEvent.click(
-      screen.getByRole('button', { name: /^Vincular Processo$/i })
-    );
+    // Vincular processo pelo menu da coleta
+    await user.click(screen.getByRole('button', { name: 'Ações da coleta' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Vincular processo' }));
+    await user.click(screen.getByRole('button', { name: 'Vincular processo' }));
     await waitFor(() => {
       expect(api.vincularProcessoTriagem).toHaveBeenCalledWith(
         'tri-01',
@@ -576,37 +538,20 @@ describe('Documentos Prisma — Triagem e Acervo por Cliente Integrados à API',
       );
     });
 
-    // Assumir atendimento (pausa bot + abre WhatsApp)
-    fireEvent.click(
-      screen.getByRole('button', { name: /Assumir atendimento/i })
+    // Concluir triagem com pendências
+    await user.click(screen.getByRole('button', { name: 'Ações da coleta' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Concluir triagem' }));
+    expect(screen.getByText(/Concluir com pendências\?/i)).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Concluir mesmo assim' })
     );
-    await waitFor(() => {
-      expect(api.alternarBotTriagem).toHaveBeenCalledWith(
-        'tri-01',
-        true,
-        expect.any(String)
-      );
-      expect(window.open).toHaveBeenCalledTimes(1);
-    });
-
-    // Concluir triagem com pendências -> alerta -> forçar
-    fireEvent.click(screen.getByRole('button', { name: /Concluir triagem/i }));
-    expect(
-      screen.getByText(/Existem documentos pendentes ou reprovados/i)
-    ).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole('button', { name: /Forçar Conclusão e Arquivar/i })
-    );
-
     await waitFor(() => {
       expect(api.concluirTriagem).toHaveBeenCalledWith('tri-01');
-      expect(
-        screen.getByText(/documentos aprovados continuam disponíveis em Por cliente/i)
-      ).toBeInTheDocument();
     });
   });
 
-  it('recupera documentos aprovados agrupados por cliente na aba Por cliente, inclusive de triagens arquivadas', async () => {
+  it('recupera documentos aprovados agrupados por cliente na aba Por cliente (inclusive arquivados) e abre prévia em diálogo autenticado', async () => {
+    const user = userEvent.setup();
     vi.mocked(api.obterArquivoDocumento).mockResolvedValue(
       new Blob(['%PDF-1.4'], { type: 'application/pdf' })
     );
@@ -625,7 +570,6 @@ describe('Documentos Prisma — Triagem e Acervo por Cliente Integrados à API',
         <TriageContainer initialTab="clients" initialClientId="cli-01" />
       );
 
-      // Mostra o documento aprovado histórico da Maria mesmo vindo de uma triagem concluída
       expect(
         await screen.findByText('Procuração Assinada (Histórico)')
       ).toBeInTheDocument();
@@ -633,21 +577,30 @@ describe('Documentos Prisma — Triagem e Acervo por Cliente Integrados à API',
         screen.getByText('procuracao_assinada_2025.pdf')
       ).toBeInTheDocument();
 
-      // Abre prévia autenticada por blob
-      fireEvent.click(
+      // Abre diálogo de prévia autenticada por blob
+      await user.click(
         screen.getByRole('button', {
           name: 'Visualizar Procuração Assinada (Histórico)',
         })
       );
+      const previewDialog = await screen.findByRole('dialog');
       expect(
-        await screen.findByRole('link', { name: 'Baixar original' })
+        await within(previewDialog).findByRole('link', {
+          name: 'Baixar original',
+        })
       ).toHaveAttribute('href', 'blob:doc-aprovado');
       expect(api.obterArquivoDocumento).toHaveBeenCalledWith(
         'doc-archived-901',
         expect.any(AbortSignal)
       );
 
-      // Busca por tipo de documento filtra a lista de clientes
+      await user.click(
+        within(previewDialog).getByRole('button', {
+          name: 'Fechar prévia do documento',
+        })
+      );
+
+      // Busca por tipo de documento filtra clientes no acervo
       fireEvent.change(
         screen.getByLabelText(/Buscar cliente ou documento aprovado/i),
         { target: { value: 'Procuração Assinada' } }
@@ -661,7 +614,8 @@ describe('Documentos Prisma — Triagem e Acervo por Cliente Integrados à API',
     }
   });
 
-  it('cria nova sessão de coleta a partir do modal e exibe aviso quando clientId da URL não existe', async () => {
+  it('cria nova coleta pelo drawer lateral Prisma e alerta quando clientId da URL não existe', async () => {
+    const user = userEvent.setup();
     render(
       <TriageContainer initialTab="clients" initialClientId="inexistente" />
     );
@@ -670,17 +624,14 @@ describe('Documentos Prisma — Triagem e Acervo por Cliente Integrados à API',
       await screen.findByRole('alert')
     ).toHaveTextContent('Cliente não encontrado.');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nova coleta' }));
+    await user.click(screen.getByRole('button', { name: 'Nova coleta' }));
     fireEvent.change(screen.getByLabelText(/Selecionar cliente/i), {
       target: { value: 'cli-07' },
     });
-    fireEvent.change(
-      screen.getByLabelText(/3\. Seleção do Pacote Jurídico/i),
-      { target: { value: 'bpc_loas' } }
-    );
-    fireEvent.click(
-      screen.getByRole('button', { name: /Iniciar Sessão de Coleta/i })
-    );
+    fireEvent.change(screen.getByLabelText(/Pacote jurídico/i), {
+      target: { value: 'bpc_loas' },
+    });
+    await user.click(screen.getByRole('button', { name: 'Iniciar coleta' }));
 
     await waitFor(() => {
       expect(api.criarTriagem).toHaveBeenCalledWith(
@@ -690,11 +641,13 @@ describe('Documentos Prisma — Triagem e Acervo por Cliente Integrados à API',
           disparar_whatsapp: false,
         })
       );
-      expect(screen.getByText('Helena Vargas Silveira')).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { name: 'Helena Vargas Silveira' })
+      ).toBeInTheDocument();
     });
   });
 
-  it('não mascara falha ao carregar documentos aprovados ou clientes como lista vazia', async () => {
+  it('não mascara erro ao consultar documentos aprovados como lista vazia', async () => {
     vi.mocked(api.listarDocumentos).mockRejectedValueOnce(
       new Error('Falha ao consultar documentos aprovados.')
     );

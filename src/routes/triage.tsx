@@ -8,7 +8,7 @@ export const Route = createRoute({
   path: '/triage',
   validateSearch: (
     search: Record<string, unknown>
-  ): { tab?: TriageViewTab; clientId?: string } => ({
+  ): { tab?: TriageViewTab; clientId?: string; caseId?: string } => ({
     tab:
       search.tab === 'clients' || search.tab === 'triage'
         ? search.tab
@@ -17,17 +17,22 @@ export const Route = createRoute({
       typeof search.clientId === 'string' && search.clientId.trim()
         ? search.clientId
         : undefined,
+    caseId:
+      typeof search.caseId === 'string' && search.caseId.trim()
+        ? search.caseId
+        : undefined,
   }),
   component: TriageRoute,
 });
 
 function TriageRoute() {
-  const { tab, clientId } = Route.useSearch();
+  const { tab, clientId, caseId } = Route.useSearch();
   return (
     <TriageContainer
-      key={`${tab ?? 'triage'}-${clientId ?? ''}`}
+      key={`${tab ?? 'triage'}-${clientId ?? ''}-${caseId ?? ''}`}
       initialTab={tab}
       initialClientId={clientId}
+      initialCaseId={caseId}
     />
   );
 }

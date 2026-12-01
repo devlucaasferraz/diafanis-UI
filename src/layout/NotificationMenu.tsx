@@ -1,15 +1,28 @@
 import * as React from 'react';
+import { Link } from '@tanstack/react-router';
 import { IoNotificationsOutline } from 'react-icons/io5';
 import { Button } from '@/features/ui/button';
-import { Popover, PopoverTrigger, PopoverContent } from '@/features/ui/popover';
+import {
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+} from '@/features/ui/popover';
 import { useNotifications } from '@/features/notifications/useNotifications';
+
 export function NotificationMenu() {
   const [open, setOpen] = React.useState(false);
-  const { items, loading, error } = useNotifications(open);
+  const { items, triageAlerts, loading, error } = useNotifications(open);
+  const hasAny = triageAlerts.length > 0 || items.length > 0;
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Notificações">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Notificações"
+          className="prisma-notification-trigger"
+        >
           <IoNotificationsOutline size={21} />
         </Button>
       </PopoverTrigger>
@@ -24,8 +37,24 @@ export function NotificationMenu() {
           <p role="status">Carregando notificações…</p>
         ) : error ? (
           <p role="alert">{error}</p>
-        ) : items.length ? (
+        ) : hasAny ? (
           <ul>
+            {triageAlerts.map((alert) => (
+              <li key={`triage-${alert.id}`}>
+                <Link
+                  to="/triage"
+                  search={{ tab: 'triage', caseId: alert.id }}
+                  className="prisma-notification-link"
+                  onClick={() => setOpen(false)}
+                >
+                  <strong>{alert.clientName} precisa de ajuda</strong>
+                  <p>{alert.message}</p>
+                  <small className="prisma-notification-amber">
+                    Abrir triagem e assumir atendimento
+                  </small>
+                </Link>
+              </li>
+            ))}
             {items.map((item) => (
               <li key={item.id}>
                 <strong>{item.titulo}</strong>

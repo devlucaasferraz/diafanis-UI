@@ -1,7 +1,6 @@
 export * from './types';
 export * from './utils';
 export * from './api';
-export * from './TriageBadges';
 export * from './DocumentPreview';
 export * from './ClientDocumentsVault';
 export * from './TriageWorkspace';
