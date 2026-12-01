@@ -15,6 +15,7 @@ export function PrismField() {
     <div className="landing-lightfield landing-prism-field" aria-hidden="true">
       <Prism
         animationType="3drotate"
+        stableSpectrum
         height={3.5}
         baseWidth={5.5}
         scale={mobile ? 2.8 : 3.8}

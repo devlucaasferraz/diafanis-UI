@@ -1,4 +1,4 @@
-import { IoCalendarOutline, IoCalculatorOutline, IoWalletOutline, IoDocumentsOutline, IoPeopleOutline } from 'react-icons/io5';
+import { IoCalendarOutline, IoCalculatorOutline, IoWalletOutline, IoDocumentsOutline, IoChatbubblesOutline } from 'react-icons/io5';
 import { UserRound, Pencil, Download, Eye, ArrowDownLeft, ArrowUpRight, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, FileText, Mail, Bot, Gift, Bell, ExternalLink, MessageCircle, Search, MoreVertical, Plus, Smile, Mic, CheckCheck, Send, X } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
@@ -194,7 +194,7 @@ function MessagesScene({ step }: SceneProps) {
   const personalized = step >= 4;
   const personalSent = step >= 5;
   return <>
-    <div className="demo-toolbar"><h4><IoPeopleOutline aria-hidden="true" focusable="false" />Gestão de clientes</h4><span><Bot size={19} /> Entrega pelo bot</span></div>
+    <div className="demo-toolbar"><h4><IoChatbubblesOutline aria-hidden="true" focusable="false" />Relacionamento</h4><span><Bot size={19} /> Entrega pelo bot</span></div>
     <div className="demo-relationship-layout">
       <div className="demo-day-suggestions"><h5>Sugestões de hoje</h5>
         <div className="demo-suggestion"><CalendarDays size={21} /><div><strong>Maria Oliveira</strong><span>Lembrete de audiência · 10h</span></div>{sent && <Check size={17} className="demo-paid" />}</div>
@@ -225,5 +225,5 @@ function MessagesScene({ step }: SceneProps) {
 }
 export function SolutionScene({ id, step, cue = step, phase = 'reading', paused = false, reduced = false, onInteractionChange }: { id: SolutionId; step: number; cue?: number; phase?: StoryPhase; paused?: boolean; reduced?: boolean; onInteractionChange?: (active: boolean) => void }) {
   const root = useRef<HTMLDivElement>(null);
-  return <div ref={root} className={`solution-demo demo-${id}${paused ? ' demo-paused' : ''}`} data-step={step} data-cue={cue} data-phase={phase} role={id === 'deadlines' || id === 'documents' ? 'region' : 'img'} aria-label={`Recursos de ${id === 'calendar' ? 'calendário' : id === 'deadlines' ? 'calculadora de prazos' : id === 'financial' ? 'gestão financeira' : id === 'documents' ? 'documentos e atendimento pelo WhatsApp' : 'gestão de clientes pelo bot'}`}><AppWindow scheme="dark" className="demo-window"><div className="demo-interface" aria-hidden={id === 'deadlines' || id === 'documents' ? undefined : true}>{id === 'calendar' ? <CalendarScene step={step} /> : id === 'financial' ? <FinancialScene step={step} /> : id === 'deadlines' ? <DeadlinesScene step={step} onInteractionChange={onInteractionChange} /> : id === 'documents' ? <DocumentsScene step={step} onInteractionChange={onInteractionChange} /> : <MessagesScene step={step} />}</div></AppWindow><StoryCursor root={root} id={id} cue={cue} step={step} phase={phase} reduced={reduced} /></div>;
+  return <div ref={root} className={`solution-demo demo-${id}${paused ? ' demo-paused' : ''}`} data-step={step} data-cue={cue} data-phase={phase} role={id === 'deadlines' || id === 'documents' ? 'region' : 'img'} aria-label={`Recursos de ${id === 'calendar' ? 'calendário' : id === 'deadlines' ? 'calculadora de prazos' : id === 'financial' ? 'gestão financeira' : id === 'documents' ? 'documentos e atendimento pelo WhatsApp' : 'relacionamento com clientes pelo bot'}`}><AppWindow scheme="dark" className="demo-window"><div className="demo-interface" aria-hidden={id === 'deadlines' || id === 'documents' ? undefined : true}>{id === 'calendar' ? <CalendarScene step={step} /> : id === 'financial' ? <FinancialScene step={step} /> : id === 'deadlines' ? <DeadlinesScene step={step} onInteractionChange={onInteractionChange} /> : id === 'documents' ? <DocumentsScene step={step} onInteractionChange={onInteractionChange} /> : <MessagesScene step={step} />}</div></AppWindow><StoryCursor root={root} id={id} cue={cue} step={step} phase={phase} reduced={reduced} /></div>;
 }

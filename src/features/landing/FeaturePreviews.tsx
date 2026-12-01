@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { IoCalendarOutline, IoCalculatorOutline, IoWalletOutline, IoDocumentsOutline, IoPeopleOutline } from 'react-icons/io5';
+import { IoCalendarOutline, IoCalculatorOutline, IoWalletOutline, IoDocumentsOutline, IoChatbubblesOutline } from 'react-icons/io5';
 import { SolutionScene } from './SolutionScene';
 import { finalStoryStep, solutionChoreography, type SolutionId, type StoryPhase } from './solutionChoreography';
 import './solutions.css';
@@ -9,7 +9,7 @@ const solutions = [
   { id: 'deadlines', name: 'Prazos', icon: IoCalculatorOutline, title: 'Nunca perca um compromisso.', description: 'Feriados e suspensões entram na conta. Calcule o vencimento e transforme o prazo em um evento do calendário.' },
   { id: 'financial', name: 'Financeiro', icon: IoWalletOutline, title: 'Sem sustos no fim do mês.', description: 'Veja o que já entrou, o que falta receber e quais honorários precisam de atenção.' },
   { id: 'documents', name: 'Documentos', icon: IoDocumentsOutline, title: 'O bot organiza. Você conduz.', description: 'O bot recebe e organiza os documentos. Quando o cliente precisa, sua equipe assume pelo WhatsApp.' },
-  { id: 'messages', name: 'Gestão de clientes', icon: IoPeopleOutline, title: 'Presença nos momentos que importam.', description: 'Lembretes e mensagens para cada cliente. Use um modelo ou personalize antes de enviar pelo bot.' },
+  { id: 'messages', name: 'Relacionamento', icon: IoChatbubblesOutline, title: 'Presença nos momentos que importam.', description: 'Lembretes e mensagens para cada cliente. Use um modelo ou personalize antes de enviar pelo bot.' },
 ] as const;
 
 function Demonstration({ id, paused }: { id: SolutionId; paused: boolean }) {

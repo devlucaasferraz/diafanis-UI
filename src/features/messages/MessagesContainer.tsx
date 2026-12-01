@@ -164,8 +164,9 @@ export const MessagesContainer: React.FC = () => {
       setNotifications((prev) =>
         prev.map((n) => (n.id === updated.id ? { ...n, isRead: updated.isRead } : n))
       );
-    } catch {
-      // Mantém estado otimista
+    } catch (error) {
+      setNotifications(prev => prev.map(n => n.id === item.id ? item : n));
+      setApiError(error instanceof Error ? error.message : 'Não foi possível atualizar a notificação.');
     }
   };
 
@@ -173,8 +174,9 @@ export const MessagesContainer: React.FC = () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
     try {
       await marcarTodasNotificacoesLidas();
-    } catch {
-      // Mantém estado otimista
+    } catch (error) {
+      setNotifications(notifications);
+      setApiError(error instanceof Error ? error.message : 'Não foi possível salvar a alteração.');
     }
   };
 
@@ -333,15 +335,8 @@ export const MessagesContainer: React.FC = () => {
   };
 
   const handleConfirmSend = async (message: MessageItem) => {
-    // Ao enviar, remove o alerta de urgência daquela mensagem (marcada como tratada)
-    setMessages((prev) =>
-      prev.map((m) => (m.id === message.id ? { ...m, hasAlert: false } : m))
-    );
-    try {
-      await enviarMensagem(message.id);
-    } catch {
-      // Ignora erro
-    }
+    try { await enviarMensagem(message.id); }
+    catch (error) { setApiError(error instanceof Error ? error.message : 'Envio indisponível.'); }
   };
 
   // Ações de exclusão e urgência individual (no modal de prévia/view)
@@ -351,8 +346,9 @@ export const MessagesContainer: React.FC = () => {
     setPreviewMessage(null);
     try {
       await deletarMensagem(message.id);
-    } catch {
-      // Ignora erro
+    } catch (error) {
+      setMessages(messages); setPreviewMessage(message);
+      setApiError(error instanceof Error ? error.message : 'Não foi possível salvar a alteração.');
     }
   };
 
@@ -371,8 +367,9 @@ export const MessagesContainer: React.FC = () => {
       setPreviewMessage((prev) =>
         prev && prev.id === updated.id ? { ...prev, hasAlert: updated.hasAlert } : prev
       );
-    } catch {
-      // Mantém estado otimista
+    } catch (error) {
+      setMessages(messages); setPreviewMessage(message);
+      setApiError(error instanceof Error ? error.message : 'Não foi possível salvar a alteração.');
     }
   };
 
@@ -407,24 +404,9 @@ export const MessagesContainer: React.FC = () => {
     );
     try {
       await executarAcaoEmMassaMensagens(selectedMessageIds, 'urgencia', nextUrgency);
-    } catch {
-      // Ignora erro
-    }
-  };
-
-  const handleBulkSend = async () => {
-    if (selectedMessageIds.length === 0) return;
-    const idsToSend = [...selectedMessageIds];
-    setMessages((prev) =>
-      prev.map((m) =>
-        idsToSend.includes(m.id) ? { ...m, hasAlert: false } : m
-      )
-    );
-    setSelectedMessageIds([]);
-    try {
-      await executarAcaoEmMassaMensagens(idsToSend, 'enviar');
-    } catch {
-      // Ignora erro
+    } catch (error) {
+      await loadData();
+      setApiError(error instanceof Error ? error.message : 'Não foi possível salvar a alteração.');
     }
   };
 
@@ -435,8 +417,9 @@ export const MessagesContainer: React.FC = () => {
     setSelectedMessageIds([]);
     try {
       await executarAcaoEmMassaMensagens(idsToDelete, 'excluir');
-    } catch {
-      // Ignora erro
+    } catch (error) {
+      await loadData();
+      setApiError(error instanceof Error ? error.message : 'Não foi possível salvar a alteração.');
     }
   };
 
@@ -477,23 +460,6 @@ export const MessagesContainer: React.FC = () => {
   const handleConfirmUseTemplate = async (data: Partial<MessageItem> | Partial<MessageItem>[]) => {
     const activeTemplate = useTemplateItem;
     const items = Array.isArray(data) ? data : [data];
-    const baseTime = Date.now();
-
-    const fallbackMessages: MessageItem[] = items.map((item, idx) => ({
-      id: `msg-${baseTime}-${idx}`,
-      title: item.title || 'Nova Mensagem',
-      content: item.content || '',
-      category: item.category || 'general',
-      clients: item.clients || [],
-      scheduleConfig: item.scheduleConfig,
-      scheduledAt: item.scheduledAt || null,
-      selectedLawsuit: item.selectedLawsuit || null,
-      selectedFinancial: item.selectedFinancial || null,
-      selectedDate: item.selectedDate || null,
-      hasAlert: false,
-      createdAt: new Date().toISOString(),
-    }));
-
     const destinatarios = items.flatMap((item) =>
       (item.clients || []).map((client) => ({
         client,
@@ -501,7 +467,7 @@ export const MessagesContainer: React.FC = () => {
       }))
     );
 
-    let createdMessages = fallbackMessages;
+    let createdMessages: MessageItem[] = [];
     if (activeTemplate && destinatarios.length > 0) {
       const firstClient = items[0]?.clients?.[0];
       const expectedSuffix = firstClient
@@ -523,8 +489,9 @@ export const MessagesContainer: React.FC = () => {
           processoId: items[0]?.selectedLawsuit?.id ?? null,
           destinatarios,
         });
-      } catch {
-        // Mantém fallback local caso a API não esteja disponível
+      } catch (error) {
+        setApiError(error instanceof Error ? error.message : 'Não foi possível criar as mensagens.');
+        return;
       }
     }
 
@@ -534,54 +501,50 @@ export const MessagesContainer: React.FC = () => {
 
   // Salvar criação ou edição
   const handleSaveModal = async (data: Partial<MessageItem | TemplateItem> | Partial<MessageItem>[]) => {
-    if (activeTab === 'messages') {
-      if (modalMode === 'create') {
-        const items = Array.isArray(data) ? data : [data as Partial<MessageItem>];
-        const baseTime = Date.now();
-        const newMessages: MessageItem[] = await Promise.all(
-          items.map(async (item, idx) => {
-            const msgItem = item as Partial<MessageItem>;
-            const payload: Partial<MessageItem> = {
-              title: msgItem.title || 'Nova Mensagem',
-              content: msgItem.content || '',
-              category: msgItem.category || 'general',
-              clients: msgItem.clients || [],
-              scheduleConfig: msgItem.scheduleConfig,
-              scheduledAt: msgItem.scheduledAt || null,
-              selectedLawsuit: msgItem.selectedLawsuit || null,
-              selectedFinancial: msgItem.selectedFinancial || null,
-              selectedDate: msgItem.selectedDate || null,
-              hasAlert: Boolean(msgItem.hasAlert),
-            };
-            try {
+    setApiError(null);
+    try {
+      if (activeTab === 'messages') {
+        if (modalMode === 'create') {
+          const items = Array.isArray(data) ? data : [data as Partial<MessageItem>];
+          const newMessages: MessageItem[] = await Promise.all(
+            items.map(async (item) => {
+              const msgItem = item as Partial<MessageItem>;
+              const payload: Partial<MessageItem> = {
+                title: msgItem.title || 'Nova Mensagem',
+                content: msgItem.content || '',
+                category: msgItem.category || 'general',
+                clients: msgItem.clients || [],
+                scheduleConfig: msgItem.scheduleConfig,
+                scheduledAt: msgItem.scheduledAt || null,
+                selectedLawsuit: msgItem.selectedLawsuit || null,
+                selectedFinancial: msgItem.selectedFinancial || null,
+                selectedDate: msgItem.selectedDate || null,
+                hasAlert: Boolean(msgItem.hasAlert),
+              };
               return await criarMensagem(payload);
-            } catch {
-              return {
-                id: `msg-${baseTime}-${idx}`,
-                createdAt: new Date().toISOString(),
-                ...payload,
-              } as MessageItem;
-            }
-          })
-        );
-        setMessages((prev) => [...newMessages, ...prev]);
-      } else if (selectedItem && !Array.isArray(data)) {
-        const updated = await atualizarMensagem(selectedItem.id, data as Partial<MessageItem>);
-        setMessages((prev) =>
-          prev.map((m) => (m.id === selectedItem.id ? { ...m, ...updated } : m))
-        );
+            })
+          );
+          setMessages((prev) => [...newMessages, ...prev]);
+        } else if (selectedItem && !Array.isArray(data)) {
+          const updated = await atualizarMensagem(selectedItem.id, data as Partial<MessageItem>);
+          setMessages((prev) =>
+            prev.map((m) => (m.id === selectedItem.id ? { ...m, ...updated } : m))
+          );
+        }
+      } else if (activeTab === 'templates') {
+        const tmplData = (Array.isArray(data) ? data[0] : data) as Partial<TemplateItem>;
+        if (modalMode === 'create') {
+          const newTemplate = await criarModelo(tmplData);
+          setTemplates((prev) => [newTemplate, ...prev]);
+        } else if (selectedItem) {
+          const updated = await atualizarModelo(selectedItem.id, tmplData);
+          setTemplates((prev) =>
+            prev.map((t) => (t.id === selectedItem.id ? { ...t, ...updated } : t))
+          );
+        }
       }
-    } else if (activeTab === 'templates') {
-      const tmplData = (Array.isArray(data) ? data[0] : data) as Partial<TemplateItem>;
-      if (modalMode === 'create') {
-        const newTemplate = await criarModelo(tmplData);
-        setTemplates((prev) => [newTemplate, ...prev]);
-      } else if (selectedItem) {
-        const updated = await atualizarModelo(selectedItem.id, tmplData);
-        setTemplates((prev) =>
-          prev.map((t) => (t.id === selectedItem.id ? { ...t, ...updated } : t))
-        );
-      }
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'Não foi possível salvar.');
     }
   };
 
@@ -845,7 +808,7 @@ export const MessagesContainer: React.FC = () => {
                     variant="outline"
                     size="sm"
                     data-testid="bulk-send-btn"
-                    onClick={handleBulkSend}
+                    disabled title="Envio automático indisponível"
                     className="gap-1.5 text-xs h-8 border-primary/40 text-primary hover:bg-primary/10"
                   >
                     <Send className="h-3.5 w-3.5" />

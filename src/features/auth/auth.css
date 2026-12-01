@@ -57,17 +57,18 @@
 
 .auth-topbar{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .auth-topbar .auth-switch{margin:0;text-align:right}
-.auth-welcome{text-align:left}
-.auth-welcome-mark{width:72px;height:64.8px;margin:0 0 32px}
-.auth-welcome h1{margin:0 0 40px}
+.auth-welcome{text-align:center}
+.auth-welcome-mark{width:72px;height:64.8px;margin:0 auto 32px}
+.auth-welcome h1{margin:0 0 40px;text-align:center}
 .auth-methods{display:flex;flex-direction:column;gap:12px}
 .auth-methods .auth-social button,.auth-email-option{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;min-height:56px;padding:14px 20px;background:transparent;border:1px solid #ffffff30;color:var(--auth-text);border-radius:8px;font-size:15px;transition:background .2s,border-color .2s}
 .auth-methods .auth-social button:first-child{background:#202020;border-color:#202020}
 .auth-methods .auth-social button:hover,.auth-email-option:hover{background:#292929;border-color:#ffffff60}
 @media(max-width:760px){.auth-topbar{gap:8px 20px}.auth-topbar .auth-switch{font-size:12px}.auth-welcome-mark{width:64px;height:57.6px;margin-bottom:24px}.auth-welcome h1{margin-bottom:32px}.auth-welcome{padding-block:28px}}
 
-.auth-option-content{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;gap:14px;width:250px;max-width:100%;text-align:left}
+.auth-option-content{display:grid;grid-template-columns:22px max-content;align-items:center;gap:12px;width:206px;max-width:100%;text-align:left}
 .auth-option-content>svg,.auth-option-content>.auth-microsoft{justify-self:center}
+.auth-option-content>span:last-child{white-space:nowrap}
 
 
 .auth-panel input{caret-color:#fff;accent-color:#fff}

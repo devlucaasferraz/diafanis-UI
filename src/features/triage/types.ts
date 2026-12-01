@@ -22,6 +22,8 @@ export type TriageStatusAPI =
   | 'COLETA_EM_ANDAMENTO'
   | 'CONCLUIDO';
 
+export type TriageViewTab = 'triage' | 'clients';
+
 export type TriageFilterTab =
   | 'all'
   | 'collection'
@@ -37,6 +39,8 @@ export interface Cliente {
   id: string;
   nome: string;
   cpf: string;
+  cnpj?: string | null;
+  tipo_pessoa?: 'PF' | 'PJ';
   telefone: string;
   avatarUrl?: string;
 }
@@ -53,6 +57,7 @@ export interface Documento {
   id: string;
   cliente_id: string;
   processo_id: string | null;
+  triagem_id?: string | null;
   nome: string;
   tipo_documento: string;
   url_arquivo: string;
@@ -62,6 +67,39 @@ export interface Documento {
   motivo_reprovacao?: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface HistoricoTriagemEvent {
+  id: string;
+  triagem_id: string;
+  documento_id: string | null;
+  tipo: string;
+  mensagem: string;
+  enviado_whatsapp: boolean;
+  created_at: string;
+}
+
+export interface ClientDocumentGroup {
+  cliente: Cliente;
+  documentos: Documento[];
+  lastUpdatedAt: string | null;
+}
+
+export type ClientDocumentsFilter =
+  | 'all'
+  | 'help'
+  | 'collecting';
+
+export interface ClientWorkspaceEntry {
+  cliente: Cliente;
+  activeTriage: TriageCase | null;
+  triagens: TriageCase[];
+  documentos: Documento[];
+  approvedCount: number;
+  needsHelp: boolean;
+  assumedAttendance: boolean;
+  inCollection: boolean;
+  lastActivityAt: string | null;
 }
 
 export interface BotConversationSummary {
@@ -105,6 +143,8 @@ export interface ClienteAPIResponse {
   id: string;
   nome: string;
   cpf: string | null;
+  cnpj?: string | null;
+  tipo_pessoa?: 'PF' | 'PJ';
   telefone_whatsapp: string;
   data_nascimento?: string | null;
   created_at?: string;
@@ -131,6 +171,7 @@ export interface DocumentoAPIResponse {
   triagem?: string | null;
   nome: string;
   tipo_documento: string;
+  arquivo?: string | null;
   url_arquivo: string;
   formato: 'pdf' | 'image';
   tamanho?: string;
@@ -156,6 +197,16 @@ export interface SessaoTriagemAPIResponse {
   documentos: DocumentoAPIResponse[];
   created_at: string;
   updated_at: string;
+}
+
+export interface HistoricoTriagemAPIResponse {
+  id: string;
+  triagem: string;
+  documento: string | null;
+  tipo: string;
+  mensagem: string;
+  enviado_whatsapp: boolean;
+  created_at: string;
 }
 
 export interface DocumentoActionAPIResponse {
