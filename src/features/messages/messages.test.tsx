@@ -385,8 +385,17 @@ describe('SendConfirmationModal (Confirmação de Envio)', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText(/confirmar disparo/i)).toBeInTheDocument();
     expect(screen.getByText(/destinatários \(2\):/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /confirmar envio/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /confirmar envio/i })).toBeDisabled();
+    expect(screen.queryByText('Disparo Concluído!')).not.toBeInTheDocument();
   });
+  it('não confirma entrega nem dispara callback sem integração de envio', () => {
+    const onConfirm = vi.fn();
+    render(<SendConfirmationModal isOpen message={sampleMessage} onClose={() => {}} onConfirm={onConfirm} />);
+    fireEvent.click(screen.getByRole('button', { name: /confirmar envio/i }));
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(screen.queryByText('Disparo Concluído!')).not.toBeInTheDocument();
+  });
+
 });
 
 describe('MessageModal & Sistema de Pills Dinâmicas', () => {
@@ -1211,7 +1220,7 @@ describe('MessagesContainer (Integração Completa)', () => {
     expect(screen.getByTestId('bulk-select-all-btn')).toBeInTheDocument();
     expect(screen.getByTestId('bulk-deselect-all-btn')).toBeInTheDocument();
     expect(screen.getByTestId('bulk-urgency-btn')).toBeInTheDocument();
-    expect(screen.getByTestId('bulk-send-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('bulk-send-btn')).toBeDisabled();
     expect(screen.getByTestId('bulk-delete-btn')).toBeInTheDocument();
 
     // Testa "Marcar todos" -> seleciona todas as 4 mensagens
@@ -1271,6 +1280,28 @@ describe('MessagesContainer (Integração Completa)', () => {
     await waitFor(() => {
       expect(screen.queryByTestId('urgency-dot-notifications')).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('Falhas de persistência na tela restaurada', () => {
+  it('restaura notificações não lidas quando a API rejeita marcar todas', async () => {
+    vi.mocked(messagesApi.marcarTodasNotificacoesLidas).mockRejectedValueOnce(new Error('Falha ao marcar notificações.'));
+    render(<MessagesContainer />);
+    await screen.findAllByTestId('message-item-title');
+    fireEvent.click(screen.getByRole('tab', { name: /notificações/i }));
+    fireEvent.click(screen.getByTestId('mark-all-read-btn'));
+    expect(await screen.findByText('Falha ao marcar notificações.')).toBeInTheDocument();
+    expect(screen.getAllByTestId('notification-unread-dot').length).toBeGreaterThan(0);
+  });
+
+  it('reconsulta os registros reais quando uma exclusão em lote falha', async () => {
+    vi.mocked(messagesApi.executarAcaoEmMassaMensagens).mockRejectedValueOnce(new Error('Falha ao excluir mensagens.'));
+    render(<MessagesContainer />);
+    await screen.findAllByTestId('message-item-title');
+    fireEvent.click(screen.getByTestId('select-message-msg-1'));
+    fireEvent.click(screen.getByTestId('bulk-delete-btn'));
+    expect(await screen.findByText('Falha ao excluir mensagens.')).toBeInTheDocument();
+    expect(screen.getByTestId('select-message-msg-1')).toBeInTheDocument();
   });
 });
 

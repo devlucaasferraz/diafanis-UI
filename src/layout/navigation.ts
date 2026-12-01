@@ -15,7 +15,7 @@ const items = [
   { label: 'Prazos', to: '/deadlines', icon: IoTimerOutline },
   { label: 'Atendimento', to: '/triage', icon: IoFolderOutline },
   { label: 'Clientes', to: '/clients', icon: IoPeopleOutline },
-  { label: 'Relacionamento', to: '/messages', icon: IoChatbubblesOutline },
+  { label: 'Mensagens', to: '/messages', icon: IoChatbubblesOutline },
   {
     label: 'Financeiro',
     to: '/financial',

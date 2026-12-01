@@ -109,7 +109,7 @@ títulos/textos à esquerda e a frase lateral fixa “Clareza em cada detalhe.�
 | Atendimento | Esteira Prisma de atendimentos abertos, revisão e pedidos de ajuda | `/api/triagens/`, histórico, revisão e arquivos privados; sem criação ativa de triagem pelo advogado |
 | Acervo do cliente | Dentro de Clientes: arquivos históricos, consulta/download e anexo manual | `/api/documentos/?cliente=…`, sem filtro por coleta ativa ou aprovação |
 | Clientes | PF/PJ, busca por nome/CNPJ, filtros por tipo/cidade/UF e overview lateral | GET/POST/PATCH em `/api/clientes/`; endereço em model próprio, contrato aninhado |
-| Relacionamento | Aniversários do dia, modelos de texto e composição por cliente | Consulta o catálogo de clientes e abre WhatsApp com texto preparado, sem confirmar envio |
+| Mensagens | Tela restaurada de Notificações, Mensagens e Modelos (`c5c2b05`) | CRUD com os contratos existentes; envio automático indisponível |
 | Financeiro | Prisma: recebimentos/despesas, período mensal, abas de visão geral/recebimentos/despesas, gráfico Recharts alimentado por faturas, clientes PF/PJ, status visuais, PDF anual/por intervalo e painel lateral por HTTP | Forma de pagamento, clientes PJ e relatório integrados à API; histórico financeiro completo ainda não implementado |
 | Equipe e convites | Integração real | Perfis, convites de uso único e gestão do escritório |
 | Planos | Placeholder após trial | Sem assinatura, checkout ou cobrança automática |
@@ -232,7 +232,7 @@ do cálculo de colisões dos compromissos temporizados.
 Diagnóstico e limites: [Desempenho do calendário](calendar_performance.md).
 
 
-## Clientes e Relacionamento — entrega de 01/12/2026
+## Clientes e Mensagens — entrega de 01/12/2026
 
 `/clients` usa `ClientsPage` e `ClientTable`, seguindo a tabela/drawer Prisma da
 branch `feature/financeiro-minimalista`: nome com ícone PF/PJ, CPF/CNPJ, telefone e
@@ -258,35 +258,27 @@ antiga que poderia ignorar esses campos; confirmação exige retorno compatível
 Essa migration precisa ser publicada antes do frontend correspondente. Nenhum
 deploy foi feito nesta implementação.
 
-`/messages` usa `RelationshipPage`: sugestões de aniversário, modelos locais de
-texto (Aniversário, Audiência e Data especial), composição e acesso ao WhatsApp.
-Não há cadastro ou edição de clientes dentro dessa tela. Preparar mensagem na
-lista ou no detalhe de Clientes navega para `/messages?clientId=…`, com o mesmo
-cliente selecionado. Um identificador inexistente é tratado explicitamente.
-As duas telas usam `features/clients/api.ts`, incluindo todas as páginas do
-catálogo, validação do contrato e tratamento de erro recuperável.
+`/messages` voltou a usar `MessagesContainer`, a composição de Notificações,
+Mensagens e Modelos do commit `c5c2b05`. A navegação usa Mensagens; Clientes e
+Atendimento permanecem em suas rotas próprias. Preparar mensagem no cadastro
+abre essa tela, sem selecionar automaticamente um destinatário.
 
-A lista de relacionamento prioriza aniversários conforme a data civil de Recife,
-sem duplicar clientes nem exibir seções de sugestões vazias. Os modelos são
-textos editáveis; rascunhos por cliente ficam somente em memória enquanto a tela
-estiver montada. Não há sugestões fictícias de audiência ou reunião. No desktop,
-lista e editor ficam lado a lado; no celular, selecionar cliente alterna para o
-editor, com retorno à busca preservando o rascunho.
+As listas e o CRUD usam os contratos existentes de `/api/notificacoes/`,
+`/api/mensagens/` e `/api/mensagens/modelos/`. A restauração não exige mudança
+nos models nem migration. A API armazena uma mensagem por destinatário; usar
+modelo em lote cria mensagens individuais, não um grupo de destinatários.
+O modelo de notificação mantém sua relação legada `processo` com Documento;
+restaurar a tela não redefine nem converte os vínculos existentes.
 
-Abrir no WhatsApp usa `wa.me` com número brasileiro válido com DDD e texto
-codificado; o usuário conclui o envio na conversa. Copiar trata falhas da área de
-transferência. O bot tem ações visuais desabilitadas para a mensagem individual e para Enviar
-sugestões do dia, junto à lista de sugestões quando houver aniversários. Não há
-previsão de disponibilidade. Nenhuma mensagem é marcada como enviada, agendada
-ou persistida por essa UI. O endpoint legado `enviar` não é chamado. O CRUD legado
-de mensagens/modelos permanece fora dessa rota; notificações internas continuam
-no menu do shell.
+O envio individual e em massa permanece indisponível: o endpoint legado de
+"enviar" apenas grava um timestamp e não comprova entrega por WhatsApp.
+A confirmação visual por temporizador foi removida. Não há alteração na
+central de notificações do shell nem nos pedidos de ajuda de Atendimento.
 
-Navegação, dashboard e cabeçalhos usam `IoPeopleOutline` em Clientes,
-`IoChatbubblesOutline` em Relacionamento e `IoIdCardOutline` em Equipe. A demonstração
-da landing também se chama Relacionamento. `tests/visual/clients.html` permite
-revisão das duas telas e da navegação com dados fictícios de teste; não integra o
-build de produção.
+Navegação e cabeçalhos usam `IoPeopleOutline` em Clientes,
+`IoChatbubblesOutline` em Mensagens e `IoIdCardOutline` em Equipe.
+`tests/visual/clients.html` permite revisão com dados fictícios, sem integrar
+o build de produção. `RelationshipPage` permanece no código, fora da rota operacional.
 
 ### Atendimento e acervo de documentos do cliente
 

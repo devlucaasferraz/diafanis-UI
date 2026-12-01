@@ -3,27 +3,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from '@tanstack/react-router';
 import { ClientsPage } from './ClientsPage';
-import { RelationshipPage } from '@/features/messages/RelationshipPage';
+import { MessagesContainer } from '@/features/messages/MessagesContainer';
+import { listarMensagens, listarModelos, listarNotificacoes } from '@/features/messages/api';
 import { criarDocumentoManual, listarDocumentos } from '@/features/triage/api';
 import type { Documento } from '@/features/triage/types';
 import { createClient, fetchClients, updateClient } from './api';
 
 vi.mock('@/features/triage/api', () => ({ listarDocumentos: vi.fn(), criarDocumentoManual: vi.fn(), obterArquivoDocumento: vi.fn() }));
+vi.mock('@/features/messages/api', () => ({ listarMensagens: vi.fn(), listarModelos: vi.fn(), listarNotificacoes: vi.fn() }));
 vi.mock('./api', () => ({ fetchClients: vi.fn(), createClient: vi.fn(), updateClient: vi.fn() }));
 const clients = [
   { id: '1', name: 'Maria', fullName: 'Maria Oliveira', personType: 'PF' as const, createdAt: '2026-11-20T12:00:00Z', address: { cep: '56300000', logradouro: 'Rua A', numero: '10', complemento: '', bairro: 'Centro', cidade: 'Petrolina', estado: 'PE' }, phone: '87999991234', birthDate: '1990-12-01', cpf: '12345678901' },
   { id: '2', name: 'João', fullName: 'João Santos', personType: 'PF' as const, address: null, phone: '87988881234', birthDate: '', cpf: '' },
 ];
 afterEach(() => { cleanup(); vi.resetAllMocks(); vi.restoreAllMocks(); });
-beforeEach(() => { vi.spyOn(window, 'scrollTo').mockImplementation(() => {}); vi.mocked(fetchClients).mockResolvedValue(clients); vi.mocked(listarDocumentos).mockResolvedValue([]); });
+beforeEach(() => { vi.spyOn(window, 'scrollTo').mockImplementation(() => {}); vi.mocked(fetchClients).mockResolvedValue(clients); vi.mocked(listarDocumentos).mockResolvedValue([]); vi.mocked(listarMensagens).mockResolvedValue([]); vi.mocked(listarModelos).mockResolvedValue([]); vi.mocked(listarNotificacoes).mockResolvedValue([]); });
 
 function renderClients() {
   const root = createRootRoute({ component: Outlet });
   const directory = createRoute({ getParentRoute: () => root, path: '/clients', component: ClientsPage });
   const messages = createRoute({
     getParentRoute: () => root, path: '/messages',
-    validateSearch: (search: Record<string, unknown>) => ({ clientId: typeof search.clientId === 'string' ? search.clientId : undefined }),
-    component: () => <RelationshipPage initialClientId={messages.useSearch().clientId} />,
+    component: MessagesContainer,
   });
   const triage = createRoute({
     getParentRoute: () => root, path: '/triage',
@@ -136,13 +137,13 @@ describe('Cadastro de clientes separado do relacionamento', () => {
     expect(await screen.findByRole('button', { name: 'Ver cadastro de Maria Oliveira' })).toBeInTheDocument();
   });
 
-  it('leva à composição com o mesmo cliente selecionado e dados reais do catálogo', async () => {
+  it('abre a tela restaurada de mensagens a partir do cadastro do cliente', async () => {
     const router = renderClients();
     fireEvent.click(await screen.findByRole('button', { name: 'Ver cadastro de Maria Oliveira' }));
     fireEvent.click(screen.getByRole('link', { name: 'Preparar mensagem' }));
-    expect(await screen.findByRole('heading', { name: 'Relacionamento' })).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { name: 'Maria Oliveira' })).toBeInTheDocument();
-    expect(router.state.location.search).toMatchObject({ clientId: '1' });
+    expect(await screen.findByRole('tab', { name: /Mensagens/ })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Notificações/ })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/messages');
     expect(screen.queryByRole('button', { name: 'Novo cliente' })).not.toBeInTheDocument();
   });
 

@@ -11,7 +11,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { ClientsPage } from '../../src/features/clients/ClientsPage';
-import { RelationshipPage } from '../../src/features/messages/RelationshipPage';
+import { MessagesContainer } from '../../src/features/messages/MessagesContainer';
 import { TriageContainer } from '../../src/features/triage/TriageContainer';
 import '../../src/styles/globals.css';
 import '../../src/styles/prisma.css';
@@ -254,6 +254,9 @@ const triagens = [
 
 window.fetch = async (request, init) => {
   const url = String(request);
+  if (url.includes('/api/notificacoes/')) return new Response(JSON.stringify([{ id: 'note-example', titulo: 'Revisar documentos recebidos', texto: 'Notificação de exemplo para revisar os arquivos do cliente.', prazo: '2026-12-10', lida: false, receptor: 'lawyer-example', processo: null, advogado_assinante: null, created_at: '2026-12-01T12:00:00Z' }]), {status: 200});
+  if (url.includes('/api/mensagens/modelos/')) return new Response(JSON.stringify([{ id: 'template-example', titulo: 'Solicitação de documentos', texto: 'Olá! Segue a lista de documentos necessários para o atendimento.', criador: 'lawyer-example', updated_at: '2026-12-01T12:00:00Z' }]), {status: 200});
+  if (url.includes('/api/mensagens/')) return new Response(JSON.stringify([{ id: 'message-example', titulo: 'Orientações para o atendimento', texto: 'Olá, Maria. Separe seus documentos para a análise do escritório.', urgente: false, destinatario: clients[0].id, destinatario_detalhes: clients[0], remetente: 'lawyer-example', modelo: null, fatura: null, processo: null, data_disparo: '2026-12-02T12:00:00Z', enviado: null, created_at: '2026-12-01T12:00:00Z' }]), {status: 200});
   if (url.includes('/api/triagens/') && url.includes('/historico/')) {
     return new Response(
       JSON.stringify([
@@ -403,7 +406,7 @@ const root = createRootRoute({
       >
         <Link to="/triage">Atendimento</Link>
         <Link to="/clients">Clientes</Link>
-        <Link to="/messages">Relacionamento</Link>
+        <Link to="/messages">Mensagens</Link>
       </nav>
       <Outlet />
     </div>
@@ -438,15 +441,7 @@ const directory = createRoute({
 const messages = createRoute({
   getParentRoute: () => root,
   path: '/messages',
-  validateSearch: (s: Record<string, unknown>) => ({
-    clientId: typeof s.clientId === 'string' ? s.clientId : undefined,
-  }),
-  component: () => (
-    <RelationshipPage
-      key={messages.useSearch().clientId}
-      initialClientId={messages.useSearch().clientId}
-    />
-  ),
+  component: MessagesContainer,
 });
 
 const router = createRouter({

@@ -269,16 +269,9 @@ export async function alternarUrgenciaMensagem(
   };
 }
 
-/** Registra o disparo de uma mensagem (`POST /api/mensagens/:id/enviar/`). */
-export async function enviarMensagem(id: string): Promise<void> {
-  const response = await fetchWithFallback(`/api/mensagens/${id}/enviar/`, {
-    method: 'POST',
-    headers: { Accept: 'application/json' },
-  });
-
-  if (!response.ok) {
-    throw new Error(await parseErrorMessage(response));
-  }
+/** Não registra envio enquanto não existir um provedor de entrega real. */
+export async function enviarMensagem(_id: string): Promise<void> {
+  throw new Error('O envio automático ainda não está disponível.');
 }
 
 /** Exclui uma mensagem (`DELETE /api/mensagens/:id/`). */

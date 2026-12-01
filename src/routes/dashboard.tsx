@@ -31,8 +31,8 @@ const allModules = [
     requiresTeam: false,
   },
   {
-    name: 'Relacionamento',
-    description: 'Prepare mensagens e continue o atendimento pelo WhatsApp.',
+    name: 'Mensagens',
+    description: 'Consulte notificações, mensagens e modelos.',
     to: '/messages' as const,
     icon: IoChatbubblesOutline,
     requiresFinancial: false,
