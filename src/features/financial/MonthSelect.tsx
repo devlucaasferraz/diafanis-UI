@@ -53,7 +53,7 @@ export function MonthSelect({
         </DropdownMenuTrigger>
         <DropdownMenuContent
           className="prisma-theme finance-month-menu"
-          align="end"
+          align="center"
         >
           <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
             {['all', ...months].map((month) => (
