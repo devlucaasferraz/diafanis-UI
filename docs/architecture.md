@@ -32,7 +32,8 @@ src/
     calendar/          Agenda semanal/mensal e CRUD integrados à API
     deadlines/         Calculadora Prisma com simulação e persistência pela API
     triage/            Central de documentos integrada à API; coleta manual e arquivos privados
-    messages/          Mensagens, modelos e notificações simuladas
+    clients/           Cadastro, consulta e edição de clientes pela API
+    messages/          Relacionamento, composição de texto e acesso ao WhatsApp
     financial/         Integração de clientes e faturas com a API
     team/              Equipe e convites integrados à API
     plans/             Placeholder de planos; sem cobrança integrada
@@ -56,7 +57,7 @@ src/
 
 As rotas `/`, `/sobre-nos`, `/login`, `/cadastro`, `/esqueci-senha` e `/redefinir-senha` são renderizadas sem o shell operacional. A decisão está em `src/routes/__root.tsx`.
 
-As rotas `/dashboard`, `/calendar`, `/deadlines`, `/triage`, `/messages`, `/financial` e `/equipe` usam o shell Prisma, com sidebar, header e menu mobile. `/planos` é renderizada fora desse shell. A composição interna dos módulos, exceto calendário e prazos, ainda aguarda migração por feature.
+As rotas `/dashboard`, `/calendar`, `/deadlines`, `/triage`, `/clients`, `/messages`, `/financial` e `/equipe` usam o shell Prisma, com sidebar, header e menu mobile. `/planos` é renderizada fora desse shell. Clientes e Relacionamento também têm composições próprias na identidade Prisma; os demais módulos seguem a migração por feature.
 
 O `AuthProvider` consulta `/api/auth/me/` para hidratar a sessão por cookie HttpOnly.
 As rotas operacionais exigem autenticação e trial ativo; financeiro e equipe também
@@ -106,7 +107,8 @@ títulos/textos à esquerda e a frase lateral fixa “Clareza em cada detalhe.�
 | Calendário | Prisma: semana/mês, detalhes estruturados, enum e CRUD HTTP | Usa `/api/eventos/` com permissões, filtros e paginação; lembretes ainda pendentes |
 | Prazos | Prisma: Petrolina/TJPE e Juazeiro/TJBA, cálculo HTTP, memória e salvamento com evento vinculado | Usa feriados cadastrados; faltam fonte/cobertura versionada, idempotência e homologação do motor |
 | Documentos/triagem | Integração de clientes, processos, sessões, revisão e upload/download privados com a API | Fluxo manual real na branch; envio automático desabilitado sem integração WhatsApp |
-| Relacionamento/mensagens | Exemplos e estado local | CRUD de mensagens/modelos existe; ação `enviar` só altera timestamp, sem provedor |
+| Clientes | PF/PJ, busca por nome/CNPJ, filtros por tipo/cidade/UF e overview lateral | GET/POST/PATCH em `/api/clientes/`; endereço em model próprio, contrato aninhado |
+| Relacionamento | Aniversários do dia, modelos de texto e composição por cliente | Consulta o catálogo de clientes e abre WhatsApp com texto preparado, sem confirmar envio |
 | Financeiro | Faturas/clientes por HTTP; resumo/filtros na UI | CRUD real; método/histórico de recebimento e agregado por período ainda faltam |
 | Equipe e convites | Integração real | Perfis, convites de uso único e gestão do escritório |
 | Planos | Placeholder após trial | Sem assinatura, checkout ou cobrança automática |
@@ -224,3 +226,60 @@ os layouts semanais são calculados uma vez por conjunto de dados. A visão de d
 todo fica em uma faixa horizontal separada acima dos horários; não participa
 do cálculo de colisões dos compromissos temporizados.
 Diagnóstico e limites: [Desempenho do calendário](calendar_performance.md).
+
+
+## Clientes e Relacionamento — entrega de 01/12/2026
+
+`/clients` usa `ClientsPage` e `ClientTable`, seguindo a tabela/drawer Prisma da
+branch `feature/financeiro-minimalista`: nome com ícone PF/PJ, CPF/CNPJ, telefone e
+cidade/UF. Nascimento não aparece na listagem. Busca por nome/CNPJ,
+filtros por tipo/cidade/UF reunidos em popover junto à busca e paginação de 10 registros operam sobre o catálogo real,
+carregando todas as páginas da API. Nome e linha abrem o overview em `ClientDrawer`;
+o menu oferece consulta, edição e Preparar mensagem. Telefone tem link de contato.
+
+O mesmo drawer alterna entre overview e `ClientForm`. PF usa CPF e nascimento
+opcional em Dados complementares; PJ usa razão social/CNPJ sem enviar CPF ou
+nascimento. O endereço é objeto aninhado (`endereco`) persistido em model
+`Endereco`, com CEP, logradouro, número, complemento, bairro, cidade e estado.
+O overview mostra documento, contato, endereço e datas de cadastro/atualização.
+Não há exclusão de clientes nesta entrega.
+
+A API correspondente está na branch `feature/cadastro-clientes`, baseada no contrato PF/PJ de `feature/formas-pagamento`.
+A migration `clientes.0007_endereco` cria a relação opcional um-para-um e RLS
+nativo derivado do escritório do cliente, preservando dados existentes.
+Cliente/endereço são salvos em transação; PATCH omitido preserva endereço e
+`endereco: null` o remove. O escritório é definido pela sessão/API.
+A UI verifica metadados de suporte antes de enviar PJ ou endereço a uma API
+antiga que poderia ignorar esses campos; confirmação exige retorno compatível.
+Essa migration precisa ser publicada antes do frontend correspondente. Nenhum
+deploy foi feito nesta implementação.
+
+`/messages` usa `RelationshipPage`: sugestões de aniversário, modelos locais de
+texto (Aniversário, Audiência e Data especial), composição e acesso ao WhatsApp.
+Não há cadastro ou edição de clientes dentro dessa tela. Preparar mensagem na
+lista ou no detalhe de Clientes navega para `/messages?clientId=…`, com o mesmo
+cliente selecionado. Um identificador inexistente é tratado explicitamente.
+As duas telas usam `features/clients/api.ts`, incluindo todas as páginas do
+catálogo, validação do contrato e tratamento de erro recuperável.
+
+A lista de relacionamento prioriza aniversários conforme a data civil de Recife,
+sem duplicar clientes nem exibir seções de sugestões vazias. Os modelos são
+textos editáveis; rascunhos por cliente ficam somente em memória enquanto a tela
+estiver montada. Não há sugestões fictícias de audiência ou reunião. No desktop,
+lista e editor ficam lado a lado; no celular, selecionar cliente alterna para o
+editor, com retorno à busca preservando o rascunho.
+
+Abrir no WhatsApp usa `wa.me` com número brasileiro válido com DDD e texto
+codificado; o usuário conclui o envio na conversa. Copiar trata falhas da área de
+transferência. O bot tem ações visuais desabilitadas para a mensagem individual e para Enviar
+sugestões do dia, junto à lista de sugestões quando houver aniversários. Não há
+previsão de disponibilidade. Nenhuma mensagem é marcada como enviada, agendada
+ou persistida por essa UI. O endpoint legado `enviar` não é chamado. O CRUD legado
+de mensagens/modelos permanece fora dessa rota; notificações internas continuam
+no menu do shell.
+
+Navegação, dashboard e cabeçalhos usam `IoPeopleOutline` em Clientes,
+`IoChatbubblesOutline` em Relacionamento e `IoIdCardOutline` em Equipe. A demonstração
+da landing também se chama Relacionamento. `tests/visual/clients.html` permite
+revisão das duas telas e da navegação com dados fictícios de teste; não integra o
+build de produção.

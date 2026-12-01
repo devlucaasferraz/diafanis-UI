@@ -1,0 +1,58 @@
+@import '../clients/clients.css';
+.clients-page { color: #e4e4e4; font-family: Manrope, sans-serif; }
+.clients-workspace { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 48px; align-items: start; }
+.clients-sidebar { min-width: 0; }
+.clients-search { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 10px 12px; background: #ffffff04; border-radius: 7px; color: #aaa; }
+.clients-search input { min-width: 0; width: 100%; background: transparent; color: #e4e4e4; border: 0; outline: none; font-size: 13px; }
+.clients-search:focus-within { outline: 2px solid #a9d4bd; outline-offset: 3px; }
+.clients-list { margin-top: 12px; max-height: max(360px, calc(100dvh - 250px)); overflow-y: auto; scrollbar-width: thin; }
+.clients-sidebar h2 { margin: 20px 12px 10px; font-size: 12px; font-weight: 500; color: #aaa; }
+.clients-person { display: flex; width: 100%; gap: 14px; align-items: center; padding: 14px 12px; border-radius: 7px; text-align: left; }
+.clients-person > svg { color: #aaa; flex-shrink: 0; }
+.clients-person span { min-width: 0; }
+.clients-person strong { display: block; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
+.clients-person small { display: block; margin-top: 5px; color: #aaa; font-size: 12px; }
+.clients-person:hover { background: #ffffff04; }
+.clients-person.is-selected { background: #ffffff08; }
+.clients-suggestions .clients-person > svg { color: #b8cebe; }
+.clients-state { color: #aaa; font-size: 13px; line-height: 1.7; padding: 20px 12px; }
+.clients-state button { margin-top: 14px; }
+.clients-detail { min-width: 0; max-width: 800px; }
+.clients-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 400px; gap: 20px; color: #929592; }
+.clients-empty h2 { font-size: 16px; font-weight: 400; }
+.clients-detail-header { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.clients-avatar { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; background: #ffffff08; font-size: 12px; }
+.clients-detail-header h2 { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
+.clients-detail-header h2:focus { outline: none; }
+.clients-detail-header p { font-size: 12px; color: #aaa; margin-top: 5px; }
+.clients-composer { padding-top: 28px; }
+.clients-presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.clients-presets button { min-height: 44px; padding: 8px 14px; border-radius: 6px; color: #aaa; font-size: 12px; }
+.clients-presets button:hover { color: #e4e4e4; }
+.clients-presets button[aria-pressed=true] { color: #e4e4e4; background: #ffffff08; }
+.clients-composer textarea { display: block; width: 100%; min-height: 260px; resize: vertical; border: 0; border-radius: 10px; background: #ffffff04; padding: 20px; color: #e4e4e4; font-size: 14px; line-height: 1.8; }
+.clients-actions { display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap; padding-top: 20px; }
+.clients-copy { margin-right: auto; border: 0; padding: 10px; }
+.clients-bot { border: 0; }
+.clients-page button:focus-visible, .clients-page a:focus-visible, .clients-page textarea:focus-visible { outline: 2px solid #a9d4bd; outline-offset: 3px; }
+.clients-warning { font-size: 12px; color: #e4c491; line-height: 1.7; margin-top: 12px; }
+.clients-copy-status { color: #bfd8c8; font-size: 12px; margin-top: 12px; }
+.clients-back { display: none; }
+@media (max-width: 760px) {
+  .clients-workspace { display: block; }
+  .clients-list { max-height: none; }
+  .clients-detail { display: none; }
+  .clients-page[data-detail-open=true] .clients-sidebar { display: none; }
+  .clients-page[data-detail-open=true] .clients-detail { display: block; }
+  .clients-back { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; margin: -12px 0 16px; font-size: 13px; color: #aaa; }
+  .clients-composer { padding-top: 20px; }
+  .clients-composer textarea { min-height: 240px; }
+  .clients-presets { gap: 0; }
+  .clients-presets button { flex-grow: 1; padding: 8px 10px; }
+  .clients-actions { gap: 4px; }
+  .clients-actions .clients-primary { flex-grow: 1; }
+  .clients-button { padding-left: 12px; padding-right: 12px; }
+}
+
+.clients-daily-dispatch { width: 100%; min-height: 46px; margin: 16px 0 8px; background: #e4e4e4; border-color: #e4e4e4; color: #181818; font-weight: 500; }
+.clients-daily-dispatch:disabled { opacity: 1; }

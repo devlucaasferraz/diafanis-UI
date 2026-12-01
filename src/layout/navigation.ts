@@ -3,9 +3,10 @@ import {
   IoCalendarOutline,
   IoTimerOutline,
   IoFolderOutline,
-  IoChatbubblesOutline,
+  IoIdCardOutline,
   IoWalletOutline,
   IoPeopleOutline,
+  IoChatbubblesOutline,
 } from 'react-icons/io5';
 import type { AuthContextValue } from '@/features/auth/AuthContext';
 const items = [
@@ -13,14 +14,15 @@ const items = [
   { label: 'Calendário', to: '/calendar', icon: IoCalendarOutline },
   { label: 'Prazos', to: '/deadlines', icon: IoTimerOutline },
   { label: 'Documentos', to: '/triage', icon: IoFolderOutline },
-  { label: 'Mensagens', to: '/messages', icon: IoChatbubblesOutline },
+  { label: 'Clientes', to: '/clients', icon: IoPeopleOutline },
+  { label: 'Relacionamento', to: '/messages', icon: IoChatbubblesOutline },
   {
     label: 'Financeiro',
     to: '/financial',
     icon: IoWalletOutline,
     financial: true,
   },
-  { label: 'Equipe', to: '/equipe', icon: IoPeopleOutline, team: true },
+  { label: 'Equipe', to: '/equipe', icon: IoIdCardOutline, team: true },
 ];
 export function getNavigation(
   auth: Pick<AuthContextValue, 'canAccessFinancial' | 'canManageTeam'>,
