@@ -52,6 +52,24 @@ A fonte da nova identidade é **Manrope**, carregada em `landing.css` nos pesos 
 
 Radix/shadcn continua sendo uma base técnica de composição e acessibilidade. Sua presença não exige manter a aparência anterior. `GlassPanel`, `Button` e `BrandLogo` existentes devem ser avaliados durante a migração; a adoção do símbolo novo, isoladamente, não significa que o componente inteiro já segue a nova identidade.
 
+## Cabeçalhos das funcionalidades
+
+As telas operacionais usam `features/ui/page-header.tsx` e a classe
+`feature-page`. O título ocupa a área do shell diretamente, sem moldura, fundo
+próprio ou barra de janela interna. Páginas públicas e autenticação mantêm sua
+composição própria.
+
+- Recuo único: 28px no desktop e 20px vertical/16px horizontal até 760px.
+- Título Manrope, peso 400, 30px no desktop e 25px no celular; linha 1.2.
+- Ionicon de 24px à esquerda, em cinza neutro, alinhado ao título; intervalo 12px
+  no desktop e 10px no celular. Reutilizar o símbolo da navegação da funcionalidade.
+- Ações à direita, com quebra de linha no celular; contexto opcional abaixo do
+  título. Não inserir etiquetas ou subtítulos acima que desloquem seu alinhamento.
+- Espaço de 28px entre cabeçalho e conteúdo. Evitar regras locais que redefinam a
+  tipografia/recuo do cabeçalho em cada feature.
+- Abas e filtros ficam depois do cabeçalho. Em Mensagens, a aba ativa define o
+  título/ícone/ação do mesmo cabeçalho, preservando uma única hierarquia principal.
+
 ## Movimento, responsividade e acessibilidade
 
 - Reservar efeitos de luz, prisma e cenas animadas para contextos em que contribuam para a comunicação.
@@ -115,8 +133,10 @@ Critérios de aceite incluem estados reais e autorização, além do print visua
 | --- | --- |
 | Landing e Sobre nós | Referências vigentes da nova UI |
 | Autenticação | Cadastro/recovery e e-mails revisados e aprovados; preservar a composição dos campos e o alinhamento à esquerda |
-| Dashboard, calendário, prazos, triagem, mensagens e financeiro | Migração visual pendente; não usar como referência estética para novas telas |
-| Sidebar e header internos | Estrutura existente a adaptar à nova identidade |
+| Calendário | Primeira implementação Prisma: semana/mês e detalhes flutuantes; revisão visual desktop/mobile pendente |
+| Prazos | Calculadora Prisma com formulário lateral, faixa de dias e resultado pela API; cobertura oficial ainda não verificada |
+| Dashboard, triagem, mensagens e financeiro | Composições legadas; migração por feature pendente |
+| Sidebar e header internos | Shell Prisma com navegação compartilhada, menus e três modos de sidebar |
 
 Ao migrar uma feature:
 
@@ -127,3 +147,116 @@ Ao migrar uma feature:
 5. Conferir desktop, mobile, teclado, movimento reduzido e estados de carregamento, vazio, erro e sucesso.
 
 As imagens em `references/` são referências históricas da PoC. Em decisões de identidade visual, prevalecem as páginas institucionais atuais e este documento.
+
+## Tokens operacionais Prisma
+
+A primeira fatia usa `.prisma-theme` em `styles/prisma.css`: canvas `#151515`,
+moldura superior/lateral `#111111`, superfície `#202020`, borda `#343434`, texto próximo de
+`#e6e6e3`, secundário `#aaaba7` e foco verde acinzentado. Manrope, raio de 7px,
+marca de 26px e wordmark de 25px seguem o protótipo aprovado. Os tokens HSL
+alimentam os componentes shadcn existentes. Portais recebem a mesma classe
+explicitamente, preservando o tema fora da árvore visual do shell. Landing e
+páginas de autenticação mantêm os próprios estilos.
+
+Botões, menus, avatar, checkbox, Sheet, Dialog, Input e Popover ficam em
+`features/ui`; componentes novos usam Ionicons de `react-icons/io5` por padrão, com Lucide nas exceções documentadas. A agenda não
+reutiliza o visual de GlassPanel. Alternativas claro/preto do protótipo ainda não
+são temas operacionais implementados. A aplicação de tokens nos módulos legados
+não conclui sua migração visual.
+
+A inspeção visual em navegador e os prints desktop/mobile desta fatia permanecem
+pendentes: a sessão de implementação não disponibilizou acesso ao navegador.
+Os testes DOM não substituem essa revisão.
+
+
+### Moldura integrada do shell
+
+Topo e lateral compartilham `--shell-background` e não têm divisor entre si.
+O conteúdo operacional fica numa superfície com borda discreta e raio de 16px
+(14px em telas menores), com respiro lateral/inferior. A lateral expandida usa
+224px e o trilho retraído 64px. A organização fica no rodapé da sidebar,
+inclusive no modo retraído e no drawer mobile. No trilho, marca, organização e links usam alvos de
+44px centralizados no mesmo eixo. O toggle usa `PanelLeft` do Lucide, com tamanho de 22px e `strokeWidth={1.5}`,
+sem rotações ou traços acrescentados. O símbolo permanece constante nos três modos,
+com rótulo acessível indicando o estado e a próxima ação.
+
+Ionicons permanece como biblioteca principal do shell e do calendário Prisma.
+Lucide é a biblioteca complementar para símbolos sem equivalente adequado no
+Ionicons. Componentes legados, landing e autenticação ainda precisam de revisão
+por tela para aplicar essa escolha de modo consistente.
+
+
+No autohide, o painel revelado usa a mesma moldura dos modos fixo e retraído,
+sem divisória vertical nem sombra própria. Durante a abertura, o workspace
+acompanha a largura do painel para manter o canto arredondado do conteúdo visível;
+ao ocultar, a área de conteúdo recupera o recuo esquerdo de 10px. Em telas menores,
+permanece o drawer mobile e o recuo de 8px.
+
+
+A navegação lateral e o breadcrumb do topo usam 14px; a organização usa 13px.
+Para contas `ADMIN`, a organização exibida é Diafanís, tanto na lateral quanto
+no menu da conta. Os demais perfis continuam exibindo o escritório da sessão.
+Essa apresentação não altera o vínculo de escritório nem as permissões da API.
+
+
+### Biblioteca complementar de ícones
+
+| Opção | Avaliação para o projeto |
+| --- | --- |
+| [Lucide](https://lucide.dev/icons/panel-left) | Escolhida: já instalada, possui o PanelLeft exato da referência e permite ajustar o traço para combinar com os contornos do Ionicons. |
+| [Phosphor](https://github.com/phosphor-icons/react) | Alternativa com vários pesos; não adotada nesta etapa, pois acrescentaria outra dependência sem necessidade para o caso atual. |
+
+Consultar primeiro Ionicons; usar Lucide quando faltar uma representação semântica
+adequada. Preferir imports nomeados, mesma cor/tamanho dos ícones vizinhos e traço
+de 1.5 no Lucide para esta linguagem outline. Não compor ícones com linhas em CSS
+nem girar símbolos de outro significado para contornar lacunas do catálogo.
+Novas exceções devem registrar componente e finalidade; a primeira é PanelLeft,
+para alternar os três modos da sidebar, mantendo o mesmo desenho entre modos.
+
+### Contexto de mês no calendário
+
+O título capitaliza apenas a inicial do mês (ex.: Novembro de 2026), preservando
+o formato pt-BR. Na visão do mês atual, dias adjacentes têm fundo #0d0d0d e
+números #8c8e87. Em outros meses, todos os dias usam a mesma apresentação,
+inclusive os que completam a grade. Não há abreviações de mês nas células.
+Eventos e criação nesses dias continuam acessíveis. O dia atual é destacado
+apenas na visão do próprio mês atual.
+
+
+### Cadastro de eventos
+
+O seletor de tipo usa menu radio shadcn/Radix com ícone por categoria e rolagem
+interna limitada à área disponível da tela. O catálogo e as fontes da pesquisa
+estão em [Tipos de evento](calendar_event_types.md). Os mesmos ícones aparecem
+nos detalhes do compromisso. A balança jurídica usa Scale do Lucide.
+
+A toolbar não exibe mais o botão Hoje; a grade preserva o destaque do dia atual.
+Novo evento fica branco, com texto/ícone escuros, no hover e no foco de teclado.
+
+
+### Eventos de dia todo na semana
+
+Eventos de dia todo ficam numa faixa horizontal abaixo das datas e acima da
+linha de horários. As colunas dos sete dias mantêm larguras iguais. Eventos de
+dia todo empilham por dia; listas maiores que duas linhas têm rolagem interna.
+Eles não dividem a largura da coluna com eventos temporizados.
+Os blocos usam fundo discreto, borda suave e título com até duas linhas.
+Conflitos ocupam um resumo na largura inteira do dia, com títulos empilhados e
+quantidade excedente. O clique abre a lista de todos os eventos; cada item abre
+seus próprios detalhes. Compromissos isolados preservam título e horário.
+Ícones, descrição,
+responsável e ações ficam nos detalhes flutuantes ao clicar.
+
+A grade aparece imediatamente ao navegar, com um indicador discreto junto ao
+mês enquanto os eventos são carregados. O estado vazio só é anunciado após uma
+resposta válida; uma falha HTTP continua sendo apresentada como erro.
+
+### Transição entre períodos
+
+A troca de semana/mês usa Motion (pacote framer-motion já instalado), em
+CalendarTransition: entrada de 180ms com rotação Y de até 6° e deslocamento de
+12px conforme a direção das setas. A troca de modo usa apenas um fade curto.
+O primeiro desenho não anima. `prefers-reduced-motion` desativa rotação,
+deslocamento e transição. Não há espera por animação de saída nem por resposta
+HTTP, e a chegada dos eventos não repete a rotação. Somente a grade é animada;
+toolbar, foco dos controles e moldura permanecem estáveis.

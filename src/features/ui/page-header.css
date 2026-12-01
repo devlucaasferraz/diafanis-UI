@@ -1,0 +1,82 @@
+.feature-page {
+  min-width: 0;
+  padding: 28px;
+}
+.feature-page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin: 0 0 28px;
+}
+.feature-page-heading {
+  min-width: 0;
+}
+.feature-page-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 40px;
+}
+.feature-page-title > svg {
+  margin-top: 8px;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  color: #b4b4b4;
+}
+.feature-page-header .feature-page-title h1 {
+  margin: 0;
+  padding-top: 2px;
+  font-family: Manrope, sans-serif;
+  font-size: 30px;
+  font-weight: 400;
+  letter-spacing: -1.2px;
+  line-height: 1.2;
+  color: #e4e4e4;
+  overflow-wrap: anywhere;
+}
+.feature-page-description {
+  margin: 6px 0 0 36px;
+  color: #a6a6a6;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.feature-page-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  min-height: 40px;
+  flex-shrink: 0;
+}
+.feature-page > .feature-page-header {
+  margin-top: 0;
+}
+.feature-page > .feature-page-header + * {
+  margin-top: 0;
+}
+@media (max-width: 760px) {
+  .feature-page {
+    padding: 20px 16px;
+  }
+  .feature-page-header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .feature-page-header .feature-page-title h1 {
+    font-size: 25px;
+    letter-spacing: -1px;
+    padding-top: 5px;
+  }
+  .feature-page-title {
+    gap: 10px;
+  }
+  .feature-page-description {
+    margin-left: 34px;
+  }
+  .feature-page-actions {
+    justify-content: flex-start;
+  }
+}

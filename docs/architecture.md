@@ -1,13 +1,13 @@
 # Arquitetura Frontend — Diafanís
 
-Referência: 29/11/2026. Este documento descreve o estado observado no código.
+Referência: 30/11/2026. Este documento descreve o estado observado no código.
 O [system design](system_design.md) define o alvo e o [plano de implementação](implementation_plan.md) organiza a evolução; propostas nesses documentos ainda não são recursos disponíveis.
 
 ## Contexto e direção
 
 O Diafanís é uma PoC de gestão para escritórios de advocacia, com foco regional em Petrolina/PE e Juazeiro/BA. O workspace reúne dois repositórios independentes: `diafanis-UI` (frontend) e `diafanis-api` (Django REST Framework).
 
-**A landing page e a página Sobre nós definem a nova identidade visual do produto.** As features internas ainda carregam o visual anterior e precisam ser migradas. A separação entre páginas públicas e aplicação operacional é estrutural; a diferença de identidade atual é transitória.
+**A landing page e a página Sobre nós definem a nova identidade visual do produto.** O shell e o calendário iniciam a migração Prisma; os demais módulos ainda carregam composições anteriores. A separação entre páginas públicas e aplicação operacional é estrutural; a diferença de identidade atual é transitória.
 
 Consulte o [design system](design_system.md) antes de criar ou alterar interfaces. Os antigos prompts baseados em azul, Inter/Plus Jakarta Sans e `GlassPanel` não são mais a especificação visual vigente.
 
@@ -29,8 +29,8 @@ src/
     landing/           Landing e demonstrações da nova identidade
     about/             Sobre nós e componentes visuais associados
     auth/              Login, cadastro e recuperação de senha
-    calendar/          Calendário e eventos locais
-    deadlines/         Simulador de prazos
+    calendar/          Agenda semanal/mensal e CRUD integrados à API
+    deadlines/         Calculadora Prisma com simulação e persistência pela API
     triage/            Central de documentos integrada à API; coleta manual e arquivos privados
     messages/          Mensagens, modelos e notificações simuladas
     financial/         Integração de clientes e faturas com a API
@@ -39,7 +39,7 @@ src/
     events/            Diálogo compartilhado de evento
     ui/                Componentes reutilizáveis e elementos da marca
   shared/              Utilitários compartilhados
-  styles/              CSS e tokens globais da interface anterior
+  styles/              CSS global e tokens isolados do shell Prisma
 ```
 
 `docs/` registra requisitos e diretrizes. `references/` contém imagens e protótipos históricos. `public/media/` contém mídia institucional e seu arquivo de fontes.
@@ -56,7 +56,7 @@ src/
 
 As rotas `/`, `/sobre-nos`, `/login`, `/cadastro`, `/esqueci-senha` e `/redefinir-senha` são renderizadas sem o shell operacional. A decisão está em `src/routes/__root.tsx`.
 
-As rotas `/dashboard`, `/calendar`, `/deadlines`, `/triage`, `/messages`, `/financial`, `/equipe` e `/planos` usam sidebar, header e menu mobile. Esse shell ainda pertence ao visual anterior e faz parte da migração.
+As rotas `/dashboard`, `/calendar`, `/deadlines`, `/triage`, `/messages`, `/financial` e `/equipe` usam o shell Prisma, com sidebar, header e menu mobile. `/planos` é renderizada fora desse shell. A composição interna dos módulos, exceto calendário e prazos, ainda aguarda migração por feature.
 
 O `AuthProvider` consulta `/api/auth/me/` para hidratar a sessão por cookie HttpOnly.
 As rotas operacionais exigem autenticação e trial ativo; financeiro e equipe também
@@ -103,8 +103,8 @@ títulos/textos à esquerda e a frase lateral fixa “Clareza em cada detalhe.�
 | Módulo | Interface atual | API atual / lacuna |
 | --- | --- | --- |
 | Dashboard | Atalhos | Sem agregado gerencial integrado |
-| Calendário | Exemplos e localStorage; grade mensal de setembro/2026 | CRUD real de `Evento` e filtros existem; tela não os usa |
-| Prazos | Cálculo local de fins de semana; agenda via localStorage | Motor com feriados cadastrados, memória, simulação e evento vinculado existe; falta integrar e homologar |
+| Calendário | Prisma: semana/mês, detalhes estruturados, enum e CRUD HTTP | Usa `/api/eventos/` com permissões, filtros e paginação; lembretes ainda pendentes |
+| Prazos | Prisma: Petrolina/TJPE e Juazeiro/TJBA, cálculo HTTP, memória e salvamento com evento vinculado | Usa feriados cadastrados; faltam fonte/cobertura versionada, idempotência e homologação do motor |
 | Documentos/triagem | Integração de clientes, processos, sessões, revisão e upload/download privados com a API | Fluxo manual real na branch; envio automático desabilitado sem integração WhatsApp |
 | Relacionamento/mensagens | Exemplos e estado local | CRUD de mensagens/modelos existe; ação `enviar` só altera timestamp, sem provedor |
 | Financeiro | Faturas/clientes por HTTP; resumo/filtros na UI | CRUD real; método/histórico de recebimento e agregado por período ainda faltam |
@@ -112,9 +112,18 @@ títulos/textos à esquerda e a frase lateral fixa “Clareza em cada detalhe.�
 | Planos | Placeholder após trial | Sem assinatura, checkout ou cobrança automática |
 | WhatsApp/bot | Apenas demonstração | Não existe integração, worker nem pipeline de webhook nestes repositórios; confirmado pelo produto |
 
-O simulador **da UI operacional** exclui apenas sábados e domingos na contagem útil. Feriados e suspensões não são calculados. O backend já considera feriados/suspensões cadastrados, mas isso não fornece
-calendários automaticamente atualizados nem garante regras homologadas. As quatro
-divergências conhecidas na suíte de prazos precisam ser reavaliadas antes da integração.
+A calculadora operacional de prazos usa `/api/comarcas/`,
+`/api/prazos/simular/` e `/api/prazos/`; não calcula vencimento localmente nem grava
+agenda em localStorage. O backend considera os feriados/suspensões cadastrados;
+isso não fornece calendários automaticamente atualizados ou regras homologadas.
+As fontes e os limites da base manual estão documentados no repositório. A apresentação diária reconstrói
+a regra atual a partir da memória resumida, sem escolher uma nova data final.
+A entrega para a apresentação usa a base anual de 2026 mantida manualmente no
+backend e permite salvar o prazo com evento vinculado. Não há selo ou bloqueio de
+homologação na UI por decisão do produto. Atualização automática e os controles
+completos de cobertura/homologação continuam pendentes. Processo e escolha de outro responsável ainda não estão nesta UI.
+As divergências conhecidas na suíte de prazos precisam ser reavaliadas antes da
+homologação. Fontes e evolução proposta: [calendários judiciais](judicial_calendar_sync.md).
 Demonstrações institucionais não devem ser interpretadas como evidência de capacidades implementadas nos módulos.
 
 Há confirmação fictícia também no backend: `mensagens/views.py::enviar` marca
@@ -151,3 +160,67 @@ yarn test
 `yarn build` executa TypeScript e a build do Vite. `yarn test` executa os testes automatizados. Ainda não há script ou configuração de ESLint/Prettier no repositório; não assumir que essas verificações estão disponíveis.
 
 Para mudanças de UI, complementar os testes aplicáveis com inspeção visual de desktop e mobile. O sucesso dos testes não comprova a migração visual ou a integração dos fluxos simulados.
+
+## Primeira fatia Prisma: shell e agenda
+
+O shell em `layout/` usa navegação compartilhada entre desktop/mobile e preserva
+as permissões da sessão. `SidebarContext` guarda somente a preferência visual
+(fixa, trilho de ícones ou autohide); o botão mantém o mesmo Ionicon nos três modos.
+A área autohide pode ser revelada por mouse, foco ou clique e fechada por Escape.
+Conta e notificações usam menus shadcn/Radix; perfil e configurações estão
+indisponíveis. Logout continua usando a sessão real. A consulta de notificações
+fica em `features/notifications`, filtra o receptor atual e trata erros reais.
+
+`CalendarContainer` compõe toolbar, semana, mês, detalhes e formulário. HTTP e
+validação de contratos ficam em `calendar/api.ts` e `calendar-api.types.ts`;
+`useCalendarEvents` gerencia cancelamento, recarga e estados. Cálculos puros de
+datas e colisões ficam em `calendar-dates.ts` e `calendar-layout.ts`. O CSS da
+agenda fica na própria feature. Não há leitura de agenda do localStorage nem
+fallback para os exemplos antigos. Componentes antigos de calendário continuam
+apenas como legado e fixtures de testes; a rota usa o novo container.
+
+A grade inclui sete dias, eventos de dia inteiro e segmentação por dia de eventos
+longos. Altura/posição usam minutos exatos; eventos menores que 20 minutos têm
+alvo visual mínimo, com faixa de duração proporcional e detalhes completos ao
+abrir. Colisões consideram também esse alvo mínimo. Datas seguem o fuso do
+navegador e são transmitidas em ISO/UTC; a configuração de fuso por escritório
+continua pendente. O formulário permite início/término em dias diferentes.
+
+A API expõe cliente, processo e responsável quando associados ao evento. Local
+continua fora do contrato. O detalhe flutuante mostra o ícone ao lado do título e campos
+estruturados para prazos. Eventos comuns oferecem edição e exclusão com confirmação;
+erros da API preservam o formulário e os dados na grade. As capacidades retornadas
+pela API e o perfil limitam as ações. Prazos vinculados são gerenciados no módulo
+Prazos, cuja UI ainda precisa de integração; lembretes continuam pendentes.
+
+`CalendarActionsContext` liga cards às mutações de `useCalendarEvents` sem acoplar
+as grades ao HTTP. `AgendaEventForm` atende criação e edição; `DeleteEventDialog`
+exige confirmação e aguarda persistência. As mutações só alteram a grade após
+sucesso e invalidam os outros intervalos em cache.
+
+O enum `EventType` e seus rótulos são gerados a partir de `core.enums.TipoEvento`
+da API. `EventTypePicker` usa RadioItem shadcn/Radix; `EventTypeIcon` reutiliza o mapa
+de ícones no seletor e nos detalhes flutuantes. Os blocos das grades semanal e
+mensal preservam a composição anterior, sem ícones ou dados adicionais.
+Fontes, categorias e limites estão em [Tipos de evento](calendar_event_types.md).
+
+
+## Atualização e desempenho da agenda
+
+A grade não depende da conclusão do fetch para ser desenhada; loading fica no
+indicador da toolbar. `useCalendarEvents` usa `CalendarRangeCache` exclusivamente
+em memória por montagem/conta/escritório/perfil, com TTL de 30 segundos e até oito
+intervalos recentes. Um mês já carregado pode atender semanas contidas nele.
+As respostas de intervalos anteriores são canceladas e não substituem os dados
+visíveis. Após confirmação de criação pela API, o evento retornado é aplicado ao
+intervalo atual e os demais caches são invalidados. Se o intervalo ainda estiver
+carregando ou tiver erro, uma leitura completa é necessária. Retry ignora o cache.
+Não há sincronização em tempo real ou polling: alterações feitas por outra sessão
+podem usar dados de cache com até 30 segundos ao consultar um período. Permanecer
+no mesmo período não dispara busca automática após esse tempo.
+
+Formatadores Intl são reutilizados; eventos são indexados por dia em memória e
+os layouts semanais são calculados uma vez por conjunto de dados. A visão de dia
+todo fica em uma faixa horizontal separada acima dos horários; não participa
+do cálculo de colisões dos compromissos temporizados.
+Diagnóstico e limites: [Desempenho do calendário](calendar_performance.md).

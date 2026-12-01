@@ -1,50 +1,54 @@
 import * as React from 'react';
-
+export type SidebarMode = 'fixed' | 'compact' | 'autohide';
+const modes: SidebarMode[] = ['fixed', 'compact', 'autohide'];
+export const sidebarModeLabels = {
+  fixed: 'Fixa',
+  compact: 'Somente ícones',
+  autohide: 'Ocultar automaticamente',
+};
 interface SidebarContextValue {
-  isCollapsed: boolean;
-  toggleCollapsed: () => void;
-  setCollapsed: (collapsed: boolean) => void;
+  mode: SidebarMode;
+  cycleMode: () => void;
 }
-
-const SidebarContext = React.createContext<SidebarContextValue | undefined>(undefined);
-
-export const SidebarProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [isCollapsed, setIsCollapsedState] = React.useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('diafanis_sidebar_collapsed');
-      return stored === 'true';
+const SidebarContext = React.createContext<SidebarContextValue | undefined>(
+  undefined,
+);
+export function SidebarProvider({ children }: { children: React.ReactNode }) {
+  const [mode, setMode] = React.useState<SidebarMode>(() => {
+    try {
+      const saved = localStorage.getItem('diafanis_sidebar_mode');
+      return modes.includes(saved as SidebarMode)
+        ? (saved as SidebarMode)
+        : localStorage.getItem('diafanis_sidebar_collapsed') === 'true'
+          ? 'compact'
+          : 'fixed';
+    } catch {
+      return 'fixed';
     }
-    return false;
   });
-
-  const setCollapsed = React.useCallback((collapsed: boolean) => {
-    setIsCollapsedState(collapsed);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('diafanis_sidebar_collapsed', String(collapsed));
+  const cycleMode = React.useCallback(
+    () =>
+      setMode(
+        (previous) => modes[(modes.indexOf(previous) + 1) % modes.length],
+      ),
+    [],
+  );
+  React.useEffect(() => {
+    try {
+      localStorage.setItem('diafanis_sidebar_mode', mode);
+    } catch {
+      /* UI preferences are optional. */
     }
-  }, []);
-
-  const toggleCollapsed = React.useCallback(() => {
-    setIsCollapsedState((prev) => {
-      const next = !prev;
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('diafanis_sidebar_collapsed', String(next));
-      }
-      return next;
-    });
-  }, []);
-
+  }, [mode]);
   return (
-    <SidebarContext.Provider value={{ isCollapsed, toggleCollapsed, setCollapsed }}>
+    <SidebarContext.Provider value={{ mode, cycleMode }}>
       {children}
     </SidebarContext.Provider>
   );
-};
-
-export function useSidebar(): SidebarContextValue {
+}
+export function useSidebar() {
   const context = React.useContext(SidebarContext);
-  if (!context) {
+  if (!context)
     throw new Error('useSidebar must be used within a SidebarProvider');
-  }
   return context;
 }

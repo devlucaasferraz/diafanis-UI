@@ -73,6 +73,13 @@ mas precisa de um commit que já contenha a correção em `wrangler.jsonc`.
 Deploy manual continua possível após `yarn build`, usando `npx wrangler deploy`.
 `yarn preview` é apenas o servidor local do Vite, não um deploy na Cloudflare.
 
+No desenvolvimento com `yarn dev`, `/api` usa o proxy do Vite. Apenas requisições
+cujo `Origin` corresponde ao próprio host e porta de loopback (`localhost` ou
+`127.0.0.1`) têm a origem encaminhada como a origem da API de destino. Isso permite
+usar a sessão via cookie em `http://localhost:5173` sem ampliar a lista de origens
+aceitas pelo backend. Origens externas permanecem inalteradas e sujeitas à
+validação do backend. `VITE_API_PROXY_TARGET` permite trocar a API do proxy.
+
 A prévia do frontend não cria backend ou banco de homologação: o endereço da API
 é incorporado por `VITE_API_URL` na build. Configurar API/CORS/cookies apropriados
 antes de testar operações reais em um domínio de preview. Nunca inserir credenciais

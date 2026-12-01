@@ -1,12 +1,17 @@
 import * as React from 'react';
-import { createRootRoute, Navigate, Outlet, useRouterState } from '@tanstack/react-router';
+import {
+  createRootRoute,
+  Navigate,
+  Outlet,
+  useRouterState,
+} from '@tanstack/react-router';
 import { useAuth } from '@/features/auth/AuthContext';
 import { FeatureInProgress } from '@/features/ui/feature-in-progress';
 import { AppSidebar } from '@/layout/AppSidebar';
 import { AppHeader } from '@/layout/AppHeader';
 import { MobileNavDrawer } from '@/layout/MobileNavDrawer';
 import { SidebarProvider, useSidebar } from '@/layout/SidebarContext';
-import { cn } from '@/shared/cn';
+import '@/styles/prisma.css';
 
 const PUBLIC_PATHS = new Set([
   '/',
@@ -24,25 +29,20 @@ export const Route = createRootRoute({
 
 function RootContent() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
-  const { isCollapsed } = useSidebar();
-
+  const { mode } = useSidebar();
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="prisma-theme prisma-shell" data-sidebar-mode={mode}>
       <AppSidebar />
       <MobileNavDrawer
         isOpen={isMobileMenuOpen}
         onClose={() => setIsMobileMenuOpen(false)}
       />
-      <AppHeader onOpenMobileMenu={() => setIsMobileMenuOpen(true)} />
-
-      <main
-        className={cn(
-          'pt-16 min-h-screen transition-all duration-300 ease-in-out',
-          isCollapsed ? 'lg:pl-20' : 'lg:pl-72'
-        )}
-      >
-        <Outlet />
-      </main>
+      <div className="prisma-workspace">
+        <AppHeader onOpenMobileMenu={() => setIsMobileMenuOpen(true)} />
+        <main className="prisma-content">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }
@@ -60,7 +60,9 @@ function SessionLoadingScreen() {
 }
 
 function RootComponent() {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  });
   const {
     isAuthenticated,
     isLoading,

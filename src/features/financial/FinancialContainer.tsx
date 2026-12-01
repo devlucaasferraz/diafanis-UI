@@ -1,3 +1,5 @@
+import { PageHeader } from '@/features/ui/page-header';
+import { IoWalletOutline } from 'react-icons/io5';
 import * as React from 'react';
 import { FinancialSummary } from './FinancialSummary';
 import { FinancialFilters } from './FinancialFilters';
@@ -298,30 +300,28 @@ export const FinancialContainer: React.FC = () => {
   };
 
   return (
-    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-bold font-headline text-foreground tracking-tight">
-            Gestão Financeira
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            Acompanhamento de fluxo de caixa, honorários contratuais e sucumbenciais da banca.
-          </p>
-        </div>
-
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={loadData}
-          disabled={isLoading}
-          className="h-8 text-xs gap-1.5 self-start sm:self-auto text-muted-foreground hover:text-foreground"
-          title="Recarregar faturas da API"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-          <span>Atualizar</span>
-        </Button>
-      </div>
+    <div className="feature-page space-y-6">
+      <PageHeader
+        title="Gestão Financeira"
+        icon={IoWalletOutline}
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={loadData}
+              disabled={isLoading}
+              className="h-8 text-xs gap-1.5 self-start sm:self-auto text-muted-foreground hover:text-foreground"
+              title="Recarregar faturas da API"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`}
+              />
+              <span>Atualizar</span>
+            </Button>
+          </>
+        }
+      />
 
       {/* API Error Banner */}
       {apiError && (

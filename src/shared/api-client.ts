@@ -97,6 +97,7 @@ export interface ApiFetchOptions extends RequestInit {
   attachAuth?: boolean;
   allowLegacyFallback?: boolean;
   notifyAuthErrors?: boolean;
+  retryNetworkErrors?: boolean;
 }
 
 export async function apiFetch(path: string, options: ApiFetchOptions = {}): Promise<Response> {
@@ -104,6 +105,7 @@ export async function apiFetch(path: string, options: ApiFetchOptions = {}): Pro
     attachAuth = true,
     allowLegacyFallback = false,
     notifyAuthErrors = true,
+    retryNetworkErrors = true,
     headers: rawHeaders,
     ...restOptions
   } = options;
@@ -154,14 +156,15 @@ export async function apiFetch(path: string, options: ApiFetchOptions = {}): Pro
       } else {
         response = await executeFetch(baseUrl);
       }
-    } catch {
+    } catch (error) {
+      if (!retryNetworkErrors) throw error;
       response = await executeFetch(baseUrl);
     }
   } else {
     try {
       response = await executeFetch(baseUrl);
     } catch (err) {
-      if (err instanceof TypeError && baseUrl.startsWith('http')) {
+      if (retryNetworkErrors && err instanceof TypeError && baseUrl.startsWith('http')) {
         response = await executeFetch('');
       } else {
         throw err;
