@@ -174,3 +174,29 @@ Por decisão do produto, priorizar cálculo e persistência com a base manual de
 provisório de adição à agenda. Sincronização automática e os controles completos
 de cobertura, monitoramento e homologação são a etapa posterior. Esta alteração
 não afirma cobertura integral de atos extraordinários nem atualiza produção.
+
+
+## Gestão financeira — implementação em branch (01/12/2026)
+
+FIN-01/FIN-02 parciais: nova composição Prisma, totais mensais por data de
+pagamento/vencimento, receitas e despesas separadas e confirmação manual integral
+com enum de forma de pagamento. Preservados clientes/processos existentes e
+permissões. Cadastro de clientes será entregue na Gestão de clientes.
+
+O contrato adiciona um campo nullable na fatura e exige forma nos novos pagamentos;
+legacy sem forma continua legível/editável. Não há processamento bancário, parcelas,
+histórico de recebimentos, idempotência de provedor ou estorno financeiro.
+Publicação depende de revisão dos PRs e rollout API/migration → frontend.
+
+
+A revisão financeira desta branch acrescenta balanço consolidado (recebimentos
+quitados menos despesas quitadas, com valores em aberto separados), identificação
+PF/PJ na tabela e exportação PDF de todo o período pela API. Cadastro geral de
+clientes permanece fora desta tela; o contrato da API foi ampliado para PJ/CNPJ.
+Publicação pendente de revisão e atualização coordenada de dependências/migrations.
+
+A composição atual separa Visão geral, Recebimentos e Despesas. O seletor mensal
+mantém apenas o dropdown, e as colunas ficam à esquerda com centralização vertical.
+O PDF exige ano completo ou intervalo de datas inclusivo, escolhido em painel
+próprio e independente do mês consultado na plataforma. Consulta sem período e
+`mes=all` são rejeitadas pela API; `mes=AAAA-MM` permanece limitado ao mês.
