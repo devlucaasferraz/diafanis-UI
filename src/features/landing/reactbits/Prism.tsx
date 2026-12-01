@@ -18,6 +18,7 @@ export interface PrismProps extends Omit<HTMLAttributes<HTMLDivElement>, 'style'
   hueShift?: number;
   colorFrequency?: number;
   colors?: string[];
+  stableSpectrum?: boolean;
   saturation?: number;
   timeScale?: number;
   interactive?: boolean;
@@ -42,6 +43,7 @@ type Settings = {
   hueShift: number;
   colorFrequency: number;
   colors: string[];
+  stableSpectrum: boolean;
   saturation: number;
   timeScale: number;
   interactive: boolean;
@@ -88,6 +90,8 @@ uniform mat3 uHue;
 uniform int uUseHue;
 uniform float uLight;
 uniform float uNeutral;
+uniform vec3 uColorY;
+uniform int uStableSpectrum;
 out vec4 outColor;
 
 const vec4 PHASE_COS = vec4(1.0, 0.5403023058681398, -0.4161468365471424, -0.9899924966004454);
@@ -121,7 +125,8 @@ void main() {
     vec3 p = origin + axis * z;
     float d = 0.1 + 0.2 * abs(pyramid(p + vec3(0.0, uCenterShift, 0.0)));
     z -= d;
-    float phase = (p.y + z) * uColorFreq;
+    float py = uStableSpectrum == 1 ? dot(uColorY, vec3(f, z)) : p.y;
+    float phase = (py + z) * uColorFreq;
     vec4 band = sin(phase) * PHASE_COS + cos(phase) * PHASE_SIN + 1.0;
     if (uUsePalette == 1) band.rgb = texture(uPalette, vec2(phase * 0.15915494309189535, 0.5)).rgb * 2.0;
     o += band / d;
@@ -218,6 +223,7 @@ const Prism = ({
   hueShift = 0,
   colorFrequency = 1,
   colors,
+  stableSpectrum = false,
   saturation = 1.5,
   timeScale = 0.5,
   interactive = true,
@@ -248,6 +254,7 @@ const Prism = ({
     hueShift: ((hueShift || 0) * Math.PI) / 180,
     colorFrequency: Math.max(0, colorFrequency),
     colors: palette,
+    stableSpectrum,
     saturation: Math.max(0, saturation),
     timeScale: Math.max(0, timeScale),
     interactive,
@@ -336,17 +343,17 @@ const Prism = ({
     let last = 0;
     let visible = true;
 
-    const orientation = (s: Settings) => {
+    const orientationAt = (s: Settings, atTime: number) => {
       const tilt = rotation(pose.yaw, pose.pitch, pose.roll);
       if (s.animationType === 'rotate') {
-        const t = time * s.timeScale;
+        const t = atTime * s.timeScale;
         const c0 = Math.cos(t);
         const c1 = Math.cos(t + 33);
         const c2 = Math.cos(t + 11);
         return multiply(tilt, [c0, 0, c2, 0, 1, 0, c1, 0, c0]);
       }
       if (s.animationType === '3drotate') {
-        const t = time * s.timeScale;
+        const t = atTime * s.timeScale;
         return multiply(tilt, rotation(t * 0.55, Math.sin(t * 0.6 + 0.6) * 0.6, Math.sin(t * 0.35 + 1.9) * 0.5));
       }
       return tilt;
@@ -359,11 +366,15 @@ const Prism = ({
       const ignite = introClock * introClock * (3 - 2 * introClock);
       const c = Math.cos(s.hueShift);
       const sn = Math.sin(s.hueShift);
+      const ray = orientationAt(s, time);
+      const initialRay = orientationAt(s, 0);
       gl.bindVertexArray(vao);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.useProgram(shader.program);
       gl.uniform2f(u.uResolution, canvas.width, canvas.height);
-      gl.uniformMatrix3fv(u.uRay, false, orientation(s));
+      gl.uniformMatrix3fv(u.uRay, false, ray);
+      gl.uniform3f(u.uColorY, initialRay[1], initialRay[4], initialRay[7]);
+      gl.uniform1i(u.uStableSpectrum, s.stableSpectrum ? 1 : 0);
       gl.uniform1f(u.uGlow, s.glow * ignite * ignite);
       gl.uniform2f(u.uOffset, s.offsetX * view.scale, -s.offsetY * view.scale);
       gl.uniform1f(u.uColorFreq, s.colorFrequency);

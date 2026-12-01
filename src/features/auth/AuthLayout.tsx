@@ -32,6 +32,7 @@ export function AuthLayout({
           <div className="auth-prism" aria-hidden="true">
             <Prism
               animationType="3drotate"
+              stableSpectrum
               height={3.5}
               baseWidth={5.5}
               scale={3.8}

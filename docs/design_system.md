@@ -67,8 +67,8 @@ composição própria.
   título. Não inserir etiquetas ou subtítulos acima que desloquem seu alinhamento.
 - Espaço de 28px entre cabeçalho e conteúdo. Evitar regras locais que redefinam a
   tipografia/recuo do cabeçalho em cada feature.
-- Abas e filtros ficam depois do cabeçalho. Em Mensagens, a aba ativa define o
-  título/ícone/ação do mesmo cabeçalho, preservando uma única hierarquia principal.
+- Abas e filtros ficam depois do cabeçalho. Clientes e Relacionamento têm
+  cabeçalhos e rotas próprios, sem alternância de responsabilidades por abas.
 
 ## Movimento, responsividade e acessibilidade
 
@@ -135,8 +135,10 @@ Critérios de aceite incluem estados reais e autorização, além do print visua
 | Autenticação | Cadastro/recovery e e-mails revisados e aprovados; preservar a composição dos campos e o alinhamento à esquerda |
 | Calendário | Primeira implementação Prisma: semana/mês e detalhes flutuantes; revisão visual desktop/mobile pendente |
 | Prazos | Calculadora Prisma com formulário lateral, faixa de dias e resultado pela API; cobertura oficial ainda não verificada |
-| Financeiro | Prisma na branch: Visão geral com balanço; Recebimentos/Despesas com listas próprias; PF/PJ, status visuais, PDF anual/por intervalo e painel lateral; depende da publicação coordenada da API |
-| Dashboard, triagem e mensagens | Composições legadas; migração por feature pendente |
+| Documentos | Esteira Prisma de atendimentos abertos; acervo permanente separado em Clientes |
+| Clientes e Relacionamento | Lista/cadastro e composição separados em rotas próprias, seguindo a referência da landing |
+| Financeiro | Prisma: Visão geral com balanço; Recebimentos/Despesas com listas próprias; PF/PJ, status visuais, PDF anual/por intervalo e painel lateral |
+| Dashboard | Composição legada; migração por feature pendente |
 | Sidebar e header internos | Shell Prisma com navegação compartilhada, menus e três modos de sidebar |
 
 Ao migrar uma feature:
@@ -263,8 +265,53 @@ HTTP, e a chegada dos eventos não repete a rotação. Somente a grade é animad
 toolbar, foco dos controles e moldura permanecem estáveis.
 
 
+### Financeiro Prisma
+
 No financeiro, as ações principais do cabeçalho têm dimensões iguais. A navegação
 mensal usa somente duas setas e bloqueia o futuro; o menu de saltos lista meses
 recentes, limitado a 288px com rolagem. O gráfico de evolução usa áreas/curvas
 Recharts neutras, traço contínuo para quitados e tracejado para projeção com valores
 em aberto. Motion anima entrada e atualização, respeitando movimento reduzido.
+
+### Clientes, Relacionamento e Equipe
+
+Clientes (`/clients`) usa `IoPeopleOutline`; Relacionamento (`/messages`) usa
+`IoChatbubblesOutline`; Equipe usa `IoIdCardOutline`. Navegação desktop/mobile,
+dashboard, cabeçalhos e demonstração da landing seguem esses significados.
+
+Clientes segue a composição da tabela Prisma do Financeiro: tipografia de
+12–13px, cabeçalhos neutros, linhas com divisores mínimos, hover discreto, ícones
+Ionicons para pessoa/empresa, contato e localidade e menu de ações por registro.
+Colunas: cliente e tipo, CPF/CNPJ, telefone de contato e cidade/UF. Nascimento não
+ocupa a tabela. Busca e botão Filtros ficam juntos na barra da tabela; tipo, cidade
+e estado ficam reunidos no mesmo popover. Não exibir checkbox sem operação em massa correspondente.
+
+No celular, documento é agrupado com a identidade e cidade/UF com o telefone,
+sem rolagem horizontal da página. Nome e linha abrem overview em drawer lateral,
+com documento, contato, endereço completo e datas do cadastro. As ações do
+overview têm larguras iguais e a mesma altura. Editar alterna o
+conteúdo do mesmo drawer. O formulário diferencia PF/PJ e agrupa o endereço
+(CEP, logradouro, número, complemento, bairro, cidade, UF) em seção própria.
+Dados de aniversário permanecem opcionais e complementares apenas para PF.
+
+Relacionamento mantém sugestões e lista à esquerda, composição à direita, sem
+divisórias estruturais. No celular, lista e editor alternam conforme a seleção,
+com retorno explícito à lista. Sugestões só aparecem quando existem, sem repetir
+o cliente. WhatsApp é a ação principal; Copiar usa ícone com rótulo acessível.
+O bot usa `Bot` do Lucide nas ações desabilitadas do editor e de Enviar sugestões
+do dia; esta fica junto à seção de sugestões e só aparece quando existem sugestões. Não exibir previsão de disponibilidade, blocos promocionais ou explicações
+permanentes de envio. Cadastro e edição pertencem somente à tela Clientes.
+
+### Documentos e acervo do cliente
+
+Documentos (`/triage`) usa `IoFolderOutline` e split-view para atendimentos abertos,
+sem cadastro ativo de triagens. Solicitaram ajuda tem prioridade; o detalhe mantém
+resumo, documentos da coleta, revisão e Assumir atendimento, com transição para o
+WhatsApp respeitando movimento reduzido. Arquivos históricos e clientes sem coleta
+não aparecem nessa fila.
+
+Em Clientes, Documentos abre o acervo dentro do próprio drawer, com o nome do
+cliente preservado no cabeçalho. O menu da tabela abre esse mesmo acervo, sem
+navegar à triagem. Busca por arquivo/tipo, prévia, download e anexo arrastável
+atendem à consulta posterior dos arquivos. Não há ações de bot, intervenção ou
+revisão nessa área. Voltar à visão geral mantém o contexto do mesmo cliente.

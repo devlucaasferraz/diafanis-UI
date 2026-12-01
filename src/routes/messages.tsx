@@ -7,4 +7,3 @@ export const Route = createRoute({
   path: '/messages',
   component: MessagesContainer,
 });
-

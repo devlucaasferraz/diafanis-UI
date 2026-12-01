@@ -5,6 +5,28 @@ import { TriageContainer } from '@/features/triage/TriageContainer';
 export const Route = createRoute({
   getParentRoute: () => rootRoute,
   path: '/triage',
-  component: TriageContainer,
+  validateSearch: (
+    search: Record<string, unknown>
+  ): { clientId?: string; caseId?: string } => ({
+    clientId:
+      typeof search.clientId === 'string' && search.clientId.trim()
+        ? search.clientId
+        : undefined,
+    caseId:
+      typeof search.caseId === 'string' && search.caseId.trim()
+        ? search.caseId
+        : undefined,
+  }),
+  component: TriageRoute,
 });
 
+function TriageRoute() {
+  const { clientId, caseId } = Route.useSearch();
+  return (
+    <TriageContainer
+      key={`${clientId ?? ''}-${caseId ?? ''}`}
+      initialClientId={clientId}
+      initialCaseId={caseId}
+    />
+  );
+}
