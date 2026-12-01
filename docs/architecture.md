@@ -31,7 +31,7 @@ src/
     auth/              Login, cadastro e recuperação de senha
     calendar/          Agenda semanal/mensal e CRUD integrados à API
     deadlines/         Calculadora Prisma com simulação e persistência pela API
-    triage/            Central de documentos integrada à API; coleta manual e arquivos privados
+    triage/            Esteira de documentos: coletas abertas, revisão e atendimento humano pela API
     clients/           Cadastro, consulta e edição de clientes pela API
     messages/          Relacionamento, composição de texto e acesso ao WhatsApp
     financial/         Integração de clientes e faturas com a API
@@ -57,7 +57,7 @@ src/
 
 As rotas `/`, `/sobre-nos`, `/login`, `/cadastro`, `/esqueci-senha` e `/redefinir-senha` são renderizadas sem o shell operacional. A decisão está em `src/routes/__root.tsx`.
 
-As rotas `/dashboard`, `/calendar`, `/deadlines`, `/triage`, `/clients`, `/messages`, `/financial` e `/equipe` usam o shell Prisma, com sidebar, header e menu mobile. `/planos` é renderizada fora desse shell. Calendário, Prazos, Clientes e Relacionamento têm composições próprias na identidade Prisma; os demais módulos seguem a migração por feature.
+As rotas `/dashboard`, `/calendar`, `/deadlines`, `/triage`, `/clients`, `/messages`, `/financial` e `/equipe` usam o shell Prisma, com sidebar, header e menu mobile. `/planos` é renderizada fora desse shell. Calendário, Prazos, Atendimento, Financeiro, Clientes e Relacionamento já têm composições próprias na identidade Prisma; os demais módulos seguem a migração por feature.
 
 O `AuthProvider` consulta `/api/auth/me/` para hidratar a sessão por cookie HttpOnly.
 As rotas operacionais exigem autenticação e trial ativo; financeiro e equipe também
@@ -106,10 +106,11 @@ títulos/textos à esquerda e a frase lateral fixa “Clareza em cada detalhe.�
 | Dashboard | Atalhos | Sem agregado gerencial integrado |
 | Calendário | Prisma: semana/mês, detalhes estruturados, enum e CRUD HTTP | Usa `/api/eventos/` com permissões, filtros e paginação; lembretes ainda pendentes |
 | Prazos | Prisma: Petrolina/TJPE e Juazeiro/TJBA, cálculo HTTP, memória e salvamento com evento vinculado | Usa feriados cadastrados; faltam fonte/cobertura versionada, idempotência e homologação do motor |
-| Documentos/triagem | Integração de clientes, processos, sessões, revisão e upload/download privados com a API | Fluxo manual real na branch; envio automático desabilitado sem integração WhatsApp |
+| Atendimento | Esteira Prisma de atendimentos abertos, revisão e pedidos de ajuda | `/api/triagens/`, histórico, revisão e arquivos privados; sem criação ativa de triagem pelo advogado |
+| Acervo do cliente | Dentro de Clientes: arquivos históricos, consulta/download e anexo manual | `/api/documentos/?cliente=…`, sem filtro por coleta ativa ou aprovação |
 | Clientes | PF/PJ, busca por nome/CNPJ, filtros por tipo/cidade/UF e overview lateral | GET/POST/PATCH em `/api/clientes/`; endereço em model próprio, contrato aninhado |
 | Relacionamento | Aniversários do dia, modelos de texto e composição por cliente | Consulta o catálogo de clientes e abre WhatsApp com texto preparado, sem confirmar envio |
-| Financeiro | Faturas/clientes por HTTP; resumo/filtros na UI | CRUD real; método/histórico de recebimento e agregado por período ainda faltam |
+| Financeiro | Prisma: recebimentos/despesas, período mensal, abas de visão geral/recebimentos/despesas, gráfico Recharts alimentado por faturas, clientes PF/PJ, status visuais, PDF anual/por intervalo e painel lateral por HTTP | Forma de pagamento, clientes PJ e relatório integrados à API; histórico financeiro completo ainda não implementado |
 | Equipe e convites | Integração real | Perfis, convites de uso único e gestão do escritório |
 | Planos | Placeholder após trial | Sem assinatura, checkout ou cobrança automática |
 | WhatsApp/bot | Apenas demonstração | Não existe integração, worker nem pipeline de webhook nestes repositórios; confirmado pelo produto |
@@ -172,6 +173,9 @@ A área autohide pode ser revelada por mouse, foco ou clique e fechada por Escap
 Conta e notificações usam menus shadcn/Radix; perfil e configurações estão
 indisponíveis. Logout continua usando a sessão real. A consulta de notificações
 fica em `features/notifications`, filtra o receptor atual e trata erros reais.
+Pedidos de ajuda da triagem aparecem no sino global, com acesso ao cliente em
+Atendimento. A esteira mantém o estado “Solicitou ajuda” na lista, sem banner
+de notificação duplicado.
 
 `CalendarContainer` compõe toolbar, semana, mês, detalhes e formulário. HTTP e
 validação de contratos ficam em `calendar/api.ts` e `calendar-api.types.ts`;
@@ -283,3 +287,32 @@ Navegação, dashboard e cabeçalhos usam `IoPeopleOutline` em Clientes,
 da landing também se chama Relacionamento. `tests/visual/clients.html` permite
 revisão das duas telas e da navegação com dados fictícios de teste; não integra o
 build de produção.
+
+### Atendimento e acervo de documentos do cliente
+
+As responsabilidades são separadas:
+
+- `/triage` mostra apenas atendimentos não arquivados e não concluídos, com os
+  documentos vinculados às coletas abertas. Prioriza Solicitaram ajuda e mantém
+  resumo, revisão, histórico, vinculação de processo e Assumir atendimento.
+  Não lista todo o cadastro de clientes nem arquivos de coletas anteriores.
+- Clientes (`/clients`) tem acervo próprio em `ClientDocumentsArchive`, aberto
+  pelo botão Documentos do overview ou pelo menu da tabela. Consulta
+  `/api/documentos/?cliente=…`, com conferência adicional do identificador do
+  cliente na UI. Arquivos de atendimentos encerrados e anexos sem triagem
+  permanecem acessíveis, independentemente de seu status de revisão. Registros
+  aguardando envio, sem arquivo, não ocupam o acervo.
+
+O acervo oferece busca, prévia autenticada, download e anexo manual arrastável.
+Não consulta nem cria sessões de triagem. A esteira também permite anexo manual
+como apoio ao atendimento, vinculado à coleta selecionada. Ambos enviam status
+PENDENTE: anexar não equivale a aprovar. Não há aprovação/reprovação, estado do bot
+ou Assumir atendimento dentro do acervo.
+
+Notificações de ajuda continuam apontando para `/triage?caseId=…`, com seleção do
+cliente e da coleta. Assumir atendimento registra a intervenção manual pela API,
+mostra a transição para o WhatsApp e prepara a saudação com os dados da sessão.
+A ação Retomar bot permanece desabilitada, pois não existe integração real. A UI
+não afirma que está integrada ao bot nem confirma entrega de mensagens.
+O transporte HTTP de documentos e os componentes de prévia/dropzone são
+reutilizados, sem compartilhar a lógica de ciclo de vida da triagem.

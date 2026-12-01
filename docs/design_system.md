@@ -113,7 +113,7 @@ A landing define a identidade; as cenas de Soluções definem a composição de 
 | --- | --- | --- |
 | Calendário | Semana, eventos discretos e detalhe de audiência | Semana/mês/lista reais, filtros e criação acessível |
 | Prazos | Formulário lateral, memória e resultado com adicionar evento | Dados/resultado do backend, fonte e cobertura do calendário |
-| Financeiro | Dois totais, tabela limpa e drawer de recebimento | Período claro, estados completos e confirmação persistida |
+| Financeiro | Balanço consolidado, tabela descritiva e drawer de recebimento | Período claro, estados completos e confirmação persistida |
 | Documentos | Clientes à esquerda e documentos/histórico no detalhe | Paginação/busca, permissão de arquivo e atendimento com responsável |
 | Relacionamento | Sugestões à esquerda e edição por cliente | Rascunho, revisão, envio com estados reais e falhas parciais |
 
@@ -135,8 +135,10 @@ Critérios de aceite incluem estados reais e autorização, além do print visua
 | Autenticação | Cadastro/recovery e e-mails revisados e aprovados; preservar a composição dos campos e o alinhamento à esquerda |
 | Calendário | Primeira implementação Prisma: semana/mês e detalhes flutuantes; revisão visual desktop/mobile pendente |
 | Prazos | Calculadora Prisma com formulário lateral, faixa de dias e resultado pela API; cobertura oficial ainda não verificada |
+| Documentos | Esteira Prisma de atendimentos abertos; acervo permanente separado em Clientes |
 | Clientes e Relacionamento | Lista/cadastro e composição separados em rotas próprias, seguindo a referência da landing |
-| Dashboard, triagem e financeiro | Composições legadas; migração por feature pendente |
+| Financeiro | Prisma: Visão geral com balanço; Recebimentos/Despesas com listas próprias; PF/PJ, status visuais, PDF anual/por intervalo e painel lateral |
+| Dashboard | Composição legada; migração por feature pendente |
 | Sidebar e header internos | Shell Prisma com navegação compartilhada, menus e três modos de sidebar |
 
 Ao migrar uma feature:
@@ -263,6 +265,14 @@ HTTP, e a chegada dos eventos não repete a rotação. Somente a grade é animad
 toolbar, foco dos controles e moldura permanecem estáveis.
 
 
+### Financeiro Prisma
+
+No financeiro, as ações principais do cabeçalho têm dimensões iguais. A navegação
+mensal usa somente duas setas e bloqueia o futuro; o menu de saltos lista meses
+recentes, limitado a 288px com rolagem. O gráfico de evolução usa áreas/curvas
+Recharts neutras, traço contínuo para quitados e tracejado para projeção com valores
+em aberto. Motion anima entrada e atualização, respeitando movimento reduzido.
+
 ### Clientes, Relacionamento e Equipe
 
 Clientes (`/clients`) usa `IoPeopleOutline`; Relacionamento (`/messages`) usa
@@ -291,3 +301,17 @@ o cliente. WhatsApp é a ação principal; Copiar usa ícone com rótulo acessí
 O bot usa `Bot` do Lucide nas ações desabilitadas do editor e de Enviar sugestões
 do dia; esta fica junto à seção de sugestões e só aparece quando existem sugestões. Não exibir previsão de disponibilidade, blocos promocionais ou explicações
 permanentes de envio. Cadastro e edição pertencem somente à tela Clientes.
+
+### Documentos e acervo do cliente
+
+Documentos (`/triage`) usa `IoFolderOutline` e split-view para atendimentos abertos,
+sem cadastro ativo de triagens. Solicitaram ajuda tem prioridade; o detalhe mantém
+resumo, documentos da coleta, revisão e Assumir atendimento, com transição para o
+WhatsApp respeitando movimento reduzido. Arquivos históricos e clientes sem coleta
+não aparecem nessa fila.
+
+Em Clientes, Documentos abre o acervo dentro do próprio drawer, com o nome do
+cliente preservado no cabeçalho. O menu da tabela abre esse mesmo acervo, sem
+navegar à triagem. Busca por arquivo/tipo, prévia, download e anexo arrastável
+atendem à consulta posterior dos arquivos. Não há ações de bot, intervenção ou
+revisão nessa área. Voltar à visão geral mantém o contexto do mesmo cliente.
