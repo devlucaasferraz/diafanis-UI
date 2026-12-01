@@ -4,7 +4,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { displayClientPhone, displayDocument } from './utils';
 import type { ClientRecord } from './types';
 
-export function ClientTable({ clients, onOpen, onEdit }: { clients: ClientRecord[]; onOpen: (client: ClientRecord) => void; onEdit: (client: ClientRecord) => void }) {
+export function ClientTable({ clients, onOpen, onEdit, onDocuments }: { clients: ClientRecord[]; onOpen: (client: ClientRecord) => void; onEdit: (client: ClientRecord) => void; onDocuments: (client: ClientRecord) => void }) {
   return <div className="client-table-wrap"><table className="client-table">
     <caption className="sr-only">Clientes do escritório</caption>
     <thead><tr><th scope="col">Cliente</th><th scope="col" className="client-desktop">CPF / CNPJ</th><th scope="col">Contato</th><th scope="col" className="client-desktop">Localidade</th><th scope="col" className="client-row-action"><span className="sr-only">Ações</span></th></tr></thead>
@@ -27,7 +27,7 @@ export function ClientTable({ clients, onOpen, onEdit }: { clients: ClientRecord
             <DropdownMenuItem onSelect={() => onOpen(client)}><IoEyeOutline className="mr-2" size={16} aria-hidden="true" />Ver cliente</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => onEdit(client)}><IoPencilOutline className="mr-2" size={16} aria-hidden="true" />Editar cadastro</DropdownMenuItem>
             <DropdownMenuItem asChild><Link to="/messages" search={{ clientId: client.id }}><IoChatbubblesOutline className="mr-2" size={16} aria-hidden="true" />Preparar mensagem</Link></DropdownMenuItem>
-            <DropdownMenuItem asChild><Link to="/triage" search={{ clientId: client.id }}><IoFolderOutline className="mr-2" size={16} aria-hidden="true" />Documentos</Link></DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => onDocuments(client)}><IoFolderOutline className="mr-2" size={16} aria-hidden="true" />Documentos</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu></td>
       </tr>;

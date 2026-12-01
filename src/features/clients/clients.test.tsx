@@ -1,17 +1,21 @@
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from '@tanstack/react-router';
 import { ClientsPage } from './ClientsPage';
 import { RelationshipPage } from '@/features/messages/RelationshipPage';
+import { criarDocumentoManual, listarDocumentos } from '@/features/triage/api';
+import type { Documento } from '@/features/triage/types';
 import { createClient, fetchClients, updateClient } from './api';
 
+vi.mock('@/features/triage/api', () => ({ listarDocumentos: vi.fn(), criarDocumentoManual: vi.fn(), obterArquivoDocumento: vi.fn() }));
 vi.mock('./api', () => ({ fetchClients: vi.fn(), createClient: vi.fn(), updateClient: vi.fn() }));
 const clients = [
   { id: '1', name: 'Maria', fullName: 'Maria Oliveira', personType: 'PF' as const, createdAt: '2026-11-20T12:00:00Z', address: { cep: '56300000', logradouro: 'Rua A', numero: '10', complemento: '', bairro: 'Centro', cidade: 'Petrolina', estado: 'PE' }, phone: '87999991234', birthDate: '1990-12-01', cpf: '12345678901' },
   { id: '2', name: 'João', fullName: 'João Santos', personType: 'PF' as const, address: null, phone: '87988881234', birthDate: '', cpf: '' },
 ];
 afterEach(() => { cleanup(); vi.resetAllMocks(); vi.restoreAllMocks(); });
-beforeEach(() => { vi.spyOn(window, 'scrollTo').mockImplementation(() => {}); vi.mocked(fetchClients).mockResolvedValue(clients); });
+beforeEach(() => { vi.spyOn(window, 'scrollTo').mockImplementation(() => {}); vi.mocked(fetchClients).mockResolvedValue(clients); vi.mocked(listarDocumentos).mockResolvedValue([]); });
 
 function renderClients() {
   const root = createRootRoute({ component: Outlet });
@@ -142,11 +146,41 @@ describe('Cadastro de clientes separado do relacionamento', () => {
     expect(screen.queryByRole('button', { name: 'Novo cliente' })).not.toBeInTheDocument();
   });
 
-  it('leva aos documentos do cliente a partir do overview', async () => {
+  it('abre acervo dentro de Clientes e mantém arquivos históricos sem navegar à triagem', async () => {
+    const historical: Documento = { id: 'historic', cliente_id: '1', processo_id: null, triagem_id: 'coleta-encerrada', nome: 'procuracao_2025.pdf', tipo_documento: 'Procuração de 2025', url_arquivo: '/api/documentos/historic/download/', formato: 'pdf', status: 'Aprovado', created_at: '2025-11-01T12:00:00Z', updated_at: '2025-11-01T12:00:00Z' };
+    vi.mocked(listarDocumentos).mockResolvedValue([historical, { ...historical, id: 'outro', cliente_id: '2', tipo_documento: 'Arquivo de outro cliente' }]);
     const router = renderClients();
     fireEvent.click(await screen.findByRole('button', { name: 'Ver cadastro de Maria Oliveira' }));
-    fireEvent.click(screen.getByRole('link', { name: 'Documentos' }));
-    expect(await screen.findByText('Documentos destino: 1')).toBeInTheDocument();
-    expect(router.state.location.search).toMatchObject({ clientId: '1' });
+    fireEvent.click(screen.getByRole('button', { name: 'Documentos' }));
+    expect(await screen.findByText('Procuração de 2025')).toBeInTheDocument();
+    expect(screen.queryByText('Arquivo de outro cliente')).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/clients');
+    expect(listarDocumentos).toHaveBeenCalledWith({ cliente: '1' }, expect.any(AbortSignal));
+    expect(screen.queryByRole('button', { name: 'Assumir atendimento' })).not.toBeInTheDocument();
+  });
+
+  it('abre o acervo pelo menu da tabela sem passar pela esteira', async () => {
+    const user = userEvent.setup();
+    const router = renderClients();
+    await user.click(await screen.findByRole('button', { name: 'Ações de João Santos' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Documentos' }));
+    expect(await screen.findByRole('region', { name: 'Acervo do cliente' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/clients');
+  });
+
+  it('permite anexar documento a um cliente sem criar coleta nem marcar aprovação', async () => {
+    const created: Documento = { id: 'manual', cliente_id: '2', processo_id: null, triagem_id: null, nome: 'contrato.pdf', tipo_documento: 'Contrato', url_arquivo: '/api/documentos/manual/download/', formato: 'pdf', status: 'Pendente', created_at: '2026-12-01T12:00:00Z', updated_at: '2026-12-01T12:00:00Z' };
+    vi.mocked(criarDocumentoManual).mockResolvedValue(created);
+    renderClients();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver cadastro de João Santos' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Documentos' }));
+    await screen.findByText('Nenhum arquivo salvo para este cliente.');
+    fireEvent.click(screen.getByRole('button', { name: 'Anexar' }));
+    const file = new File(['%PDF-1.4'], 'contrato.pdf', { type: 'application/pdf' });
+    fireEvent.drop(screen.getByRole('button', { name: /Arrastar ou selecionar documento para João Santos/ }), { dataTransfer: { files: [file] } });
+    fireEvent.change(screen.getByLabelText('Tipo do documento'), { target: { value: 'Contrato' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar documento' }));
+    expect(await screen.findByText('Documento salvo no acervo do cliente.')).toBeInTheDocument();
+    expect(criarDocumentoManual).toHaveBeenCalledWith({ cliente: '2', processo: null, arquivo: file, tipo_documento: 'Contrato', status: 'PENDENTE' });
   });
 });

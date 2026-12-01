@@ -44,3 +44,14 @@ cookies: um preview `workers.dev` não herda automaticamente a sessão de produ�
 Esses testes não comprovam integração ao vivo com provedor WhatsApp ou configuração
 CORS de um domínio de preview específico. O canal externo continua pendente no
 [plano da plataforma](../../../docs/implementation_plan.md).
+
+
+## Separação da esteira e do acervo
+
+`TriageContainer` usa apenas coletas abertas e seus documentos. A conclusão retira
+um atendimento da fila, sem alterar os arquivos salvos. Em Clientes,
+`ClientDocumentsArchive` consulta os documentos pelo cliente, sem depender de
+triagem ativa ou aprovação, e permite prévia/download privados e anexo manual.
+A área arrastável é compartilhada; o acervo não apresenta ações de revisão ou bot.
+Anexos novos usam PENDENTE, tanto no acervo quanto na coleta. Nenhuma resposta de
+envio WhatsApp é simulada. Retomar bot permanece desabilitado até existir canal.

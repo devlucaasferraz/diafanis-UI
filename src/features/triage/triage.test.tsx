@@ -16,6 +16,7 @@ import {
 } from './mock-data';
 import {
   buildClientWorkspaceEntries,
+  buildIntakeWorkspaceEntries,
   buildHandoffMessage,
   buildWhatsAppUrl,
   computeMetrics,
@@ -96,6 +97,17 @@ describe('Documentos & Triagem — Utilitários', () => {
     );
     expect(entries[0].needsHelp).toBe(true);
     expect(entries[0].cliente.id).toBe('cli-01');
+  });
+
+  it('mantém fora da esteira clientes sem coleta e documentos de coletas encerradas', () => {
+    const active = cloneCases(initialTriageCases.slice(0, 1));
+    const archived = { ...active[0], id: 'old', arquivado: true, status_triagem: 'Concluído' as const };
+    const oldDoc: Documento = { ...active[0].documentos[0], id: 'old-doc', triagem_id: 'old', status: 'Reprovado/Ilegível' };
+    archived.documentos = [oldDoc];
+    const entries = buildIntakeWorkspaceEntries(registeredClients, [oldDoc], [...active, archived]);
+    expect(entries).toHaveLength(1);
+    expect(entries[0].triagens.map(item => item.id)).toEqual([active[0].id]);
+    expect(entries[0].documentos.some(doc => doc.id === 'old-doc')).toBe(false);
   });
 
   it('mapeia corretamente o payload da API para TriageCase', () => {
@@ -217,13 +229,13 @@ describe('Documentos Prisma — Fluxo passivo por cliente, upload arrastável e 
         id: 'doc-manual-101',
         cliente_id: payload.cliente,
         processo_id: payload.processo ?? null,
-        triagem_id: null,
+        triagem_id: payload.triagem ?? null,
         nome: payload.arquivo.name,
         tipo_documento: payload.tipo_documento,
         url_arquivo: '/api/documentos/doc-manual-101/download/',
         formato: 'pdf',
         tamanho: '12 KB',
-        status: 'Aprovado',
+        status: 'Pendente',
         created_at: '2026-12-01T10:00:00Z',
         updated_at: '2026-12-01T10:00:00Z',
       };
@@ -312,23 +324,22 @@ describe('Documentos Prisma — Fluxo passivo por cliente, upload arrastável e 
 
     // Não existe botão manual de criar triagem no cabeçalho
     expect(
-      await screen.findByRole('heading', { name: 'Documentos' })
+      await screen.findByRole('heading', { name: 'Atendimento' })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /Nova coleta/i })
     ).not.toBeInTheDocument();
 
-    // Notificação clicável leva direto ao cliente em "Solicitou ajuda"
-    const helpNotification = await screen.findByRole('button', {
-      name: /Maria de Lourdes Conceição precisa de ajuda/i,
+    // A notificação pertence ao sino global; a esteira mantém a seleção pela lista.
+    expect(screen.queryByRole('button', { name: /precisa de ajuda/i })).not.toBeInTheDocument();
+    const helpClient = await screen.findByRole('button', {
+      name: /Maria de Lourdes Conceição Solicitou ajuda/i,
     });
-    await user.click(helpNotification);
+    await user.click(helpClient);
 
-    // Exibe resumo do atendimento e documentos históricos aprovados no mesmo cliente
+    // A esteira mostra o resumo ativo, sem misturar o arquivo histórico
     expect(screen.getByText('Resumo do atendimento')).toBeInTheDocument();
-    expect(
-      screen.getByText('Procuração Assinada (Histórico)')
-    ).toBeInTheDocument();
+    expect(screen.queryByText('Procuração Assinada (Histórico)')).not.toBeInTheDocument();
 
     // Assumir atendimento pausa bot na API e dispara animação de redirecionamento para WhatsApp Web
     await user.click(
@@ -361,14 +372,15 @@ describe('Documentos Prisma — Fluxo passivo por cliente, upload arrastável e 
 
   it('permite cadastrar documento manualmente por arrastar e soltar na pasta do cliente', async () => {
     const user = userEvent.setup();
-    render(<TriageContainer initialClientId="cli-07" />);
+    render(<TriageContainer initialClientId="cli-01" />);
 
     expect(
-      await screen.findByRole('heading', { name: 'Helena Vargas Silveira' })
+      await screen.findByRole('heading', { name: 'Maria de Lourdes Conceição' })
     ).toBeInTheDocument();
 
+    await user.click(screen.getByRole('button', { name: 'Adicionar documento' }));
     const dropzone = screen.getByRole('button', {
-      name: /Arrastar ou selecionar documento para Helena Vargas Silveira/i,
+      name: /Arrastar ou selecionar documento para Maria de Lourdes Conceição/i,
     });
     const pdfFile = new File(['%PDF-1.4'], 'procuracao_helena.pdf', {
       type: 'application/pdf',
@@ -386,11 +398,12 @@ describe('Documentos Prisma — Fluxo passivo por cliente, upload arrastável e 
 
     await waitFor(() => {
       expect(api.criarDocumentoManual).toHaveBeenCalledWith({
-        cliente: 'cli-07',
+        cliente: 'cli-01',
         tipo_documento: 'Procuração',
         arquivo: pdfFile,
         processo: null,
-        status: 'APROVADO',
+        triagem: 'tri-01',
+        status: 'PENDENTE',
       });
       expect(screen.getByText('Procuração')).toBeInTheDocument();
     });
@@ -415,12 +428,12 @@ describe('Documentos Prisma — Fluxo passivo por cliente, upload arrastável e 
       render(<TriageContainer initialClientId="cli-01" />);
 
       expect(
-        await screen.findByText('Procuração Assinada (Histórico)')
+        await screen.findByText('RG / CPF')
       ).toBeInTheDocument();
 
       await user.click(
         screen.getByRole('button', {
-          name: 'Visualizar Procuração Assinada (Histórico)',
+          name: 'Visualizar RG / CPF',
         })
       );
       const previewDialog = await screen.findByRole('dialog');
@@ -460,7 +473,7 @@ describe('Documentos Prisma — Fluxo passivo por cliente, upload arrastável e 
   it('alerta quando clientId da URL não existe e não mascara erro da API', async () => {
     render(<TriageContainer initialClientId="inexistente" />);
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Cliente não encontrado.'
+      'Nenhum atendimento em andamento para este cliente.'
     );
     cleanup();
 

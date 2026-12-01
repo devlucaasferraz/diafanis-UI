@@ -13,7 +13,7 @@ const items = [
   { label: 'Visão geral', to: '/dashboard', icon: IoGridOutline },
   { label: 'Calendário', to: '/calendar', icon: IoCalendarOutline },
   { label: 'Prazos', to: '/deadlines', icon: IoTimerOutline },
-  { label: 'Documentos', to: '/triage', icon: IoFolderOutline },
+  { label: 'Atendimento', to: '/triage', icon: IoFolderOutline },
   { label: 'Clientes', to: '/clients', icon: IoPeopleOutline },
   { label: 'Relacionamento', to: '/messages', icon: IoChatbubblesOutline },
   {

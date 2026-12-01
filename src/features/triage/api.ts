@@ -297,7 +297,7 @@ export async function criarDocumentoManual(
   formData.append('nome', payload.arquivo.name);
   formData.append('arquivo', payload.arquivo);
   formData.append('formato', isImage ? 'image' : 'pdf');
-  formData.append('status', payload.status ?? 'APROVADO');
+  formData.append('status', payload.status ?? 'PENDENTE');
   if (tamanho) formData.append('tamanho', tamanho);
   if (payload.processo) formData.append('processo', payload.processo);
   if (payload.triagem) formData.append('triagem', payload.triagem);

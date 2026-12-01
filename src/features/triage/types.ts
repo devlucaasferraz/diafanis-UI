@@ -88,7 +88,6 @@ export interface ClientDocumentGroup {
 export type ClientDocumentsFilter =
   | 'all'
   | 'help'
-  | 'approved'
   | 'collecting';
 
 export interface ClientWorkspaceEntry {

@@ -625,3 +625,12 @@ export function mapTriageCaseFromAPI(
     updated_at: data.updated_at,
   };
 }
+
+
+/** A esteira contém apenas atendimentos abertos, nunca o arquivo histórico do cliente. */
+export function buildIntakeWorkspaceEntries(clients: Cliente[], documents: Documento[], cases: TriageCase[]): ClientWorkspaceEntry[] {
+  const activeCases = cases.filter(item => !item.arquivado && item.status_triagem !== 'Concluído');
+  const activeIds = new Set(activeCases.map(item => item.id));
+  const activeDocuments = documents.filter(doc => Boolean(doc.triagem_id && activeIds.has(doc.triagem_id)));
+  return buildClientWorkspaceEntries(clients, activeDocuments, activeCases).filter(entry => entry.activeTriage !== null);
+}

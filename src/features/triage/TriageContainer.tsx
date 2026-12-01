@@ -66,7 +66,7 @@ import type {
   TriageCase,
 } from './types';
 import {
-  buildClientWorkspaceEntries,
+  buildIntakeWorkspaceEntries,
   buildHandoffMessage,
   buildWhatsAppUrl,
   formatDocumentDate,
@@ -155,9 +155,6 @@ export const TriageContainer: React.FC<TriageContainerProps> = ({
   const [detailOpen, setDetailOpen] = React.useState(
     Boolean(initialClientId || initialCaseId)
   );
-  const [dismissedAlertClientId, setDismissedAlertClientId] = React.useState<
-    string | null
-  >(null);
 
   const [docSearch, setDocSearch] = React.useState('');
   const [showDropzone, setShowDropzone] = React.useState(false);
@@ -239,7 +236,7 @@ export const TriageContainer: React.FC<TriageContainerProps> = ({
   }, [initialClientId, initialCaseId, cases]);
 
   const entries = React.useMemo(
-    () => buildClientWorkspaceEntries(clients, documents, cases),
+    () => buildIntakeWorkspaceEntries(clients, documents, cases),
     [clients, documents, cases]
   );
 
@@ -255,7 +252,6 @@ export const TriageContainer: React.FC<TriageContainerProps> = ({
       if (filter === 'help' && !entry.needsHelp && !entry.assumedAttendance) {
         return false;
       }
-      if (filter === 'approved' && entry.approvedCount === 0) return false;
       if (filter === 'collecting' && !entry.inCollection) return false;
       if (!term) return true;
 
@@ -316,23 +312,8 @@ export const TriageContainer: React.FC<TriageContainerProps> = ({
 
   const activeTriage = selectedEntry?.activeTriage ?? null;
 
-  const nextHelpAlert = React.useMemo(
-    () =>
-      entries.find(
-        (entry) =>
-          entry.needsHelp &&
-          entry.cliente.id !== selectedClientId &&
-          entry.cliente.id !== dismissedAlertClientId
-      ) ?? null,
-    [entries, selectedClientId, dismissedAlertClientId]
-  );
-
   const totalHelpCount = React.useMemo(
     () => entries.filter((e) => e.needsHelp).length,
-    [entries]
-  );
-  const totalWithApprovedCount = React.useMemo(
-    () => entries.filter((e) => e.approvedCount > 0).length,
     [entries]
   );
   const totalCollectingCount = React.useMemo(
@@ -412,12 +393,13 @@ export const TriageContainer: React.FC<TriageContainerProps> = ({
       tipo_documento: payload.tipo_documento,
       arquivo: payload.arquivo,
       processo: payload.processo,
-      status: 'APROVADO',
+      triagem: activeTriage?.id ?? null,
+      status: 'PENDENTE',
     });
     upsertDocumentInState(created);
     setShowDropzone(false);
     showFeedback(
-      `Documento "${created.tipo_documento}" salvo na pasta de ${selectedEntry.cliente.nome}.`
+      `Documento "${created.tipo_documento}" anexado à coleta de ${selectedEntry.cliente.nome}.`
     );
   }
 
@@ -496,20 +478,6 @@ export const TriageContainer: React.FC<TriageContainerProps> = ({
       showError(err, 'Não foi possível assumir o atendimento.');
     } finally {
       setAssuming(false);
-    }
-  }
-
-  async function handleResumeBot(caseId: string) {
-    try {
-      const updated = await alternarBotTriagem(
-        caseId,
-        false,
-        'Atendimento devolvido ao bot.'
-      );
-      replaceCaseInState(updated);
-      showFeedback('Bot retomado para este cliente.');
-    } catch (err) {
-      showError(err, 'Não foi possível retomar o bot.');
     }
   }
 
@@ -630,10 +598,6 @@ export const TriageContainer: React.FC<TriageContainerProps> = ({
     initialClientId && !isLoading && !apiError && !selectedEntry
   );
 
-  const progressRatio =
-    entries.length > 0
-      ? Math.round((totalWithApprovedCount / entries.length) * 100)
-      : 0;
   const rangeStart =
     filteredEntries.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
   const rangeEnd = Math.min(safePage * PAGE_SIZE, filteredEntries.length);
@@ -697,7 +661,7 @@ export const TriageContainer: React.FC<TriageContainerProps> = ({
         <h3>Resumo do atendimento</h3>
         <span className="docs-block-sub">
           {selectedEntry.assumedAttendance
-            ? 'Atendimento assumido no WhatsApp'
+            ? 'Atendimento manual'
             : selectedEntry.needsHelp
               ? 'Aguardando advogado'
               : 'Coleta pelo bot'}
@@ -799,7 +763,8 @@ export const TriageContainer: React.FC<TriageContainerProps> = ({
               <button
                 type="button"
                 className="docs-btn docs-btn-ghost"
-                onClick={() => void handleResumeBot(activeTriage.id)}
+                disabled
+                title="Integração com o bot indisponível"
               >
                 <Bot size={16} strokeWidth={1.5} aria-hidden="true" />
                 Retomar bot
@@ -1018,7 +983,7 @@ export const TriageContainer: React.FC<TriageContainerProps> = ({
   return (
     <main className="feature-page docs-page">
       <PageHeader
-        title="Documentos"
+        title="Atendimento"
         icon={IoFolderOutline}
         actions={
           <>
@@ -1034,12 +999,12 @@ export const TriageContainer: React.FC<TriageContainerProps> = ({
                       ? 'solicitou ajuda'
                       : 'solicitaram ajuda'
                   }`
-                : 'Integrado ao bot'}
+                : 'Atendimentos'}
             </span>
             <button
               type="button"
               className="docs-icon-btn"
-              aria-label="Atualizar documentos"
+              aria-label="Atualizar atendimentos"
               title="Atualizar"
               disabled={isLoading}
               onClick={() => void loadData()}
@@ -1066,7 +1031,7 @@ export const TriageContainer: React.FC<TriageContainerProps> = ({
 
       {clientNotFound && (
         <p role="alert" className="docs-inline-error">
-          Cliente não encontrado. Selecione outro cliente na lista.
+          Nenhum atendimento em andamento para este cliente. O acervo está disponível em Clientes.
         </p>
       )}
 
@@ -1084,38 +1049,11 @@ export const TriageContainer: React.FC<TriageContainerProps> = ({
         </div>
       )}
 
-      {nextHelpAlert && (
-        <div className="docs-help-toast" role="status">
-          <button
-            type="button"
-            className="docs-help-toast-main"
-            onClick={() => selectClient(nextHelpAlert.cliente.id)}
-          >
-            <IoNotificationsOutline size={20} aria-hidden="true" />
-            <div>
-              <strong>{nextHelpAlert.cliente.nome} precisa de ajuda</strong>
-              <span>
-                {nextHelpAlert.activeTriage?.conversa_bot.alerta_dificuldade ||
-                  'O cliente solicitou atendimento à equipe.'}
-              </span>
-            </div>
-          </button>
-          <button
-            type="button"
-            className="docs-icon-btn"
-            aria-label="Dispensar notificação"
-            onClick={() => setDismissedAlertClientId(nextHelpAlert.cliente.id)}
-          >
-            <IoCloseOutline size={16} aria-hidden="true" />
-          </button>
-        </div>
-      )}
-
       <div
         className="docs-workspace"
         data-detail-open={detailOpen && Boolean(selectedEntry)}
       >
-        <aside className="docs-sidebar" aria-label="Clientes e documentos">
+        <aside className="docs-sidebar" aria-label="Esteira de atendimento">
           <div className="docs-sidebar-tools">
             <label className="docs-search">
               <IoSearchOutline size={17} aria-hidden="true" />
@@ -1145,14 +1083,13 @@ export const TriageContainer: React.FC<TriageContainerProps> = ({
               <PopoverContent
                 className="prisma-theme docs-filter-popover"
                 align="end"
-                aria-label="Filtros de documentos"
+                aria-label="Filtros de atendimento"
               >
                 <div className="docs-filter-group" role="group" aria-label="Situação">
                   {(
                     [
-                      ['all', 'Todos os clientes', entries.length],
+                      ['all', 'Todos os atendimentos', entries.length],
                       ['help', 'Solicitou ajuda', totalHelpCount],
-                      ['approved', 'Com documentos aprovados', totalWithApprovedCount],
                       ['collecting', 'Coleta em andamento', totalCollectingCount],
                     ] as const
                   ).map(([id, label, count]) => (
@@ -1179,8 +1116,8 @@ export const TriageContainer: React.FC<TriageContainerProps> = ({
             ) : pageEntries.length === 0 ? (
               <p className="docs-state-text">
                 {entries.length === 0
-                  ? 'Nenhum cliente cadastrado.'
-                  : 'Nenhum cliente ou documento encontrado.'}
+                  ? 'Nenhum atendimento em andamento.'
+                  : 'Nenhum atendimento encontrado.'}
               </p>
             ) : (
               <>
@@ -1204,31 +1141,6 @@ export const TriageContainer: React.FC<TriageContainerProps> = ({
               </>
             )}
           </div>
-
-          {!isLoading && entries.length > 0 && (
-            <div className="docs-collection-summary">
-              <div className="docs-collection-summary-head">
-                <span>Documentos por cliente</span>
-                <span>{entries.length}</span>
-              </div>
-              <div className="docs-progress-track" aria-hidden="true">
-                <div
-                  className="docs-progress-fill"
-                  style={{ width: `${progressRatio}%` }}
-                />
-              </div>
-              <div className="docs-collection-summary-counts">
-                <strong>
-                  {totalWithApprovedCount}{' '}
-                  {totalWithApprovedCount === 1
-                    ? 'com aprovados'
-                    : 'com aprovados'}
-                </strong>
-                <span>{totalCollectingCount} em andamento</span>
-                {totalHelpCount > 0 && <span>{totalHelpCount} ajuda</span>}
-              </div>
-            </div>
-          )}
 
           {filteredEntries.length > PAGE_SIZE && (
             <footer className="docs-pagination">
@@ -1259,15 +1171,19 @@ export const TriageContainer: React.FC<TriageContainerProps> = ({
           )}
         </aside>
 
-        <section className="docs-detail" aria-label="Pasta do cliente">
+        <section className="docs-detail" aria-label="Atendimento selecionado">
           {!selectedEntry ? (
             <div className="docs-empty">
               <IoFolderOpenOutline size={36} aria-hidden="true" />
-              <h2>Cada cliente, seus documentos.</h2>
+              <h2>{!isLoading && !apiError && entries.length === 0 ? 'Nenhum atendimento em andamento' : 'Selecione um atendimento'}</h2>
               <p>
-                Selecione um cliente ao lado para consultar os arquivos, anexar
-                documentos ou assumir um atendimento.
+                {!isLoading && !apiError && entries.length === 0
+                  ? 'Esta esteira reúne os documentos recebidos pelo bot e os pedidos de ajuda. O bot ainda não está conectado. Os arquivos salvos ficam em Clientes.'
+                  : 'Consulte os documentos recebidos e os pedidos de ajuda. O acervo permanente fica em Clientes.'}
               </p>
+              {import.meta.env.DEV && !isLoading && !apiError && entries.length === 0 && (
+                <a className="docs-btn docs-btn-ghost" href="/tests/visual/clients.html">Ver demonstração com exemplos</a>
+              )}
             </div>
           ) : (
             <>

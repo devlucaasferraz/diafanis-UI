@@ -83,7 +83,7 @@ describe('Contrato autenticado da triagem', () => {
     expect(body).toBeInstanceOf(FormData);
     expect(body.get('cliente')).toBe(cliente.id);
     expect(body.get('tipo_documento')).toBe('Procuração');
-    expect(body.get('status')).toBe('APROVADO');
+    expect(body.get('status')).toBe('PENDENTE');
     expect(body.get('arquivo')).toBe(file);
     expect(created.url_arquivo).toContain('/api/documentos/doc-manual-1/download/');
   });

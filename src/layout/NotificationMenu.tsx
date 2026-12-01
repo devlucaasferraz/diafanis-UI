@@ -50,7 +50,7 @@ export function NotificationMenu() {
                   <strong>{alert.clientName} precisa de ajuda</strong>
                   <p>{alert.message}</p>
                   <small className="prisma-notification-amber">
-                    Ver em Documentos e assumir atendimento
+                    Ver em Atendimento e assumir atendimento
                   </small>
                 </Link>
               </li>

@@ -17,6 +17,20 @@ import '../../src/styles/globals.css';
 import '../../src/styles/prisma.css';
 import '../../src/features/landing/landing.css';
 
+// A demonstração termina na animação: nunca abre conversas com números fictícios.
+const originalOpen = window.open.bind(window);
+function stopDemoWhatsApp(url: string) {
+  if (!/^https:\/\/(wa\.me|web\.whatsapp\.com)(\/|$)/.test(url)) return false;
+  const status = document.getElementById('demo-status');
+  if (status) status.textContent = 'Transição demonstrada. Nenhuma conversa foi aberta e nenhuma mensagem foi enviada.';
+  return true;
+}
+window.open = ((url, target, features) => stopDemoWhatsApp(String(url ?? '')) ? null : originalOpen(url, target, features)) as typeof window.open;
+document.addEventListener('click', event => {
+  const anchor = (event.target as Element).closest('a');
+  if (anchor && stopDemoWhatsApp(anchor.href)) event.preventDefault();
+});
+
 const birthday = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'America/Recife',
 }).format(new Date());
@@ -302,13 +316,13 @@ window.fetch = async (request, init) => {
       id: `d-${docs.length + 1}`,
       cliente: String(form.get('cliente') || '1'),
       processo: form.get('processo') ? String(form.get('processo')) : null,
-      triagem: null,
+      triagem: form.get('triagem') ? String(form.get('triagem')) : null,
       nome: file?.name || 'documento.pdf',
       tipo_documento: String(form.get('tipo_documento') || 'Documento'),
       url_arquivo: `/api/documentos/d-${docs.length + 1}/download/`,
       formato: file?.type?.startsWith('image/') ? 'image' : 'pdf',
       tamanho: String(form.get('tamanho') || '120 KB'),
-      status: 'APROVADO',
+      status: String(form.get('status') || 'PENDENTE'),
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
@@ -373,7 +387,9 @@ const root = createRootRoute({
       style={{ minHeight: '100vh', background: '#151515' }}
     >
       <div style={{ padding: '8px 28px', fontSize: 12, color: '#aaa' }}>
-        Fixture visual · dados fictícios de teste
+        Demonstração · dados fictícios. Alterações não são salvas e o WhatsApp não será aberto.
+        <p id="demo-status" role="status" />
+        <a href="/triage">Voltar ao sistema</a>
       </div>
       <nav
         aria-label="Telas"
@@ -385,7 +401,7 @@ const root = createRootRoute({
           fontSize: 13,
         }}
       >
-        <Link to="/triage">Documentos</Link>
+        <Link to="/triage">Atendimento</Link>
         <Link to="/clients">Clientes</Link>
         <Link to="/messages">Relacionamento</Link>
       </nav>

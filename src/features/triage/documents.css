@@ -209,55 +209,6 @@
   color: #bfd8c8;
 }
 
-/* Notificação discreta de equipe (espelho funcional de .demo-team-notification) */
-.docs-help-toast {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 14px;
-  margin-bottom: 24px;
-  border-radius: 8px;
-  background: #ffffff05;
-  border-left: 2px solid #cbb598;
-  transition: background 150ms;
-}
-
-.docs-help-toast-main {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  text-align: left;
-  flex: 1;
-}
-
-.docs-help-toast-main > svg {
-  color: #cbb598;
-  flex-shrink: 0;
-}
-
-.docs-help-toast-main strong {
-  display: block;
-  font-size: 13px;
-  font-weight: 500;
-  color: #e4e4e4;
-}
-
-.docs-help-toast-main span {
-  display: block;
-  font-size: 12px;
-  color: #9a9a9a;
-  margin-top: 2px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.docs-help-toast:hover {
-  background: #ffffff08;
-}
-
 /* Workspace Split-View (mesma proporção editorial de RelationshipPage e DocumentsScene) */
 .docs-workspace {
   display: grid;
