@@ -70,3 +70,8 @@ aparecem sem compor os totais. CPF/CNPJ completos permanecem na consulta/cadastr
 o PDF identifica cliente e PF/PJ. Erros não geram download. CSV continua seguindo
 os filtros da tabela. Relatórios exigem as mesmas permissões do financeiro;
 administrador da plataforma precisa informar um único escritório.
+
+O PDF inclui a marca vetorial no cabeçalho, receitas em verde, despesas em
+vermelho e valores alinhados à esquerda. Detalha quitação, vencimento, dias de
+atraso/prazo restante e repete as contagens por situação em cada página da seção.
+As cores do relatório não modificam a paleta dos componentes da plataforma.
