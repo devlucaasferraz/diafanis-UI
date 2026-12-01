@@ -1,0 +1,50 @@
+# Gestão financeira
+
+Interface Prisma integrada ao shell: dois totais, lista compacta e painel lateral
+para criar/editar cobranças e registrar recebimentos ou pagamentos integrais.
+Não processa Pix, cartão ou boleto; registra a forma informada pelo escritório.
+Cadastro de clientes fica para a futura Gestão de clientes. Aqui são selecionados
+clientes e processos existentes, sem digitação de UUID.
+
+## Períodos e valores
+
+- Início no mês civil atual de America/Recife; seletor mensal, setas e Todo o período.
+- Recebimentos: CONTRATUAL, SUCUMBENCIAL e RECEITA. Despesas: DESPESA, em visão separada.
+- Pago/recebido usa o mês de `data_pagamento`; aberto/cancelado usa o mês de vencimento.
+- Cancelados aparecem na lista e no filtro, mas não somam nos totais.
+- Pendentes com vencimento anterior ao dia civil aparecem como vencidos, sem gravar
+  uma mudança automática de status na API.
+- Os totais consideram todos os registros do período antes de busca, filtros e
+  paginação visual. Listagens paginadas da API são percorridas integralmente.
+- Valores são somados em centavos; datas exibidas em dd/mm/aaaa e enviadas em ISO.
+
+## Contrato e confirmação
+
+`GET/POST /api/faturas/` e `GET/PATCH/DELETE /api/faturas/{id}/` continuam sendo as
+rotas operacionais. A API adiciona `forma_pagamento` nullable, `cliente_nome` e
+`processo_numero`. A enum TypeScript é gerada por
+`python manage.py export_payment_methods --format typescript`, a partir de
+`faturas.enums.FormaPagamento`.
+
+Novas faturas pagas e transições para PAGO exigem data e forma de pagamento.
+Pagamentos históricos sem forma permanecem editáveis sem backfill fictício.
+Reabrir limpa data e forma; não representa estorno bancário.
+
+Formulários aguardam a API e preservam dados em erro. Mutações não repetem
+requisições automaticamente após falha de rede. Uma resposta que não confirme
+forma, situação ou data bloqueia repetição e oferece conferência. Em lote, cada
+sucesso atualiza sua cobrança; falhas permanecem selecionadas. Exportação usa a
+listagem filtrada, separador ponto-e-vírgula e escape de células.
+
+## Publicação e verificação
+
+Publicar a migration/API antes do frontend. Interfaces antigas não enviam forma
+de pagamento e precisam ser recarregadas após a atualização. Não há processamento
+financeiro externo, parcelas ou histórico completo de movimentações nesta entrega.
+
+Testes cobrem períodos, segregação de despesas, centavos, cancelados, formulário,
+falhas, resultados incertos, duplo clique, lote parcial e transporte HTTP. A API
+valida migration com pagamento histórico e preserva OAuth, RBAC e RLS.
+
+Prints em `docs/screenshots/financial-*.png` são revisão visual com dados fictícios
+isolados; não comprovam gravação em produção.

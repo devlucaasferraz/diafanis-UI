@@ -107,7 +107,7 @@ títulos/textos à esquerda e a frase lateral fixa “Clareza em cada detalhe.�
 | Prazos | Prisma: Petrolina/TJPE e Juazeiro/TJBA, cálculo HTTP, memória e salvamento com evento vinculado | Usa feriados cadastrados; faltam fonte/cobertura versionada, idempotência e homologação do motor |
 | Documentos/triagem | Integração de clientes, processos, sessões, revisão e upload/download privados com a API | Fluxo manual real na branch; envio automático desabilitado sem integração WhatsApp |
 | Relacionamento/mensagens | Exemplos e estado local | CRUD de mensagens/modelos existe; ação `enviar` só altera timestamp, sem provedor |
-| Financeiro | Faturas/clientes por HTTP; resumo/filtros na UI | CRUD real; método/histórico de recebimento e agregado por período ainda faltam |
+| Financeiro | Prisma na branch: recebimentos/despesas, período mensal, dois totais e painel lateral por HTTP | Forma de pagamento adicionada à API; migration e publicação coordenada pendentes; histórico financeiro completo ainda não implementado |
 | Equipe e convites | Integração real | Perfis, convites de uso único e gestão do escritório |
 | Planos | Placeholder após trial | Sem assinatura, checkout ou cobrança automática |
 | WhatsApp/bot | Apenas demonstração | Não existe integração, worker nem pipeline de webhook nestes repositórios; confirmado pelo produto |

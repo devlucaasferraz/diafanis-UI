@@ -174,3 +174,16 @@ Por decisão do produto, priorizar cálculo e persistência com a base manual de
 provisório de adição à agenda. Sincronização automática e os controles completos
 de cobertura, monitoramento e homologação são a etapa posterior. Esta alteração
 não afirma cobertura integral de atos extraordinários nem atualiza produção.
+
+
+## Gestão financeira — implementação em branch (01/12/2026)
+
+FIN-01/FIN-02 parciais: nova composição Prisma, totais mensais por data de
+pagamento/vencimento, receitas e despesas separadas e confirmação manual integral
+com enum de forma de pagamento. Preservados clientes/processos existentes e
+permissões. Cadastro de clientes será entregue na Gestão de clientes.
+
+O contrato adiciona um campo nullable na fatura e exige forma nos novos pagamentos;
+legacy sem forma continua legível/editável. Não há processamento bancário, parcelas,
+histórico de recebimentos, idempotência de provedor ou estorno financeiro.
+Publicação depende de revisão dos PRs e rollout API/migration → frontend.

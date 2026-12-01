@@ -135,7 +135,8 @@ Critérios de aceite incluem estados reais e autorização, além do print visua
 | Autenticação | Cadastro/recovery e e-mails revisados e aprovados; preservar a composição dos campos e o alinhamento à esquerda |
 | Calendário | Primeira implementação Prisma: semana/mês e detalhes flutuantes; revisão visual desktop/mobile pendente |
 | Prazos | Calculadora Prisma com formulário lateral, faixa de dias e resultado pela API; cobertura oficial ainda não verificada |
-| Dashboard, triagem, mensagens e financeiro | Composições legadas; migração por feature pendente |
+| Financeiro | Prisma na branch: dois totais, recebimentos/despesas e painel lateral; depende da publicação coordenada da API |
+| Dashboard, triagem e mensagens | Composições legadas; migração por feature pendente |
 | Sidebar e header internos | Shell Prisma com navegação compartilhada, menus e três modos de sidebar |
 
 Ao migrar uma feature:
