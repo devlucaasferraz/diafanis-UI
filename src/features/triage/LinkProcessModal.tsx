@@ -98,7 +98,7 @@ export const LinkProcessModal: React.FC<LinkProcessModalProps> = ({
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out" />
         <DialogPrimitive.Content
           aria-describedby="link-process-desc"
-          className="fixed left-1/2 top-1/2 z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border/60 bg-card p-6 shadow-2xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out"
+          className="prisma-theme documents-dialog fixed left-1/2 top-1/2 z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 p-6 shadow-2xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out"
         >
           <form onSubmit={handleConfirm} className="flex flex-col gap-4">
             <div className="flex items-start justify-between gap-3 border-b border-border/40 pb-3">

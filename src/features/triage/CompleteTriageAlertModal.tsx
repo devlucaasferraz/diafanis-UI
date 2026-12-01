@@ -26,7 +26,7 @@ export const CompleteTriageAlertModal: React.FC<CompleteTriageAlertModalProps> =
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out" />
         <DialogPrimitive.Content
           aria-describedby="complete-triage-alert-desc"
-          className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-amber-500/40 bg-card p-6 shadow-2xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out"
+          className="prisma-theme documents-dialog fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 p-6 shadow-2xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out"
         >
           <div className="flex flex-col gap-4">
             <div className="flex items-start justify-between gap-3">

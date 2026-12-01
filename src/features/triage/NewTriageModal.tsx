@@ -28,6 +28,7 @@ interface NewTriageModalProps {
   isOpen: boolean;
   clients: Cliente[];
   processes: Processo[];
+  initialClientId?: string;
   onClose: () => void;
   onCreateSession: (payload: NewTriageSessionPayload) => void | Promise<void>;
 }
@@ -36,6 +37,7 @@ export const NewTriageModal: React.FC<NewTriageModalProps> = ({
   isOpen,
   clients,
   processes,
+  initialClientId,
   onClose,
   onCreateSession,
 }) => {
@@ -44,7 +46,7 @@ export const NewTriageModal: React.FC<NewTriageModalProps> = ({
   );
   const [clientSearch, setClientSearch] = React.useState('');
   const [selectedClientId, setSelectedClientId] = React.useState<string>(
-    clients[0]?.id || ''
+    initialClientId || clients[0]?.id || ''
   );
 
   // New client fields
@@ -70,9 +72,12 @@ export const NewTriageModal: React.FC<NewTriageModalProps> = ({
 
   React.useEffect(() => {
     if (isOpen) {
+      const hasInitial = Boolean(
+        initialClientId && clients.some((c) => c.id === initialClientId)
+      );
       setClientMode(clients.length > 0 ? 'existing' : 'new');
       setClientSearch('');
-      setSelectedClientId(clients[0]?.id || '');
+      setSelectedClientId(hasInitial ? initialClientId! : clients[0]?.id || '');
       setNewClientName('');
       setNewClientPhone('');
       setNewClientCpf('');
@@ -84,7 +89,7 @@ export const NewTriageModal: React.FC<NewTriageModalProps> = ({
       setIsSubmitting(false);
       setError('');
     }
-  }, [isOpen, clients]);
+  }, [isOpen, clients, initialClientId]);
 
   const handlePackageChange = (pkgId: LegalPackageId) => {
     setSelectedPackageId(pkgId);
@@ -186,7 +191,7 @@ export const NewTriageModal: React.FC<NewTriageModalProps> = ({
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out" />
         <DialogPrimitive.Content
           aria-describedby="new-triage-modal-desc"
-          className="fixed left-1/2 top-1/2 z-50 w-full max-w-xl -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border/60 bg-card shadow-2xl max-h-[90vh] flex flex-col overflow-hidden duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out"
+          className="prisma-theme documents-dialog fixed left-1/2 top-1/2 z-50 w-full max-w-xl -translate-x-1/2 -translate-y-1/2 shadow-2xl max-h-[90vh] flex flex-col overflow-hidden duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out"
         >
           {/* Header */}
           <div className="flex items-start justify-between gap-3 px-6 py-4 border-b border-border/40 bg-muted/20">

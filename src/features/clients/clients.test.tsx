@@ -21,7 +21,15 @@ function renderClients() {
     validateSearch: (search: Record<string, unknown>) => ({ clientId: typeof search.clientId === 'string' ? search.clientId : undefined }),
     component: () => <RelationshipPage initialClientId={messages.useSearch().clientId} />,
   });
-  const router = createRouter({ routeTree: root.addChildren([directory, messages]), history: createMemoryHistory({ initialEntries: ['/clients'] }) });
+  const triage = createRoute({
+    getParentRoute: () => root, path: '/triage',
+    validateSearch: (search: Record<string, unknown>) => ({
+      tab: search.tab === 'clients' || search.tab === 'triage' ? search.tab : undefined,
+      clientId: typeof search.clientId === 'string' ? search.clientId : undefined,
+    }),
+    component: () => <div>Documentos destino: {triage.useSearch().tab}:{triage.useSearch().clientId}</div>,
+  });
+  const router = createRouter({ routeTree: root.addChildren([directory, messages, triage]), history: createMemoryHistory({ initialEntries: ['/clients'] }) });
   render(<RouterProvider router={router} />);
   return router;
 }
@@ -133,5 +141,13 @@ describe('Cadastro de clientes separado do relacionamento', () => {
     expect(await screen.findByRole('heading', { name: 'Maria Oliveira' })).toBeInTheDocument();
     expect(router.state.location.search).toMatchObject({ clientId: '1' });
     expect(screen.queryByRole('button', { name: 'Novo cliente' })).not.toBeInTheDocument();
+  });
+
+  it('leva ao acervo de documentos aprovados do cliente a partir do overview', async () => {
+    const router = renderClients();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver cadastro de Maria Oliveira' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Documentos aprovados' }));
+    expect(await screen.findByText('Documentos destino: clients:1')).toBeInTheDocument();
+    expect(router.state.location.search).toMatchObject({ tab: 'clients', clientId: '1' });
   });
 });

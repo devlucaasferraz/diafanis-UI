@@ -8,6 +8,8 @@ const documento = { id: 'doc-1', cliente: cliente.id, processo: null, nome: 'rg.
   url_arquivo: '/api/documentos/doc-1/download/', formato: 'pdf', status: 'PENDENTE', created_at: '', updated_at: '' };
 const triagem = { id: 'triagem-1', cliente, processo: null, documentos: [documento], protocolo: 'TRI-1',
   status_triagem: 'COLETA_EM_ANDAMENTO', created_at: '', updated_at: '' };
+const historico = { id: 'hist-1', triagem: triagem.id, documento: documento.id, tipo: 'BOT_PAUSADO',
+  mensagem: 'Equipe assumiu o atendimento.', enviado_whatsapp: false, created_at: '2026-12-01T10:00:00Z' };
 const fetchMock = vi.fn<typeof fetch>();
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { 'Content-Type': 'application/json' },
@@ -20,6 +22,8 @@ describe('Contrato autenticado da triagem', () => {
   it('envia cookies e proteção CSRF em leituras, mutações e ações, sem token no header', async () => {
     const requests: Array<[() => Promise<unknown>, unknown, string]> = [
       [() => api.listarTriagens(), [triagem], '/api/triagens/'],
+      [() => api.listarDocumentos({ status: 'APROVADO', cliente: cliente.id }), [documento], '/api/documentos/?cliente=cliente-1&status=APROVADO'],
+      [() => api.listarHistoricoTriagem(triagem.id), [historico], '/api/triagens/triagem-1/historico/'],
       [() => api.listarClientes(), [cliente], '/api/clientes/'],
       [() => api.listarProcessos(), [processo], '/api/processos/'],
       [() => api.criarCliente({ nome: 'Cliente', telefone_whatsapp: '81999999999' }), cliente, '/api/clientes/'],

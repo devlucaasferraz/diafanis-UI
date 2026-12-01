@@ -1,15 +1,11 @@
-import { PageHeader } from '@/features/ui/page-header';
-import { IoFolderOutline } from 'react-icons/io5';
 import * as React from 'react';
-import { AlertCircle, CheckCircle2, RefreshCw, X } from 'lucide-react';
 import {
-  Cliente,
-  ProcessFilterType,
-  Processo,
-  TriageCase,
-  TriageFilterTab,
-} from './types';
-import { buildWhatsAppUrl, computeMetrics } from './utils';
+  IoAddOutline,
+  IoCloseOutline,
+  IoFolderOutline,
+  IoRefreshOutline,
+} from 'react-icons/io5';
+import { PageHeader } from '@/features/ui/page-header';
 import {
   alternarBotTriagem,
   aprovarDocumento,
@@ -18,58 +14,76 @@ import {
   criarProcesso,
   criarTriagem,
   listarClientes,
+  listarDocumentos,
   listarProcessos,
   listarTriagens,
   reprovarDocumento,
   uploadDocumento,
   vincularProcessoTriagem,
 } from './api';
-import { TriageHeaderMetrics } from './TriageHeaderMetrics';
-import { TriageFilters } from './TriageFilters';
-import { TriageTable } from './TriageTable';
-import { TriageDrawer } from './TriageDrawer';
-import { TriagePagination } from './TriagePagination';
+import { ClientDocumentsVault } from './ClientDocumentsVault';
+import { CompleteTriageAlertModal } from './CompleteTriageAlertModal';
 import { LinkProcessModal } from './LinkProcessModal';
-import { NewTriageModal, NewTriageSessionPayload } from './NewTriageModal';
-import { GlassPanel } from '@/features/ui/glass-panel';
-import { Button } from '@/features/ui/button';
+import { NewTriageModal, type NewTriageSessionPayload } from './NewTriageModal';
+import { RejectDocumentModal } from './RejectDocumentModal';
+import { TriageWorkspace } from './TriageWorkspace';
+import type {
+  Cliente,
+  Documento,
+  Processo,
+  TriageCase,
+  TriageViewTab,
+} from './types';
+import { buildWhatsAppUrl, computeMetrics } from './utils';
+import './documents.css';
 
-export const TriageContainer: React.FC = () => {
+export interface TriageContainerProps {
+  initialTab?: TriageViewTab;
+  initialClientId?: string;
+}
+
+export const TriageContainer: React.FC<TriageContainerProps> = ({
+  initialTab = 'triage',
+  initialClientId,
+}) => {
+  const [activeTab, setActiveTab] = React.useState<TriageViewTab>(
+    initialClientId ? 'clients' : initialTab
+  );
+  const [vaultClientId, setVaultClientId] = React.useState<string | undefined>(
+    initialClientId
+  );
+
   const [cases, setCases] = React.useState<TriageCase[]>([]);
   const [clients, setClients] = React.useState<Cliente[]>([]);
   const [processes, setProcesses] = React.useState<Processo[]>([]);
-  const [isLoading, setIsLoading] = React.useState<boolean>(true);
+  const [approvedDocuments, setApprovedDocuments] = React.useState<Documento[]>([]);
+
+  const [isLoading, setIsLoading] = React.useState(true);
   const [apiError, setApiError] = React.useState<string | null>(null);
+  const [feedbackBanner, setFeedbackBanner] = React.useState<string | null>(null);
 
-  const [currentTab, setCurrentTab] = React.useState<TriageFilterTab>('all');
-  const [processFilter, setProcessFilter] =
-    React.useState<ProcessFilterType>('all');
-  const [searchQuery, setSearchQuery] = React.useState('');
-  const [showArchived, setShowArchived] = React.useState(false);
-
-  // Pagination state
-  const [currentPage, setCurrentPage] = React.useState(1);
-  const pageSize = 5;
-
-  // Drawer state
-  const [selectedCaseId, setSelectedCaseId] = React.useState<string | null>(
-    null
+  // Modals state
+  const [isNewModalOpen, setIsNewModalOpen] = React.useState(false);
+  const [newModalClientId, setNewModalClientId] = React.useState<string | undefined>(
+    undefined
   );
-  const [drawerInitialDocId, setDrawerInitialDocId] = React.useState<
-    string | null
-  >(null);
-
-  // Quick link process modal from table
   const [linkProcessTargetCase, setLinkProcessTargetCase] =
     React.useState<TriageCase | null>(null);
+  const [rejectTarget, setRejectTarget] = React.useState<{
+    caseId: string;
+    documento: Documento;
+  } | null>(null);
+  const [completeAlertCase, setCompleteAlertCase] =
+    React.useState<TriageCase | null>(null);
 
-  // New Triage Modal state
-  const [isNewModalOpen, setIsNewModalOpen] = React.useState(false);
-
-  // Feedback banner
-  const [feedbackBanner, setFeedbackBanner] = React.useState<string | null>(
-    null
-  );
+  React.useEffect(() => {
+    if (initialClientId) {
+      setActiveTab('clients');
+      setVaultClientId(initialClientId);
+    } else if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab, initialClientId]);
 
   const showFeedback = (msg: string) => {
     setApiError(null);
@@ -84,24 +98,36 @@ export const TriageContainer: React.FC = () => {
     setCases((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
   }, []);
 
+  const syncApprovedDocument = React.useCallback((doc: Documento) => {
+    setApprovedDocuments((prev) => {
+      const without = prev.filter((item) => item.id !== doc.id);
+      if (doc.status === 'Aprovado') {
+        return [doc, ...without];
+      }
+      return without;
+    });
+  }, []);
+
   const loadData = React.useCallback(async () => {
     setIsLoading(true);
     setApiError(null);
     try {
-      const [fetchedCases, fetchedClients, fetchedProcesses] =
+      const [fetchedCases, fetchedClients, fetchedProcesses, fetchedApproved] =
         await Promise.all([
           listarTriagens(),
           listarClientes(),
           listarProcessos(),
+          listarDocumentos({ status: 'APROVADO' }),
         ]);
       setCases(fetchedCases);
       setClients(fetchedClients);
       setProcesses(fetchedProcesses);
+      setApprovedDocuments(fetchedApproved);
     } catch (err) {
       setApiError(
         err instanceof Error
           ? err.message
-          : 'Não foi possível carregar as sessões de triagem da API.'
+          : 'Não foi possível carregar os documentos e triagens da API.'
       );
     } finally {
       setIsLoading(false);
@@ -109,451 +135,375 @@ export const TriageContainer: React.FC = () => {
   }, []);
 
   React.useEffect(() => {
-    loadData();
+    void loadData();
   }, [loadData]);
 
   const metrics = React.useMemo(() => computeMetrics(cases), [cases]);
 
-  const filteredCases = React.useMemo(() => {
-    return cases.filter((item) => {
-      if (!showArchived && item.arquivado) return false;
-
-      if (
-        currentTab === 'collection' &&
-        item.status_triagem !== 'Coleta em Andamento'
-      ) {
-        return false;
-      }
-      if (
-        currentTab === 'ready' &&
-        item.status_triagem !== 'Pronto para Análise'
-      ) {
-        return false;
-      }
-      if (
-        currentTab === 'manual' &&
-        item.status_triagem !== 'Intervenção Manual'
-      ) {
-        return false;
-      }
-
-      if (processFilter === 'leads' && item.processo !== null) {
-        return false;
-      }
-      if (processFilter === 'ongoing' && item.processo === null) {
-        return false;
-      }
-
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        const matchName = item.cliente.nome.toLowerCase().includes(q);
-        const matchCpf = item.cliente.cpf.toLowerCase().includes(q);
-        const matchPhone = item.cliente.telefone.toLowerCase().includes(q);
-        const matchProtocol = item.protocolo.toLowerCase().includes(q);
-        const matchArea = item.area_motivo.toLowerCase().includes(q);
-        const matchProcess = item.processo
-          ? item.processo.numero_cnj.toLowerCase().includes(q) ||
-            item.processo.vara.toLowerCase().includes(q)
-          : false;
-
-        if (
-          !matchName &&
-          !matchCpf &&
-          !matchPhone &&
-          !matchProtocol &&
-          !matchArea &&
-          !matchProcess
-        ) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-  }, [cases, currentTab, processFilter, searchQuery, showArchived]);
-
-  const handleTabChange = (tab: TriageFilterTab) => {
-    setCurrentTab(tab);
-    setCurrentPage(1);
-  };
-
-  const handleProcessFilterChange = (filter: ProcessFilterType) => {
-    setProcessFilter(filter);
-    setCurrentPage(1);
-  };
-
-  const handleSearchChange = (query: string) => {
-    setSearchQuery(query);
-    setCurrentPage(1);
-  };
-
-  const handleToggleShowArchived = () => {
-    setShowArchived((prev) => !prev);
-    setCurrentPage(1);
-  };
-
-  const totalPages = Math.max(1, Math.ceil(filteredCases.length / pageSize));
-  const paginatedCases = React.useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredCases.slice(start, start + pageSize);
-  }, [filteredCases, currentPage, pageSize]);
-
-  const selectedCase = React.useMemo(
-    () => cases.find((c) => c.id === selectedCaseId) || null,
-    [cases, selectedCaseId]
-  );
-
-  const handleSelectCase = (
-    triageCase: TriageCase,
-    initialDocumentId?: string
-  ) => {
-    setSelectedCaseId(triageCase.id);
-    setDrawerInitialDocId(initialDocumentId || null);
-  };
-
   const handleApproveDocument = async (caseId: string, documentId: string) => {
     try {
-      const { documento, triagem } = await aprovarDocumento(documentId);
-      if (triagem) {
-        replaceCaseInState(triagem);
+      const result = await aprovarDocumento(documentId);
+      syncApprovedDocument(result.documento);
+      if (result.triagem) {
+        replaceCaseInState(result.triagem);
       } else {
         setCases((prev) =>
           prev.map((c) =>
-            c.id === caseId
-              ? {
+            c.id !== caseId
+              ? c
+              : {
                   ...c,
                   documentos: c.documentos.map((d) =>
-                    d.id === documentId ? documento : d
+                    d.id === documentId ? result.documento : d
                   ),
                 }
-              : c
-          )
-        );
-      }
-      showFeedback('Documento aprovado e validado no checklist.');
-    } catch (err) {
-      showError(err, 'Não foi possível aprovar o documento.');
-    }
-  };
-
-  const handleRejectDocument = async (
-    caseId: string,
-    documentId: string,
-    customReason: string,
-    notifyViaWhatsApp: boolean
-  ) => {
-    try {
-      const { documento, triagem } = await reprovarDocumento(
-        documentId,
-        customReason,
-        notifyViaWhatsApp
-      );
-      if (triagem) {
-        replaceCaseInState(triagem);
-      } else {
-        setCases((prev) =>
-          prev.map((c) =>
-            c.id === caseId
-              ? {
-                  ...c,
-                  documentos: c.documentos.map((d) =>
-                    d.id === documentId ? documento : d
-                  ),
-                }
-              : c
           )
         );
       }
       showFeedback(
-        notifyViaWhatsApp
-          ? 'Documento recusado e solicitação personalizada registrada no histórico de WhatsApp.'
-          : 'Documento marcado como Reprovado/Ilegível.'
+        'Documento aprovado e disponibilizado no acervo permanente do cliente.'
       );
     } catch (err) {
-      showError(err, 'Não foi possível recusar o documento.');
+      showError(err, 'Não foi possível aprovar o documento na API.');
+    }
+  };
+
+  const handleRejectDocument = async (
+    documentId: string,
+    customReason: string,
+    notifyWhatsApp: boolean
+  ) => {
+    const caseId = rejectTarget?.caseId;
+    try {
+      const result = await reprovarDocumento(
+        documentId,
+        customReason,
+        notifyWhatsApp
+      );
+      syncApprovedDocument(result.documento);
+      if (result.triagem) {
+        replaceCaseInState(result.triagem);
+      } else if (caseId) {
+        setCases((prev) =>
+          prev.map((c) =>
+            c.id !== caseId
+              ? c
+              : {
+                  ...c,
+                  documentos: c.documentos.map((d) =>
+                    d.id === documentId ? result.documento : d
+                  ),
+                }
+          )
+        );
+      }
+      showFeedback(
+        notifyWhatsApp
+          ? 'Documento reprovado e solicitação de reenvio registrada.'
+          : 'Documento reprovado. Motivo registrado na triagem.'
+      );
+    } catch (err) {
+      showError(err, 'Não foi possível reprovar o documento na API.');
     }
   };
 
   const handleManualUpload = async (
     caseId: string,
-    targetDocumentId: string,
+    documentId: string,
     file: File
   ) => {
     try {
-      const { documento, triagem } = await uploadDocumento(
-        targetDocumentId,
-        file
-      );
-      if (triagem) {
-        replaceCaseInState(triagem);
+      const result = await uploadDocumento(documentId, file);
+      syncApprovedDocument(result.documento);
+      if (result.triagem) {
+        replaceCaseInState(result.triagem);
       } else {
         setCases((prev) =>
           prev.map((c) =>
-            c.id === caseId
-              ? {
+            c.id !== caseId
+              ? c
+              : {
                   ...c,
                   documentos: c.documentos.map((d) =>
-                    d.id === targetDocumentId ? documento : d
+                    d.id === documentId ? result.documento : d
                   ),
                 }
-              : c
           )
         );
       }
-      showFeedback(`Arquivo "${documento.nome}" anexado manualmente.`);
+      showFeedback(`Arquivo "${file.name}" anexado manualmente na triagem.`);
     } catch (err) {
-      showError(err, 'Não foi possível enviar o arquivo.');
+      showError(err, 'Não foi possível fazer o upload do arquivo.');
     }
   };
 
   const handleLinkProcess = async (
-    caseId: string,
+    triageCase: TriageCase,
     processo: Processo,
-    isCustom = false
+    isCustom?: boolean
   ) => {
-    const targetCase = cases.find((c) => c.id === caseId);
-    let processoFinal = processo;
-
-    if (isCustom) {
-      if (!targetCase) return;
-      processoFinal = await criarProcesso({
+    let targetProcess = processo;
+    if (isCustom || !processo.id) {
+      targetProcess = await criarProcesso({
         numero_processo: processo.numero_cnj,
-        cliente: targetCase.cliente.id,
+        cliente: triageCase.cliente.id,
         vara: processo.vara,
-        status: 'EM_ANDAMENTO',
+        status: 'Em Andamento',
       });
-      setProcesses((prev) => [processoFinal, ...prev]);
+      setProcesses((prev) => [targetProcess, ...prev]);
     }
 
-    const updated = await vincularProcessoTriagem(caseId, processoFinal.id);
-    replaceCaseInState(updated);
+    const updatedCase = await vincularProcessoTriagem(
+      triageCase.id,
+      targetProcess.id
+    );
+    replaceCaseInState(updatedCase);
+    const updatedDocIds = new Set(updatedCase.documentos.map((d) => d.id));
+    setApprovedDocuments((prev) =>
+      prev.map((doc) =>
+        updatedDocIds.has(doc.id)
+          ? { ...doc, processo_id: targetProcess.id }
+          : doc
+      )
+    );
     showFeedback(
-      `Atendimento vinculado com sucesso ao processo ${processoFinal.numero_cnj}.`
+      `Triagem vinculada ao processo ${targetProcess.numero_cnj}.`
     );
   };
 
-  const handleTakeoverWhatsApp = async (triageCase: TriageCase) => {
+  const handleToggleBotPause = async (
+    caseId: string,
+    paused: boolean,
+    openWhatsApp = false
+  ) => {
+    const target = cases.find((c) => c.id === caseId);
     try {
       const updated = await alternarBotTriagem(
-        triageCase.id,
-        true,
-        `Atendimento assumido no WhatsApp para ${triageCase.cliente.nome}.`
+        caseId,
+        paused,
+        paused
+          ? 'Atendimento assumido pela equipe via WhatsApp.'
+          : 'Bot retomado pela equipe.'
       );
       replaceCaseInState(updated);
 
-      const url = buildWhatsAppUrl(
-        triageCase.cliente.telefone,
-        `Olá ${triageCase.cliente.nome.split(' ')[0]}, sou da equipe jurídica. Assumi seu atendimento por aqui para te ajudar com os documentos de ${triageCase.area_motivo}.`
-      );
-      if (typeof window !== 'undefined' && typeof window.open === 'function') {
-        window.open(url, '_blank', 'noopener,noreferrer');
-      }
-
-      showFeedback(
-        `Bot pausado para ${triageCase.cliente.nome}. Atendimento humano ativado no WhatsApp.`
-      );
-    } catch (err) {
-      showError(err, 'Não foi possível pausar o bot para este atendimento.');
-    }
-  };
-
-  const handleToggleBotPause = async (caseId: string, openWhatsApp = false) => {
-    const target = cases.find((c) => c.id === caseId);
-    if (!target) return;
-
-    const willPause = !target.conversa_bot.bot_pausado;
-
-    try {
-      const updated = await alternarBotTriagem(caseId, willPause);
-      replaceCaseInState(updated);
-
-      if (willPause && openWhatsApp) {
-        const url = buildWhatsAppUrl(
-          target.cliente.telefone,
-          `Olá ${target.cliente.nome.split(' ')[0]}, assumi seu atendimento para auxiliar no envio dos documentos.`
+      if (paused && openWhatsApp && target?.cliente.telefone) {
+        const msg = `Olá ${target.cliente.nome.split(' ')[0]}, sou da equipe Diafanís e estou assumindo seu atendimento sobre ${target.area_motivo} (${target.protocolo}).`;
+        window.open(
+          buildWhatsAppUrl(target.cliente.telefone, msg),
+          '_blank',
+          'noopener,noreferrer'
         );
-        if (typeof window !== 'undefined' && typeof window.open === 'function') {
-          window.open(url, '_blank', 'noopener,noreferrer');
-        }
+        showFeedback(
+          'Bot pausado na triagem e WhatsApp aberto para continuação manual do atendimento.'
+        );
+      } else {
+        showFeedback(
+          paused
+            ? 'Bot pausado para atendimento humano.'
+            : 'Bot de coleta retomado para esta triagem.'
+        );
       }
-
-      showFeedback(
-        willPause
-          ? `Bot pausado. Você assumiu o atendimento de ${target.cliente.nome}.`
-          : `Bot reativado para o atendimento de ${target.cliente.nome}.`
-      );
     } catch (err) {
-      showError(err, 'Não foi possível alterar o estado do bot.');
+      showError(err, 'Não foi possível alternar o estado do bot na API.');
     }
   };
 
-  const handleCompleteTriage = async (caseId: string) => {
-    const target = cases.find((c) => c.id === caseId);
+  const performCompleteTriage = async (caseId: string) => {
     try {
       const updated = await concluirTriagem(caseId);
       replaceCaseInState(updated);
-      setSelectedCaseId(null);
-      if (target) {
-        showFeedback(
-          `Triagem de ${target.cliente.nome} (${target.protocolo}) concluída e arquivada com sucesso.`
-        );
-      }
+      showFeedback(
+        'Triagem concluída e arquivada. Os documentos aprovados continuam disponíveis em Por cliente.'
+      );
     } catch (err) {
-      showError(err, 'Não foi possível concluir a triagem.');
+      showError(err, 'Não foi possível concluir a triagem na API.');
     }
+  };
+
+  const handleRequestCompleteTriage = (triageCase: TriageCase) => {
+    const nonApproved = triageCase.documentos.filter(
+      (d) => d.status !== 'Aprovado'
+    );
+    if (nonApproved.length > 0) {
+      setCompleteAlertCase(triageCase);
+      return;
+    }
+    void performCompleteTriage(triageCase.id);
   };
 
   const handleCreateNewSession = async (payload: NewTriageSessionPayload) => {
-    let clientId = payload.cliente.id;
+    let targetClient = payload.cliente;
 
-    if (payload.isNewClient) {
-      const createdClient = await criarCliente({
-        nome: payload.cliente.nome,
-        telefone_whatsapp: payload.cliente.telefone,
-        cpf: payload.cliente.cpf || null,
+    if (payload.isNewClient || !targetClient.id) {
+      const cleanedCpf = targetClient.cpf
+        ? targetClient.cpf.replace(/\D/g, '')
+        : '';
+      targetClient = await criarCliente({
+        nome: targetClient.nome,
+        telefone_whatsapp: targetClient.telefone,
+        cpf: cleanedCpf || null,
       });
-      clientId = createdClient.id;
-      setClients((prev) => [createdClient, ...prev]);
+      setClients((prev) => [targetClient, ...prev]);
     }
 
-    const newCase = await criarTriagem({
-      cliente: clientId,
+    const createdCase = await criarTriagem({
+      cliente: targetClient.id,
       processo: payload.processo ? payload.processo.id : null,
       area_motivo: payload.area_motivo,
       documentos_solicitados: payload.documentosSolicitados,
-      disparar_whatsapp: false,
+      motivo_relatado: `Coleta iniciada para ${payload.area_motivo}`,
+      disparar_whatsapp: payload.dispararWhatsAppImediatamente,
     });
 
-    setCases((prev) => [newCase, ...prev]);
-    setCurrentTab('all');
-    setProcessFilter('all');
-    setCurrentPage(1);
-    showFeedback(`Nova sessão ${newCase.protocolo} criada para ${newCase.cliente.nome}.`);
+    setCases((prev) => [createdCase, ...prev]);
+    setActiveTab('triage');
+    showFeedback(
+      `Sessão de coleta criada para ${targetClient.nome} (${createdCase.protocolo}).`
+    );
   };
 
-  return (
-    <div className="feature-page">
-      <PageHeader title="Central de Documentos & Triagem" icon={IoFolderOutline} />
-      <div className="flex flex-col gap-5">
-      {/* Feedback Banner */}
-      {feedbackBanner && (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-xs font-medium text-emerald-800 dark:text-emerald-200 animate-in fade-in"
-        >
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span>{feedbackBanner}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setFeedbackBanner(null)}
-            className="rounded-lg p-1 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20"
-            aria-label="Fechar aviso"
-          >
-            <X className="size-3.5" />
-          </button>
-        </div>
-      )}
+  const openNewCollectionModal = (preselectedClientId?: string) => {
+    setNewModalClientId(preselectedClientId);
+    setIsNewModalOpen(true);
+  };
 
-      {/* API Error Banner */}
-      {apiError && (
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-3 rounded-2xl border border-destructive/35 bg-destructive/10 px-4 py-2.5 text-xs font-medium text-destructive animate-in fade-in"
-        >
-          <div className="flex items-center gap-2">
-            <AlertCircle className="size-4 shrink-0" />
-            <span>{apiError}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={loadData}
-              className="h-7 gap-1.5 text-[11px]"
-            >
-              <RefreshCw className="size-3" />
-              <span>Tentar novamente</span>
-            </Button>
+  const openClientVault = (clientId: string) => {
+    setVaultClientId(clientId);
+    setActiveTab('clients');
+  };
+
+  const rejectTargetCase = rejectTarget
+    ? cases.find((c) => c.id === rejectTarget.caseId)
+    : null;
+
+  return (
+    <main className="feature-page documents-page">
+      <PageHeader
+        title="Documentos"
+        icon={IoFolderOutline}
+        actions={
+          <>
             <button
               type="button"
-              onClick={() => setApiError(null)}
-              className="rounded-lg p-1 hover:bg-destructive/15"
-              aria-label="Fechar erro"
+              className="docs-icon-button"
+              aria-label="Atualizar documentos e triagens"
+              title="Atualizar"
+              disabled={isLoading}
+              onClick={() => void loadData()}
             >
-              <X className="size-3.5" />
+              <IoRefreshOutline size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="docs-button docs-button-primary"
+              onClick={() => openNewCollectionModal()}
+            >
+              <IoAddOutline size={18} aria-hidden="true" />
+              Nova coleta
+            </button>
+          </>
+        }
+      />
+
+      <nav
+        className="documents-views"
+        role="tablist"
+        aria-label="Visões de documentos"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'triage'}
+          onClick={() => setActiveTab('triage')}
+        >
+          <span>Triagem</span>
+          <span className="documents-view-count">{metrics.totalActive}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'clients'}
+          onClick={() => setActiveTab('clients')}
+        >
+          <span>Por cliente</span>
+          <span className="documents-view-count">{approvedDocuments.length}</span>
+        </button>
+      </nav>
+
+      {apiError && (
+        <div role="alert" className="documents-banner documents-banner-error">
+          <span>{apiError}</span>
+          <div className="documents-banner-actions">
+            <button
+              type="button"
+              className="docs-button docs-button-sm"
+              disabled={isLoading}
+              onClick={() => void loadData()}
+            >
+              Tentar novamente
+            </button>
+            <button
+              type="button"
+              className="docs-icon-button"
+              aria-label="Fechar aviso de erro"
+              onClick={() => setApiError(null)}
+            >
+              <IoCloseOutline size={16} aria-hidden="true" />
             </button>
           </div>
         </div>
       )}
 
-      {/* 1. Cabeçalho e 3 Cards de Indicadores de Topo */}
-      <TriageHeaderMetrics
-        metrics={metrics}
-        currentTab={currentTab}
-        onTabChange={handleTabChange}
-      />
+      {feedbackBanner && (
+        <div role="status" className="documents-banner documents-banner-notice">
+          <span>{feedbackBanner}</span>
+          <button
+            type="button"
+            className="docs-icon-button"
+            aria-label="Fechar aviso"
+            onClick={() => setFeedbackBanner(null)}
+          >
+            <IoCloseOutline size={16} aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
-      {/* 2. Caixa Única: Barra de Filtros + Tabela Principal + Paginação Integradas */}
-      {isLoading ? (
-        <GlassPanel className="p-10 flex flex-col items-center justify-center gap-3 text-center">
-          <RefreshCw className="size-5 animate-spin text-primary" />
-          <p className="text-xs font-medium text-muted-foreground">
-            Carregando sessões da Central de Documentos...
-          </p>
-        </GlassPanel>
+      {activeTab === 'triage' ? (
+        <TriageWorkspace
+          cases={cases}
+          loading={isLoading}
+          onApproveDocument={handleApproveDocument}
+          onOpenRejectModal={(caseId, documento) =>
+            setRejectTarget({ caseId, documento })
+          }
+          onManualUpload={handleManualUpload}
+          onOpenLinkProcess={setLinkProcessTargetCase}
+          onToggleBotPause={handleToggleBotPause}
+          onRequestCompleteTriage={handleRequestCompleteTriage}
+          onOpenClientVault={openClientVault}
+        />
       ) : (
-        <TriageTable
-          cases={paginatedCases}
-          selectedCaseId={selectedCaseId}
-          onSelectCase={handleSelectCase}
-          onTakeoverWhatsApp={handleTakeoverWhatsApp}
-          onOpenLinkProcess={(c) => setLinkProcessTargetCase(c)}
-          onCompleteTriage={handleCompleteTriage}
-          header={
-            <TriageFilters
-              metrics={metrics}
-              currentTab={currentTab}
-              onTabChange={handleTabChange}
-              processFilter={processFilter}
-              onProcessFilterChange={handleProcessFilterChange}
-              searchQuery={searchQuery}
-              onSearchChange={handleSearchChange}
-              showArchived={showArchived}
-              onToggleShowArchived={handleToggleShowArchived}
-              onOpenNewTriageModal={() => setIsNewModalOpen(true)}
-            />
-          }
-          footer={
-            <TriagePagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              totalItems={filteredCases.length}
-              pageSize={pageSize}
-              onPageChange={setCurrentPage}
-            />
-          }
+        <ClientDocumentsVault
+          clients={clients}
+          approvedDocuments={approvedDocuments}
+          cases={cases}
+          processes={processes}
+          loading={isLoading}
+          initialClientId={vaultClientId}
+          onStartCollection={openNewCollectionModal}
         />
       )}
 
-      {/* 3. Drawer Lateral de Detalhes & Conferência (Split-View) */}
-      <TriageDrawer
-        triageCase={selectedCase}
+      <NewTriageModal
+        isOpen={isNewModalOpen}
+        clients={clients}
         processes={processes}
-        isOpen={Boolean(selectedCase)}
-        initialDocumentId={drawerInitialDocId}
-        onClose={() => setSelectedCaseId(null)}
-        onApproveDocument={handleApproveDocument}
-        onRejectDocument={handleRejectDocument}
-        onManualUpload={handleManualUpload}
-        onLinkProcess={handleLinkProcess}
-        onToggleBotPause={handleToggleBotPause}
-        onCompleteTriage={handleCompleteTriage}
+        initialClientId={newModalClientId}
+        onClose={() => setIsNewModalOpen(false)}
+        onCreateSession={handleCreateNewSession}
       />
 
-      {/* Modal de Vínculo a Processo Existente acionado pelo Menu da Tabela */}
       {linkProcessTargetCase && (
         <LinkProcessModal
           isOpen={Boolean(linkProcessTargetCase)}
@@ -561,21 +511,37 @@ export const TriageContainer: React.FC = () => {
           processes={processes}
           onClose={() => setLinkProcessTargetCase(null)}
           onLinkProcess={async (proc, isCustom) => {
-            await handleLinkProcess(linkProcessTargetCase.id, proc, isCustom);
+            await handleLinkProcess(linkProcessTargetCase, proc, isCustom);
             setLinkProcessTargetCase(null);
           }}
         />
       )}
 
-      {/* 4. Modal / Dialog de Nova Coleta */}
-      <NewTriageModal
-        isOpen={isNewModalOpen}
-        clients={clients}
-        processes={processes}
-        onClose={() => setIsNewModalOpen(false)}
-        onCreateSession={handleCreateNewSession}
+      <RejectDocumentModal
+        isOpen={Boolean(rejectTarget)}
+        documento={rejectTarget?.documento ?? null}
+        clientName={rejectTargetCase?.cliente.nome ?? 'Cliente'}
+        onClose={() => setRejectTarget(null)}
+        onConfirmReject={(docId, reason, notify) => {
+          void handleRejectDocument(docId, reason, notify);
+        }}
       />
-      </div>
-    </div>
+
+      {completeAlertCase && (
+        <CompleteTriageAlertModal
+          isOpen={Boolean(completeAlertCase)}
+          clientName={completeAlertCase.cliente.nome}
+          nonApprovedDocuments={completeAlertCase.documentos.filter(
+            (d) => d.status !== 'Aprovado'
+          )}
+          onClose={() => setCompleteAlertCase(null)}
+          onForceComplete={() => {
+            const targetId = completeAlertCase.id;
+            setCompleteAlertCase(null);
+            void performCompleteTriage(targetId);
+          }}
+        />
+      )}
+    </main>
   );
 };

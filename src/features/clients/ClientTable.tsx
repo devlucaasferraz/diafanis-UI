@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { IoBusinessOutline, IoPersonOutline, IoCallOutline, IoLocationOutline, IoEllipsisHorizontal, IoEyeOutline, IoPencilOutline, IoChatbubblesOutline } from 'react-icons/io5';
+import { IoBusinessOutline, IoPersonOutline, IoCallOutline, IoLocationOutline, IoEllipsisHorizontal, IoEyeOutline, IoPencilOutline, IoChatbubblesOutline, IoFolderOutline } from 'react-icons/io5';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/features/ui/dropdown-menu';
 import { displayClientPhone, displayDocument } from './utils';
 import type { ClientRecord } from './types';
@@ -27,6 +27,7 @@ export function ClientTable({ clients, onOpen, onEdit }: { clients: ClientRecord
             <DropdownMenuItem onSelect={() => onOpen(client)}><IoEyeOutline className="mr-2" size={16} aria-hidden="true" />Ver cliente</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => onEdit(client)}><IoPencilOutline className="mr-2" size={16} aria-hidden="true" />Editar cadastro</DropdownMenuItem>
             <DropdownMenuItem asChild><Link to="/messages" search={{ clientId: client.id }}><IoChatbubblesOutline className="mr-2" size={16} aria-hidden="true" />Preparar mensagem</Link></DropdownMenuItem>
+            <DropdownMenuItem asChild><Link to="/triage" search={{ tab: 'clients', clientId: client.id }}><IoFolderOutline className="mr-2" size={16} aria-hidden="true" />Documentos aprovados</Link></DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu></td>
       </tr>;

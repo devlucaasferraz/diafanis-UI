@@ -1,9 +1,13 @@
-import { apiFetch, parseApiError } from '@/shared/api-client';
+import { apiFetch, getApiBaseUrl, parseApiError } from '@/shared/api-client';
 import {
   Cliente,
   ClienteAPIResponse,
   Documento,
+  DocumentoAPIResponse,
   DocumentoActionAPIResponse,
+  DocumentStatusAPI,
+  HistoricoTriagemAPIResponse,
+  HistoricoTriagemEvent,
   Processo,
   ProcessoAPIResponse,
   SessaoTriagemAPIResponse,
@@ -12,9 +16,60 @@ import {
 import {
   mapClienteFromAPI,
   mapDocumentoFromAPI,
+  mapHistoricoTriagemFromAPI,
   mapProcessoFromAPI,
   mapTriageCaseFromAPI,
 } from './utils';
+
+async function fetchPaginatedList<T>(
+  initialPath: string,
+  expectedPathname: string,
+  signal?: AbortSignal
+): Promise<T[]> {
+  let path: string | null = initialPath;
+  const items: T[] = [];
+  const visited = new Set<string>();
+  while (path) {
+    if (visited.has(path)) {
+      throw new Error('Paginação inválida retornada pela API.');
+    }
+    visited.add(path);
+    const response = await apiFetch(path, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal,
+    });
+    if (!response.ok) {
+      throw await parseApiError(response);
+    }
+    const data = await response.json();
+    const pageItems = Array.isArray(data) ? data : data?.results;
+    if (!Array.isArray(pageItems)) {
+      throw new Error('A API retornou um formato de lista inválido.');
+    }
+    items.push(...(pageItems as T[]));
+    if (!Array.isArray(data) && data.next) {
+      const next = new URL(data.next, getApiBaseUrl());
+      if (
+        next.origin !== new URL(getApiBaseUrl()).origin ||
+        next.pathname !== expectedPathname
+      ) {
+        throw new Error('Paginação inválida retornada pela API.');
+      }
+      path = next.pathname + next.search;
+    } else {
+      path = null;
+    }
+  }
+  return items;
+}
+
+export interface ListarDocumentosFilters {
+  cliente?: string;
+  status?: DocumentStatusAPI;
+  processo?: string;
+  triagem?: string;
+}
 
 export interface CriarTriagemPayload {
   cliente: string;
@@ -39,18 +94,51 @@ export interface CriarProcessoPayload {
   status?: string;
 }
 
-export async function listarTriagens(): Promise<TriageCase[]> {
-  const response = await apiFetch('/api/triagens/', {
-    method: 'GET',
-    headers: { Accept: 'application/json' },
-  });
+export async function listarTriagens(signal?: AbortSignal): Promise<TriageCase[]> {
+  const data = await fetchPaginatedList<SessaoTriagemAPIResponse>(
+    '/api/triagens/',
+    '/api/triagens/',
+    signal
+  );
+  return data.map(mapTriageCaseFromAPI);
+}
 
+export async function listarDocumentos(
+  filters: ListarDocumentosFilters = {},
+  signal?: AbortSignal
+): Promise<Documento[]> {
+  const params = new URLSearchParams();
+  if (filters.cliente) params.set('cliente', filters.cliente);
+  if (filters.status) params.set('status', filters.status);
+  if (filters.processo) params.set('processo', filters.processo);
+  if (filters.triagem) params.set('triagem', filters.triagem);
+  const query = params.toString();
+  const path = query ? `/api/documentos/?${query}` : '/api/documentos/';
+  const data = await fetchPaginatedList<DocumentoAPIResponse>(
+    path,
+    '/api/documentos/',
+    signal
+  );
+  return data.map(mapDocumentoFromAPI);
+}
+
+export async function listarHistoricoTriagem(
+  caseId: string,
+  signal?: AbortSignal
+): Promise<HistoricoTriagemEvent[]> {
+  const response = await apiFetch(
+    `/api/triagens/${encodeURIComponent(caseId)}/historico/`,
+    {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal,
+    }
+  );
   if (!response.ok) {
     throw await parseApiError(response);
   }
-
-  const data: SessaoTriagemAPIResponse[] = await response.json();
-  return data.map(mapTriageCaseFromAPI);
+  const data: HistoricoTriagemAPIResponse[] = await response.json();
+  return (Array.isArray(data) ? data : []).map(mapHistoricoTriagemFromAPI);
 }
 
 export async function criarTriagem(
@@ -204,17 +292,12 @@ export async function uploadDocumento(
   };
 }
 
-export async function listarClientes(): Promise<Cliente[]> {
-  const response = await apiFetch('/api/clientes/', {
-    method: 'GET',
-    headers: { Accept: 'application/json' },
-  });
-
-  if (!response.ok) {
-    throw await parseApiError(response);
-  }
-
-  const data: ClienteAPIResponse[] = await response.json();
+export async function listarClientes(signal?: AbortSignal): Promise<Cliente[]> {
+  const data = await fetchPaginatedList<ClienteAPIResponse>(
+    '/api/clientes/',
+    '/api/clientes/',
+    signal
+  );
   return data.map(mapClienteFromAPI);
 }
 
@@ -243,17 +326,12 @@ export async function criarCliente(
   return mapClienteFromAPI(data);
 }
 
-export async function listarProcessos(): Promise<Processo[]> {
-  const response = await apiFetch('/api/processos/', {
-    method: 'GET',
-    headers: { Accept: 'application/json' },
-  });
-
-  if (!response.ok) {
-    throw await parseApiError(response);
-  }
-
-  const data: ProcessoAPIResponse[] = await response.json();
+export async function listarProcessos(signal?: AbortSignal): Promise<Processo[]> {
+  const data = await fetchPaginatedList<ProcessoAPIResponse>(
+    '/api/processos/',
+    '/api/processos/',
+    signal
+  );
   return data.map(mapProcessoFromAPI);
 }
 

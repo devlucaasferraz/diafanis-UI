@@ -1,9 +1,12 @@
 import {
+  ClientDocumentGroup,
   Cliente,
   ClienteAPIResponse,
   Documento,
   DocumentoAPIResponse,
   DocumentStatus,
+  HistoricoTriagemAPIResponse,
+  HistoricoTriagemEvent,
   LegalPackage,
   Processo,
   ProcessoAPIResponse,
@@ -263,6 +266,8 @@ export function mapClienteFromAPI(data: ClienteAPIResponse): Cliente {
     id: data.id,
     nome: data.nome,
     cpf: formatCpfBR(data.cpf),
+    cnpj: data.cnpj || null,
+    tipo_pessoa: data.tipo_pessoa === 'PJ' ? 'PJ' : 'PF',
     telefone: data.telefone_whatsapp || '',
   };
 }
@@ -282,6 +287,7 @@ export function mapDocumentoFromAPI(data: DocumentoAPIResponse): Documento {
     id: data.id,
     cliente_id: data.cliente,
     processo_id: data.processo,
+    triagem_id: data.triagem ?? null,
     nome: data.nome || 'Aguardando envio pelo cliente',
     tipo_documento: data.tipo_documento,
     url_arquivo: resolveDocumentUrl(data.url_arquivo),
@@ -292,6 +298,123 @@ export function mapDocumentoFromAPI(data: DocumentoAPIResponse): Documento {
     created_at: data.created_at,
     updated_at: data.updated_at,
   };
+}
+
+export function mapHistoricoTriagemFromAPI(
+  data: HistoricoTriagemAPIResponse
+): HistoricoTriagemEvent {
+  return {
+    id: data.id,
+    triagem_id: data.triagem,
+    documento_id: data.documento ?? null,
+    tipo: data.tipo,
+    mensagem: data.mensagem || '',
+    enviado_whatsapp: Boolean(data.enviado_whatsapp),
+    created_at: data.created_at,
+  };
+}
+
+export function formatDocumentDate(isoDate: string | null | undefined): string {
+  if (!isoDate) return 'Sem data';
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return isoDate;
+  return date.toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+export function formatHistoryEventType(tipo: string): string {
+  switch ((tipo || '').toUpperCase()) {
+    case 'SESSAO_CRIADA':
+      return 'Coleta iniciada';
+    case 'DISPARO_WHATSAPP':
+      return 'WhatsApp';
+    case 'DOCUMENTO_APROVADO':
+      return 'Documento aprovado';
+    case 'DOCUMENTO_REPROVADO':
+      return 'Documento reprovado';
+    case 'SOLICITACAO_REENVIO':
+      return 'Reenvio solicitado';
+    case 'UPLOAD_MANUAL':
+      return 'Upload manual';
+    case 'BOT_PAUSADO':
+      return 'Atendimento humano';
+    case 'BOT_RETOMADO':
+      return 'Bot retomado';
+    case 'PROCESSO_VINCULADO':
+      return 'Processo vinculado';
+    case 'TRIAGEM_CONCLUIDA':
+      return 'Triagem concluída';
+    default:
+      return tipo || 'Evento';
+  }
+}
+
+export function groupApprovedDocumentsByClient(
+  clients: Cliente[],
+  approvedDocuments: Documento[],
+  cases: TriageCase[] = []
+): ClientDocumentGroup[] {
+  const clientMap = new Map<string, Cliente>();
+  for (const client of clients) {
+    clientMap.set(client.id, client);
+  }
+  for (const triageCase of cases) {
+    if (!clientMap.has(triageCase.cliente.id)) {
+      clientMap.set(triageCase.cliente.id, triageCase.cliente);
+    }
+  }
+
+  const docsByClient = new Map<string, Map<string, Documento>>();
+  for (const doc of approvedDocuments) {
+    if (doc.status !== 'Aprovado') continue;
+    let bucket = docsByClient.get(doc.cliente_id);
+    if (!bucket) {
+      bucket = new Map<string, Documento>();
+      docsByClient.set(doc.cliente_id, bucket);
+    }
+    bucket.set(doc.id, doc);
+  }
+
+  // Ensure any client referenced by an approved doc still appears even if missing from client list.
+  for (const clientId of docsByClient.keys()) {
+    if (!clientMap.has(clientId)) {
+      clientMap.set(clientId, {
+        id: clientId,
+        nome: 'Cliente',
+        cpf: 'Não informado',
+        telefone: '',
+      });
+    }
+  }
+
+  const groups: ClientDocumentGroup[] = [];
+  for (const cliente of clientMap.values()) {
+    const docs = Array.from(docsByClient.get(cliente.id)?.values() ?? []).sort(
+      (a, b) => {
+        const timeB = new Date(b.updated_at || b.created_at || 0).getTime();
+        const timeA = new Date(a.updated_at || a.created_at || 0).getTime();
+        if (timeB !== timeA) return timeB - timeA;
+        return a.tipo_documento.localeCompare(b.tipo_documento, 'pt-BR');
+      }
+    );
+    const lastUpdatedAt = docs[0] ? docs[0].updated_at || docs[0].created_at || null : null;
+    groups.push({ cliente, documentos: docs, lastUpdatedAt });
+  }
+
+  return groups.sort((a, b) => {
+    const aHas = a.documentos.length > 0 ? 1 : 0;
+    const bHas = b.documentos.length > 0 ? 1 : 0;
+    if (bHas !== aHas) return bHas - aHas;
+    if (aHas && bHas) {
+      const timeB = new Date(b.lastUpdatedAt || 0).getTime();
+      const timeA = new Date(a.lastUpdatedAt || 0).getTime();
+      if (timeB !== timeA) return timeB - timeA;
+    }
+    return a.cliente.nome.localeCompare(b.cliente.nome, 'pt-BR');
+  });
 }
 
 export function mapTriageCaseFromAPI(
