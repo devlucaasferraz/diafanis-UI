@@ -24,6 +24,7 @@ import {
   decimalFromBR,
   formatCurrency,
   formatDateBR,
+  formatDocument,
   formatFeeTypeLabel,
   paymentMethodLabel,
   todayCivil,
@@ -259,6 +260,27 @@ export function PaymentDrawer({
         <details className="finance-more-details">
           <summary>Informações da cobrança</summary>
           <dl className="finance-details">
+            {single.cliente_tipo_pessoa && (
+              <div>
+                <dt>Cliente</dt>
+                <dd>
+                  {single.cliente_tipo_pessoa === 'PJ'
+                    ? 'Pessoa jurídica'
+                    : 'Pessoa física'}
+                </dd>
+              </div>
+            )}
+            {single.cliente_documento && (
+              <div>
+                <dt>{single.cliente_tipo_pessoa === 'PJ' ? 'CNPJ' : 'CPF'}</dt>
+                <dd>
+                  {formatDocument(
+                    single.cliente_documento,
+                    single.cliente_tipo_pessoa,
+                  )}
+                </dd>
+              </div>
+            )}
             <div>
               <dt>Tipo</dt>
               <dd>{formatFeeTypeLabel(single.tipo)}</dd>
@@ -485,6 +507,7 @@ export function InvoiceForm({
               {clients.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.nome}
+                  {c.tipo_pessoa ? ` · ${c.tipo_pessoa}` : ''}
                 </option>
               ))}
             </select>

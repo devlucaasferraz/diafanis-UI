@@ -1,5 +1,5 @@
 import {
-  IoCheckmarkOutline,
+  IoCheckmarkCircle,
   IoTimeOutline,
   IoAlertCircleOutline,
   IoRemoveCircleOutline,
@@ -13,7 +13,7 @@ const labels: Record<InvoiceStatus, string> = {
   CANCELADO: 'Cancelado',
 };
 const icons = {
-  PAGO: IoCheckmarkOutline,
+  PAGO: IoCheckmarkCircle,
   PENDENTE: IoTimeOutline,
   VENCIDO: IoAlertCircleOutline,
   CANCELADO: IoRemoveCircleOutline,

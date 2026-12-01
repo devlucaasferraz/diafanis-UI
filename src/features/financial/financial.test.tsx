@@ -6,6 +6,8 @@ import { PaymentMethod } from './payment-method.enum';
 import type { Invoice } from './types';
 import {
   calculateSummary,
+  calculateBalance,
+  formatDocument,
   decimalFromBR,
   effectiveStatus,
   mapFaturaFromAPI,
@@ -27,6 +29,7 @@ vi.mock('./api', async (importOriginal) => ({
   criarFatura: vi.fn(),
   deletarFatura: vi.fn(),
   obterFaturaPorId: vi.fn(),
+  gerarRelatorio: vi.fn(),
 }));
 const id = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -174,7 +177,7 @@ describe('Períodos e valores reais', () => {
   });
 });
 describe('Gestão financeira minimalista', () => {
-  it('começa no mês atual, com dois totais sem incluir despesas ou cancelados', async () => {
+  it('começa no mês atual com saldo, entradas, saídas e valores em aberto', async () => {
     const { container } = render(<FinancialContainer />);
     await ready();
     expect(screen.getByLabelText('Período')).toHaveValue('2026-12');
@@ -184,7 +187,7 @@ describe('Gestão financeira minimalista', () => {
     expect(container.querySelector('.finance-summary')).toHaveTextContent(
       '200,20',
     );
-    expect(container.querySelector('.finance-summary')).not.toHaveTextContent(
+    expect(container.querySelector('.finance-summary')).toHaveTextContent(
       '500,00',
     );
     expect(
@@ -552,5 +555,121 @@ describe('Gestão financeira minimalista', () => {
       URL.revokeObjectURL = oldRevoke;
       click.mockRestore();
     }
+  });
+});
+
+describe('Balanço, clientes PF/PJ e PDF', () => {
+  it('calcula saldo realizado em centavos sem somar previsões ou cancelados', () => {
+    expect(
+      calculateBalance(
+        [
+          paid,
+          {
+            ...expense,
+            status: 'PAGO',
+            valor: 50.2,
+            data_pagamento: '2026-12-01',
+          },
+          pending,
+          cancelled,
+          { ...paid, id: id(20), data_pagamento: '2026-11-30' },
+        ],
+        '2026-12',
+      ),
+    ).toEqual({
+      income: 100.1,
+      expense: 50.2,
+      balance: 49.9,
+      receivable: 200.2,
+      payable: 0,
+    });
+    expect(
+      calculateBalance(
+        [{ ...expense, status: 'PAGO', data_pagamento: '2026-12-01' }],
+        '2026-12',
+      ).balance,
+    ).toBe(-500);
+  });
+  it('mostra pessoa jurídica e CNPJ sem inferir pelo nome', async () => {
+    vi.mocked(api.listarFaturas).mockResolvedValue([
+      {
+        ...pending,
+        clienteNome: 'Aurora Ltda.',
+        cliente_tipo_pessoa: 'PJ',
+        cliente_documento: '12ABC34501DE35',
+      },
+    ]);
+    render(<FinancialContainer />);
+    await ready();
+    expect(screen.getByText('Pessoa jurídica')).toBeInTheDocument();
+    expect(screen.getByText('CNPJ 12.ABC.345/01DE-35')).toBeInTheDocument();
+    expect(
+      screen.getByRole('columnheader', { name: 'Lançamento' }),
+    ).toBeInTheDocument();
+    expect(formatDocument('12345678901', 'PF')).toBe('123.456.789-01');
+  });
+  it('mantém o balanço geral ao alternar e filtrar a tabela', async () => {
+    const { container } = render(<FinancialContainer />);
+    await ready();
+    const summary = container.querySelector('.finance-summary')!.textContent;
+    fireEvent.click(screen.getByRole('button', { name: 'Despesas' }));
+    fireEvent.change(screen.getByLabelText('Buscar cobranças'), {
+      target: { value: 'inexistente' },
+    });
+    expect(container.querySelector('.finance-summary')!.textContent).toBe(
+      summary,
+    );
+  });
+  it('baixa o PDF completo do período com trava de duplo clique', async () => {
+    const create = vi.fn(() => 'blob:report'),
+      revoke = vi.fn();
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke }),
+    );
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {});
+    let resolve!: (blob: Blob) => void;
+    vi.mocked(api.gerarRelatorio).mockReturnValue(
+      new Promise((r) => {
+        resolve = r;
+      }),
+    );
+    render(<FinancialContainer />);
+    await ready();
+    fireEvent.change(screen.getByLabelText('Buscar cobranças'), {
+      target: { value: 'inexistente' },
+    });
+    const button = screen.getByRole('button', { name: 'Relatório PDF' });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(api.gerarRelatorio).toHaveBeenCalledTimes(1);
+    expect(api.gerarRelatorio).toHaveBeenCalledWith('2026-12', undefined);
+    const blob = new Blob(['%PDF-fixture'], { type: 'application/pdf' });
+    resolve(blob);
+    await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
+    expect(create).toHaveBeenCalledWith(blob);
+    expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe(
+      'relatorio-financeiro-2026-12.pdf',
+    );
+    click.mockRestore();
+  });
+  it('mostra falha do relatório e permite tentar novamente sem baixar arquivo', async () => {
+    vi.mocked(api.gerarRelatorio).mockRejectedValue(
+      new Error('Falha ao gerar relatório.'),
+    );
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {});
+    render(<FinancialContainer />);
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: 'Relatório PDF' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Falha ao gerar relatório.',
+    );
+    expect(click).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Relatório PDF' })).toBeEnabled();
+    click.mockRestore();
   });
 });

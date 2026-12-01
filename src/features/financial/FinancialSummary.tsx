@@ -1,6 +1,5 @@
 import { IoArrowDownOutline, IoArrowUpOutline } from 'react-icons/io5';
-import type { FinancialDirection, FinancialSummaryData } from './types';
-import { formatCurrency } from './utils';
+import { formatCurrency, type calculateBalance } from './utils';
 function Money({ value }: { value: number }) {
   const [whole, cents] = formatCurrency(value).split(',');
   return (
@@ -11,47 +10,49 @@ function Money({ value }: { value: number }) {
   );
 }
 export function FinancialSummary({
-  summary,
-  direction,
-  allPeriod,
+  balance,
   loading,
 }: {
-  summary: FinancialSummaryData;
-  direction: FinancialDirection;
-  allPeriod: boolean;
+  balance: ReturnType<typeof calculateBalance>;
   loading: boolean;
 }) {
-  const expense = direction === 'expense';
+  const amount = (value: number) =>
+    loading ? (
+      <strong aria-label="Carregando total">—</strong>
+    ) : (
+      <Money value={value} />
+    );
   return (
-    <div className="finance-summary" aria-busy={loading}>
+    <div
+      className="finance-summary"
+      aria-busy={loading}
+      aria-label="Balanço geral do período"
+    >
+      <div className="finance-balance">
+        <span>Saldo do período</span>
+        {amount(balance.balance)}
+        <small>Recebimentos menos despesas pagas</small>
+      </div>
       <div>
         <span>
           <IoArrowDownOutline aria-hidden="true" />
-          {expense ? 'Pago' : 'Recebido'}
-          {allPeriod ? ' no período' : ' no mês'}
+          Recebimentos
         </span>
-        {loading ? (
-          <strong aria-label="Carregando total">—</strong>
-        ) : (
-          <Money value={summary.paidAmount} />
-        )}
+        {amount(balance.income)}
+        <small>
+          <span>A receber</span>{' '}
+          {loading ? '—' : formatCurrency(balance.receivable)}
+        </small>
       </div>
       <div>
         <span>
           <IoArrowUpOutline aria-hidden="true" />
-          {expense ? 'A pagar' : 'A receber'}
+          Despesas
         </span>
-        {loading ? (
-          <strong aria-label="Carregando total">—</strong>
-        ) : (
-          <Money
-            value={
-              Math.round(
-                (summary.pendingAmount + summary.overdueAmount) * 100,
-              ) / 100
-            }
-          />
-        )}
+        {amount(balance.expense)}
+        <small>
+          <span>A pagar</span> {loading ? '—' : formatCurrency(balance.payable)}
+        </small>
       </div>
     </div>
   );

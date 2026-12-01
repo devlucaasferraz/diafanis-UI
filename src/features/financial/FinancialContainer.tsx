@@ -32,6 +32,7 @@ import type {
 } from './types';
 import {
   calculateSummary,
+  calculateBalance,
   effectiveStatus,
   formatCurrency,
   formatDateBR,
@@ -49,7 +50,9 @@ type Panel =
   | { kind: 'form'; id?: string }
   | null;
 export function FinancialContainer() {
-  const { canDeleteRecords } = useAuth();
+  const { canDeleteRecords, escritorio } = useAuth();
+  const [exporting, setExporting] = useState(false);
+  const exportLock = useRef(false);
   const [invoices, setInvoices] = useState<Invoice[]>([]),
     [clients, setClients] = useState<Cliente[]>([]),
     [processes, setProcesses] = useState<Processo[]>([]);
@@ -111,19 +114,31 @@ export function FinancialContainer() {
   }, [load]);
   const namedInvoices = useMemo<Invoice[]>(
     () =>
-      invoices.map((i) => ({
-        ...i,
-        clienteNome:
-          i.clienteNome ?? (i.cliente ? names[i.cliente] : undefined),
-        processoNumero:
-          i.processoNumero ??
-          processes.find((p) => p.id === i.processo)?.numero_processo,
-      })),
-    [invoices, names, processes],
+      invoices.map((i) => {
+        const client = clients.find((c) => c.id === i.cliente);
+        return {
+          ...i,
+          cliente_tipo_pessoa:
+            i.cliente_tipo_pessoa ??
+            client?.tipo_pessoa ??
+            (client?.cnpj ? 'PJ' : client?.cpf ? 'PF' : null),
+          cliente_documento: i.cliente_documento ?? client?.cnpj ?? client?.cpf,
+          clienteNome:
+            i.clienteNome ?? (i.cliente ? names[i.cliente] : undefined),
+          processoNumero:
+            i.processoNumero ??
+            processes.find((p) => p.id === i.processo)?.numero_processo,
+        };
+      }),
+    [invoices, names, processes, clients],
   );
   const period = useMemo(
     () => periodInvoices(namedInvoices, direction, month),
     [namedInvoices, direction, month],
+  );
+  const balance = useMemo(
+    () => calculateBalance(namedInvoices, month),
+    [namedInvoices, month],
   );
   const summary = useMemo(() => calculateSummary(period), [period]);
   const filtered = useMemo(
@@ -133,7 +148,7 @@ export function FinancialContainer() {
           if (status !== 'all' && effectiveStatus(i) !== status) return false;
           if (type !== 'all' && i.tipo !== type) return false;
           const text =
-            `${i.descricao} ${i.clienteNome ?? ''} ${i.processoNumero ?? ''}`.toLocaleLowerCase(
+            `${i.descricao} ${i.clienteNome ?? ''} ${i.processoNumero ?? ''} ${i.cliente_documento ?? ''}`.toLocaleLowerCase(
               'pt-BR',
             );
           return text.includes(query.trim().toLocaleLowerCase('pt-BR'));
@@ -288,6 +303,37 @@ export function FinancialContainer() {
     setPanel(null);
     setNotice('Cobrança reaberta.');
   }
+  async function exportPDF() {
+    if (exportLock.current) return;
+    exportLock.current = true;
+    setExporting(true);
+    setError('');
+    try {
+      const offices = [
+        ...new Set(
+          namedInvoices
+            .map((i) => i.escritorio)
+            .filter((id): id is string => Boolean(id)),
+        ),
+      ];
+      const office =
+        escritorio?.id ?? (offices.length === 1 ? offices[0] : undefined);
+      const blob = await api.gerarRelatorio(month, office);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `relatorio-financeiro-${month}.pdf`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : 'Não foi possível gerar o relatório.',
+      );
+    } finally {
+      exportLock.current = false;
+      setExporting(false);
+    }
+  }
   function exportCSV() {
     const cell = (value: unknown) =>
       `"${String(value ?? '')
@@ -396,6 +442,16 @@ export function FinancialContainer() {
               </button>
             </div>
             <button
+              className="finance-secondary"
+              disabled={!loaded || loading || exporting}
+              onClick={() => void exportPDF()}
+              aria-busy={exporting}
+              title="Balanço geral e todos os lançamentos do período"
+            >
+              <IoDownloadOutline aria-hidden="true" />
+              {exporting ? 'Gerando PDF…' : 'Relatório PDF'}
+            </button>
+            <button
               ref={newButton}
               disabled={loading || !loaded}
               className="finance-primary"
@@ -467,12 +523,7 @@ export function FinancialContainer() {
           {notice}
         </p>
       )}
-      <FinancialSummary
-        summary={summary}
-        direction={direction}
-        allPeriod={month === 'all'}
-        loading={loading || !loaded}
-      />
+      <FinancialSummary balance={balance} loading={loading || !loaded} />
       <div className="finance-toolbar">
         <div className="finance-tabs" aria-label="Situação das cobranças">
           {tabs.map((tab) => (

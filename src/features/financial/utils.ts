@@ -141,3 +141,33 @@ export function effectiveStatus(
     ? 'VENCIDO'
     : invoice.status;
 }
+
+export function calculateBalance(invoices: Invoice[], month: string) {
+  const income = calculateSummary(periodInvoices(invoices, 'income', month));
+  const expense = calculateSummary(periodInvoices(invoices, 'expense', month));
+  return {
+    income: income.paidAmount,
+    expense: expense.paidAmount,
+    balance:
+      (Math.round(income.paidAmount * 100) -
+        Math.round(expense.paidAmount * 100)) /
+      100,
+    receivable:
+      (Math.round(income.pendingAmount * 100) +
+        Math.round(income.overdueAmount * 100)) /
+      100,
+    payable:
+      (Math.round(expense.pendingAmount * 100) +
+        Math.round(expense.overdueAmount * 100)) /
+      100,
+  };
+}
+export function formatDocument(document?: string | null, type?: string | null) {
+  if (!document) return '';
+  if (type === 'PJ')
+    return document.replace(
+      /^(.{2})(.{3})(.{3})(.{4})(.{2})$/,
+      '$1.$2.$3/$4-$5',
+    );
+  return document.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+}

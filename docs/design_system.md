@@ -113,7 +113,7 @@ A landing define a identidade; as cenas de Soluções definem a composição de 
 | --- | --- | --- |
 | Calendário | Semana, eventos discretos e detalhe de audiência | Semana/mês/lista reais, filtros e criação acessível |
 | Prazos | Formulário lateral, memória e resultado com adicionar evento | Dados/resultado do backend, fonte e cobertura do calendário |
-| Financeiro | Dois totais, tabela limpa e drawer de recebimento | Período claro, estados completos e confirmação persistida |
+| Financeiro | Balanço consolidado, tabela descritiva e drawer de recebimento | Período claro, estados completos e confirmação persistida |
 | Documentos | Clientes à esquerda e documentos/histórico no detalhe | Paginação/busca, permissão de arquivo e atendimento com responsável |
 | Relacionamento | Sugestões à esquerda e edição por cliente | Rascunho, revisão, envio com estados reais e falhas parciais |
 
@@ -135,7 +135,7 @@ Critérios de aceite incluem estados reais e autorização, além do print visua
 | Autenticação | Cadastro/recovery e e-mails revisados e aprovados; preservar a composição dos campos e o alinhamento à esquerda |
 | Calendário | Primeira implementação Prisma: semana/mês e detalhes flutuantes; revisão visual desktop/mobile pendente |
 | Prazos | Calculadora Prisma com formulário lateral, faixa de dias e resultado pela API; cobertura oficial ainda não verificada |
-| Financeiro | Prisma na branch: dois totais, recebimentos/despesas e painel lateral; depende da publicação coordenada da API |
+| Financeiro | Prisma na branch: balanço, recebimentos/despesas, PF/PJ, status visuais, PDF e painel lateral; depende da publicação coordenada da API |
 | Dashboard, triagem e mensagens | Composições legadas; migração por feature pendente |
 | Sidebar e header internos | Shell Prisma com navegação compartilhada, menus e três modos de sidebar |
 

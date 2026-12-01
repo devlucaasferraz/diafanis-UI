@@ -1,5 +1,10 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { IoEllipsisHorizontal } from 'react-icons/io5';
+import {
+  IoEllipsisHorizontal,
+  IoBusinessOutline,
+  IoPersonOutline,
+  IoPricetagOutline,
+} from 'react-icons/io5';
 import { Checkbox } from '@/features/ui/checkbox';
 import {
   DropdownMenu,
@@ -13,6 +18,8 @@ import {
   effectiveStatus,
   formatCurrency,
   formatDateBR,
+  formatDocument,
+  paymentMethodLabel,
   formatFeeTypeLabel,
 } from './utils';
 
@@ -64,8 +71,9 @@ export function FinancialTable({
                 }
               />
             </th>
-            <th>Cliente</th>
-            <th className="finance-desktop">Vencimento</th>
+            <th>Lançamento</th>
+            <th className="finance-desktop finance-identity-column">Cliente</th>
+            <th className="finance-desktop finance-date-column">Datas</th>
             <th className="finance-value">Valor</th>
             <th className="finance-desktop">Situação</th>
             <th className="finance-row-action">
@@ -102,23 +110,24 @@ export function FinancialTable({
                   aria-label={`Abrir cobrança: ${invoice.descricao}`}
                   onClick={() => onOpen(invoice)}
                 >
-                  <span className="finance-avatar" aria-hidden="true">
-                    {(invoice.clienteNome ?? 'SC')
-                      .split(' ')
-                      .slice(0, 2)
-                      .map((s) => s[0])
-                      .join('')
-                      .toUpperCase()}
-                  </span>
                   <span>
                     <strong>
+                      {invoice.descricao || formatFeeTypeLabel(invoice.tipo)}
+                    </strong>
+                    <span>
+                      {formatFeeTypeLabel(invoice.tipo)}
+                      {invoice.processoNumero
+                        ? ` · Processo ${invoice.processoNumero}`
+                        : ''}
+                    </span>
+                    <span className="finance-mobile-client">
                       {invoice.clienteNome ??
                         (invoice.cliente
                           ? 'Cliente não carregado'
                           : 'Sem cliente vinculado')}
-                    </strong>
-                    <span>
-                      {invoice.descricao || formatFeeTypeLabel(invoice.tipo)}
+                      {invoice.cliente_tipo_pessoa
+                        ? ` · ${invoice.cliente_tipo_pessoa}`
+                        : ''}
                     </span>
                     <span className="finance-mobile-meta">
                       {formatDateBR(invoice.data_vencimento)} ·{' '}
@@ -131,7 +140,51 @@ export function FinancialTable({
                 </button>
               </td>
               <td className="finance-desktop">
-                {formatDateBR(invoice.data_vencimento)}
+                <span className="finance-identity">
+                  {invoice.cliente_tipo_pessoa === 'PJ' ? (
+                    <IoBusinessOutline aria-hidden="true" />
+                  ) : invoice.cliente_tipo_pessoa === 'PF' ? (
+                    <IoPersonOutline aria-hidden="true" />
+                  ) : (
+                    <IoPricetagOutline aria-hidden="true" />
+                  )}
+                  <span>
+                    <span className="finance-client-name">
+                      {invoice.clienteNome ??
+                        (invoice.cliente
+                          ? 'Cliente não carregado'
+                          : 'Sem cliente vinculado')}
+                    </span>
+                    <small>
+                      {invoice.cliente_tipo_pessoa === 'PJ'
+                        ? 'Pessoa jurídica'
+                        : invoice.cliente_tipo_pessoa === 'PF'
+                          ? 'Pessoa física'
+                          : 'Tipo não informado'}
+                    </small>
+                    {invoice.cliente_documento && (
+                      <small>
+                        {invoice.cliente_tipo_pessoa === 'PJ' ? 'CNPJ' : 'CPF'}{' '}
+                        {formatDocument(
+                          invoice.cliente_documento,
+                          invoice.cliente_tipo_pessoa,
+                        )}
+                      </small>
+                    )}
+                  </span>
+                </span>
+              </td>
+              <td className="finance-desktop finance-dates">
+                <span>
+                  <small>Vence em</small>
+                  {formatDateBR(invoice.data_vencimento)}
+                </span>
+                {invoice.status === 'PAGO' && (
+                  <span>
+                    <small>Quitado em</small>
+                    {formatDateBR(invoice.data_pagamento)}
+                  </span>
+                )}
               </td>
               <td className="finance-value">{formatCurrency(invoice.valor)}</td>
               <td className="finance-desktop">
@@ -139,6 +192,11 @@ export function FinancialTable({
                   status={effectiveStatus(invoice)}
                   expense={direction === 'expense'}
                 />
+                {invoice.status === 'PAGO' && (
+                  <small className="finance-method">
+                    {paymentMethodLabel(invoice.forma_pagamento)}
+                  </small>
+                )}
               </td>
               <td className="finance-row-action">
                 <DropdownMenu>

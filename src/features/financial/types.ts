@@ -5,7 +5,9 @@ export type FinancialDirection = 'income' | 'expense';
 export interface Cliente {
   id: string;
   nome: string;
-  cpf?: string;
+  cpf?: string | null;
+  cnpj?: string | null;
+  tipo_pessoa?: 'PF' | 'PJ';
   telefone_whatsapp?: string;
   data_nascimento?: string;
 }
@@ -25,6 +27,9 @@ export interface FaturaAPIResponse {
   data_vencimento: string;
   data_pagamento: string | null;
   forma_pagamento?: PaymentMethod | null;
+  escritorio?: string | null;
+  cliente_tipo_pessoa?: 'PF' | 'PJ' | null;
+  cliente_documento?: string | null;
   cliente_nome?: string | null;
   processo_numero?: string | null;
   created_at?: string;

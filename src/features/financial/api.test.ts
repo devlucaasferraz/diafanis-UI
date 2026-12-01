@@ -4,6 +4,7 @@ import {
   atualizarFatura,
   criarFatura,
   listarFaturas,
+  gerarRelatorio,
   UnconfirmedFinancialError,
 } from './api';
 const id = '00000000-0000-4000-8000-000000000001';
@@ -60,16 +61,14 @@ describe('Contrato financeiro', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
   it('envia a forma e a data no contrato existente e confere a resposta', async () => {
-    const fetch = vi
-      .fn()
-      .mockResolvedValue(
-        response({
-          ...raw,
-          status: 'PAGO',
-          data_pagamento: '2026-12-01',
-          forma_pagamento: 'PIX',
-        }),
-      );
+    const fetch = vi.fn().mockResolvedValue(
+      response({
+        ...raw,
+        status: 'PAGO',
+        data_pagamento: '2026-12-01',
+        forma_pagamento: 'PIX',
+      }),
+    );
     vi.stubGlobal('fetch', fetch);
     const payload = {
       status: 'PAGO' as const,
@@ -102,16 +101,14 @@ describe('Contrato financeiro', () => {
   it('não confirma uma data ignorada ou outro registro', async () => {
     vi.stubGlobal(
       'fetch',
-      vi
-        .fn()
-        .mockResolvedValue(
-          response({
-            ...raw,
-            status: 'PAGO',
-            data_pagamento: '2026-11-01',
-            forma_pagamento: 'PIX',
-          }),
-        ),
+      vi.fn().mockResolvedValue(
+        response({
+          ...raw,
+          status: 'PAGO',
+          data_pagamento: '2026-11-01',
+          forma_pagamento: 'PIX',
+        }),
+      ),
     );
     await expect(
       atualizarFatura(id, {
@@ -161,4 +158,28 @@ describe('Contrato financeiro', () => {
       ).rejects.toBeInstanceOf(UnconfirmedFinancialError);
     }
   });
+});
+
+it('gera relatório do período com sessão e verifica o conteúdo antes do download', async () => {
+  const fetch = vi.fn().mockResolvedValue(
+    new Response('%PDF-1.7 sample', {
+      headers: { 'content-type': 'application/pdf' },
+    }),
+  );
+  vi.stubGlobal('fetch', fetch);
+  expect((await gerarRelatorio('2026-12', id)).type).toBe('application/pdf');
+  expect(fetch.mock.calls[0][0]).toContain(
+    `/api/faturas/relatorio/?mes=2026-12&escritorio=${id}`,
+  );
+  expect(fetch.mock.calls[0][1].credentials).toBe('include');
+  fetch.mockResolvedValueOnce(
+    new Response('not a PDF', {
+      headers: { 'content-type': 'application/pdf' },
+    }),
+  );
+  await expect(gerarRelatorio('all')).rejects.toThrow('inválido');
+  fetch.mockResolvedValueOnce(response({ detail: 'No permission' }, 403));
+  await expect(gerarRelatorio('all')).rejects.toThrow();
+  fetch.mockResolvedValueOnce(response({}));
+  await expect(gerarRelatorio('all')).rejects.toThrow('não retornou');
 });

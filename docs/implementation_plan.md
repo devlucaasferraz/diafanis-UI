@@ -187,3 +187,10 @@ O contrato adiciona um campo nullable na fatura e exige forma nos novos pagament
 legacy sem forma continua legível/editável. Não há processamento bancário, parcelas,
 histórico de recebimentos, idempotência de provedor ou estorno financeiro.
 Publicação depende de revisão dos PRs e rollout API/migration → frontend.
+
+
+A revisão financeira desta branch acrescenta balanço consolidado (recebimentos
+quitados menos despesas quitadas, com valores em aberto separados), identificação
+PF/PJ na tabela e exportação PDF de todo o período pela API. Cadastro geral de
+clientes permanece fora desta tela; o contrato da API foi ampliado para PJ/CNPJ.
+Publicação pendente de revisão e atualização coordenada de dependências/migrations.

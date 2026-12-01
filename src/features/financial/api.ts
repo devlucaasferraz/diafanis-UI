@@ -29,6 +29,9 @@ const schema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .nullable(),
   forma_pagamento: z.nativeEnum(PaymentMethod).nullable().optional(),
+  escritorio: z.string().uuid().nullish(),
+  cliente_tipo_pessoa: z.enum(['PF', 'PJ']).nullish(),
+  cliente_documento: z.string().nullish(),
   cliente_nome: z.string().nullish(),
   processo_numero: z.string().nullish(),
   created_at: z.string().optional(),
@@ -158,4 +161,27 @@ export async function obterFaturaPorId(
   });
   if (!response.ok) throw await parseApiError(response);
   return mapFaturaFromAPI(schema.parse(await response.json()), names);
+}
+
+export async function gerarRelatorio(month: string, office?: string) {
+  const params = new URLSearchParams({ mes: month });
+  if (office) params.set('escritorio', office);
+  const response = await apiFetch(`/api/faturas/relatorio/?${params}`, {
+    allowLegacyFallback: true,
+  });
+  if (!response.ok) throw await parseApiError(response);
+  if (!response.headers.get('content-type')?.includes('application/pdf')) {
+    throw new Error('O servidor não retornou um relatório PDF.');
+  }
+  const blob = await response.blob();
+  const signature = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () =>
+      reject(new Error('Não foi possível ler o relatório PDF.'));
+    reader.readAsText(blob.slice(0, 5));
+  });
+  if (signature !== '%PDF-')
+    throw new Error('O relatório PDF retornado é inválido.');
+  return blob;
 }

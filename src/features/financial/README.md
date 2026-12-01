@@ -48,3 +48,25 @@ valida migration com pagamento histórico e preserva OAuth, RBAC e RLS.
 
 Prints em `docs/screenshots/financial-*.png` são revisão visual com dados fictícios
 isolados; não comprovam gravação em produção.
+
+## Balanço, PF/PJ e relatório PDF
+
+O balanço geral permanece consolidado entre Recebimentos e Despesas no período
+selecionado, mesmo com busca, filtros e troca de aba. Saldo realizado = receitas
+quitadas - despesas quitadas. A receber e A pagar são apresentados separadamente.
+Não há saldo bancário importado nem saldo inicial de caixa.
+
+A tabela destaca descrição, categoria/processo, cliente, PF/PJ, CPF/CNPJ, datas e
+situação em badge com texto e ícone. PJ usa CNPJ; PF mantém CPF. Não há inferência
+pelo nome. Registros sem tipo/documento exibem informação indisponível. O cadastro
+de novos clientes continua reservado à Gestão de clientes; os vínculos usam os
+clientes existentes, incluindo empresas já cadastradas pela API.
+
+Relatório PDF consulta `GET /api/faturas/relatorio/?mes=AAAA-MM` (ou `all`) e inclui
+as duas movimentações e todos os lançamentos do período, independentemente dos
+filtros da tabela ou da página visível. Usa totais calculados no servidor, fonte
+Manrope incorporada, cabeçalho Diafanís, datas brasileiras e paginação. Cancelados
+aparecem sem compor os totais. CPF/CNPJ completos permanecem na consulta/cadastro;
+o PDF identifica cliente e PF/PJ. Erros não geram download. CSV continua seguindo
+os filtros da tabela. Relatórios exigem as mesmas permissões do financeiro;
+administrador da plataforma precisa informar um único escritório.
