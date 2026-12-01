@@ -1,5 +1,6 @@
 import {
   ClientDocumentGroup,
+  ClientWorkspaceEntry,
   Cliente,
   ClienteAPIResponse,
   Documento,
@@ -283,6 +284,9 @@ export function mapProcessoFromAPI(data: ProcessoAPIResponse): Processo {
 }
 
 export function mapDocumentoFromAPI(data: DocumentoAPIResponse): Documento {
+  const rawUrl =
+    data.url_arquivo ||
+    (data.arquivo ? `/api/documentos/${data.id}/download/` : '');
   return {
     id: data.id,
     cliente_id: data.cliente,
@@ -290,7 +294,7 @@ export function mapDocumentoFromAPI(data: DocumentoAPIResponse): Documento {
     triagem_id: data.triagem ?? null,
     nome: data.nome || 'Aguardando envio pelo cliente',
     tipo_documento: data.tipo_documento,
-    url_arquivo: resolveDocumentUrl(data.url_arquivo),
+    url_arquivo: resolveDocumentUrl(rawUrl),
     formato: data.formato === 'image' ? 'image' : 'pdf',
     tamanho: data.tamanho || undefined,
     status: mapDocumentStatusFromAPI(data.status),
@@ -412,6 +416,185 @@ export function groupApprovedDocumentsByClient(
       const timeB = new Date(b.lastUpdatedAt || 0).getTime();
       const timeA = new Date(a.lastUpdatedAt || 0).getTime();
       if (timeB !== timeA) return timeB - timeA;
+    }
+    return a.cliente.nome.localeCompare(b.cliente.nome, 'pt-BR');
+  });
+}
+
+export function formatFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
+}
+
+export function buildHandoffMessage(
+  clientName: string,
+  lawyerName?: string | null,
+  officeName?: string | null
+): string {
+  const firstName = (clientName || '').trim().split(/\s+/)[0] || 'cliente';
+  const cleanLawyer = (lawyerName || '').trim();
+  const cleanOffice = (officeName || '').trim();
+
+  if (cleanLawyer) {
+    const hasHonorific = /^dra?\.?\s/i.test(cleanLawyer);
+    const intro = hasHonorific ? cleanLawyer : `Dr. ${cleanLawyer}`;
+    if (cleanOffice) {
+      return `Olá ${firstName}, sou ${hasHonorific ? '' : 'o '}${intro} do escritório ${cleanOffice}. Vou assumir o seu atendimento a partir de agora.`;
+    }
+    return `Olá ${firstName}, sou ${hasHonorific ? '' : 'o '}${intro}. Vou assumir o seu atendimento a partir de agora.`;
+  }
+
+  if (cleanOffice) {
+    return `Olá ${firstName}, sou da equipe do escritório ${cleanOffice}. Vou assumir o seu atendimento a partir de agora.`;
+  }
+  return `Olá ${firstName}, vou assumir o seu atendimento a partir de agora.`;
+}
+
+export function buildClientWorkspaceEntries(
+  clients: Cliente[],
+  documents: Documento[],
+  cases: TriageCase[]
+): ClientWorkspaceEntry[] {
+  const clientMap = new Map<string, Cliente>();
+  for (const client of clients) clientMap.set(client.id, client);
+  for (const triageCase of cases) {
+    if (!clientMap.has(triageCase.cliente.id)) {
+      clientMap.set(triageCase.cliente.id, triageCase.cliente);
+    }
+  }
+
+  const casesByClient = new Map<string, TriageCase[]>();
+  for (const triageCase of cases) {
+    const list = casesByClient.get(triageCase.cliente.id) ?? [];
+    list.push(triageCase);
+    casesByClient.set(triageCase.cliente.id, list);
+  }
+
+  const docsByClient = new Map<string, Map<string, Documento>>();
+  const addDoc = (doc: Documento) => {
+    let bucket = docsByClient.get(doc.cliente_id);
+    if (!bucket) {
+      bucket = new Map<string, Documento>();
+      docsByClient.set(doc.cliente_id, bucket);
+    }
+    bucket.set(doc.id, doc);
+  };
+
+  for (const triageCase of cases) {
+    for (const doc of triageCase.documentos) {
+      addDoc({ ...doc, triagem_id: doc.triagem_id ?? triageCase.id });
+    }
+  }
+  for (const doc of documents) {
+    addDoc(doc);
+    if (!clientMap.has(doc.cliente_id)) {
+      clientMap.set(doc.cliente_id, {
+        id: doc.cliente_id,
+        nome: 'Cliente',
+        cpf: 'Não informado',
+        telefone: '',
+      });
+    }
+  }
+
+  const statusOrder: Record<DocumentStatus, number> = {
+    'Reprovado/Ilegível': 0,
+    'Em Análise': 1,
+    Aprovado: 2,
+    Pendente: 3,
+  };
+
+  const entries: ClientWorkspaceEntry[] = [];
+  for (const cliente of clientMap.values()) {
+    const triagens = [...(casesByClient.get(cliente.id) ?? [])].sort(
+      (a, b) =>
+        new Date(b.updated_at || b.created_at || 0).getTime() -
+        new Date(a.updated_at || a.created_at || 0).getTime()
+    );
+    const activeCases = triagens.filter((t) => !t.arquivado);
+    const activeTriage =
+      activeCases.find(
+        (t) =>
+          !t.conversa_bot.bot_pausado &&
+          (t.status_triagem === 'Intervenção Manual' ||
+            Boolean(t.conversa_bot.alerta_dificuldade))
+      ) ??
+      activeCases.find((t) => t.conversa_bot.bot_pausado) ??
+      activeCases[0] ??
+      null;
+
+    const allDocs = Array.from(docsByClient.get(cliente.id)?.values() ?? []).sort(
+      (a, b) => {
+        const orderDiff = statusOrder[a.status] - statusOrder[b.status];
+        if (orderDiff !== 0) return orderDiff;
+        const timeDiff =
+          new Date(b.updated_at || b.created_at || 0).getTime() -
+          new Date(a.updated_at || a.created_at || 0).getTime();
+        if (timeDiff !== 0) return timeDiff;
+        return a.tipo_documento.localeCompare(b.tipo_documento, 'pt-BR');
+      }
+    );
+
+    const approvedCount = allDocs.filter((d) => d.status === 'Aprovado').length;
+    const hasRejectedDoc = allDocs.some(
+      (d) => d.status === 'Reprovado/Ilegível'
+    );
+    const assumedAttendance = Boolean(activeTriage?.conversa_bot.bot_pausado);
+    const needsHelp =
+      !assumedAttendance &&
+      Boolean(
+        (activeTriage &&
+          (activeTriage.status_triagem === 'Intervenção Manual' ||
+            Boolean(activeTriage.conversa_bot.alerta_dificuldade))) ||
+          (activeTriage && hasRejectedDoc)
+      );
+    const inCollection = Boolean(
+      activeTriage &&
+        !needsHelp &&
+        !assumedAttendance &&
+        activeTriage.status_triagem === 'Coleta em Andamento'
+    );
+
+    const timestamps = [
+      ...allDocs.map((d) => d.updated_at || d.created_at),
+      ...triagens.map((t) => t.updated_at || t.created_at),
+    ]
+      .filter(Boolean)
+      .sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
+
+    entries.push({
+      cliente,
+      activeTriage,
+      triagens,
+      documentos: allDocs,
+      approvedCount,
+      needsHelp,
+      assumedAttendance,
+      inCollection,
+      lastActivityAt: timestamps[0] ?? null,
+    });
+  }
+
+  return entries.sort((a, b) => {
+    const rank = (e: ClientWorkspaceEntry) =>
+      e.needsHelp
+        ? 4
+        : e.assumedAttendance
+          ? 3
+          : e.approvedCount > 0 || e.documentos.length > 0
+            ? 2
+            : e.inCollection
+              ? 1
+              : 0;
+    const rankDiff = rank(b) - rank(a);
+    if (rankDiff !== 0) return rankDiff;
+    if (a.lastActivityAt && b.lastActivityAt) {
+      const timeDiff =
+        new Date(b.lastActivityAt).getTime() -
+        new Date(a.lastActivityAt).getTime();
+      if (timeDiff !== 0) return timeDiff;
     }
     return a.cliente.nome.localeCompare(b.cliente.nome, 'pt-BR');
   });

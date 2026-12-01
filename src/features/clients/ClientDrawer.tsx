@@ -32,7 +32,7 @@ export function ClientDrawer({ view, client, onClose, onEdit, onSaved, onReturnF
           <div><dt><IoCalendarOutline aria-hidden="true" />Cliente desde</dt><dd>{displayRegistrationDate(client.createdAt)}</dd></div>
           <div><dt><IoCalendarOutline aria-hidden="true" />Última atualização</dt><dd>{displayRegistrationDate(client.updatedAt)}</dd></div>
         </dl>
-        <div className="client-drawer-actions client-overview-actions"><button className="clients-button" type="button" onClick={onEdit}><IoPencilOutline aria-hidden="true" />Editar cadastro</button><Link className="clients-button clients-new" to="/messages" search={{ clientId: client.id }}><IoChatbubblesOutline aria-hidden="true" />Preparar mensagem</Link><Link className="clients-button client-overview-full" to="/triage" search={{ tab: 'clients', clientId: client.id }}><IoFolderOutline aria-hidden="true" />Documentos aprovados</Link></div>
+        <div className="client-drawer-actions client-overview-actions"><button className="clients-button" type="button" onClick={onEdit}><IoPencilOutline aria-hidden="true" />Editar cadastro</button><Link className="clients-button clients-new" to="/messages" search={{ clientId: client.id }}><IoChatbubblesOutline aria-hidden="true" />Preparar mensagem</Link><Link className="clients-button client-overview-full" to="/triage" search={{ clientId: client.id }}><IoFolderOutline aria-hidden="true" />Documentos</Link></div>
       </> : <>
         <SheetTitle>{view?.mode === 'create' ? 'Novo cliente' : 'Editar cliente'}</SheetTitle>
         {view && <ClientForm key={view.mode === 'create' ? 'create' : view.id} client={view.mode === 'create' ? undefined : client} onSaved={onSaved} onCancel={onClose} onBusyChange={setBusy} />}

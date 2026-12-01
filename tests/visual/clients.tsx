@@ -295,6 +295,26 @@ window.fetch = async (request, init) => {
       status: 200,
     });
   }
+  if (url.includes('/api/documentos/') && init?.method === 'POST') {
+    const form = init.body as FormData;
+    const file = form.get('arquivo') as File;
+    const created = {
+      id: `d-${docs.length + 1}`,
+      cliente: String(form.get('cliente') || '1'),
+      processo: form.get('processo') ? String(form.get('processo')) : null,
+      triagem: null,
+      nome: file?.name || 'documento.pdf',
+      tipo_documento: String(form.get('tipo_documento') || 'Documento'),
+      url_arquivo: `/api/documentos/d-${docs.length + 1}/download/`,
+      formato: file?.type?.startsWith('image/') ? 'image' : 'pdf',
+      tamanho: String(form.get('tamanho') || '120 KB'),
+      status: 'APROVADO',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    docs.unshift(created);
+    return new Response(JSON.stringify(created), { status: 201 });
+  }
   if (url.includes('/api/documentos/')) {
     const approved = url.includes('APROVADO')
       ? docs.filter((d) => d.status === 'APROVADO')
@@ -378,7 +398,6 @@ const triage = createRoute({
   getParentRoute: () => root,
   path: '/triage',
   validateSearch: (s: Record<string, unknown>) => ({
-    tab: s.tab === 'clients' || s.tab === 'triage' ? s.tab : undefined,
     clientId: typeof s.clientId === 'string' ? s.clientId : undefined,
     caseId: typeof s.caseId === 'string' ? s.caseId : undefined,
   }),
@@ -386,8 +405,7 @@ const triage = createRoute({
     const search = triage.useSearch();
     return (
       <TriageContainer
-        key={`${search.tab ?? 'triage'}-${search.clientId ?? ''}-${search.caseId ?? ''}`}
-        initialTab={search.tab}
+        key={`${search.clientId ?? ''}-${search.caseId ?? ''}`}
         initialClientId={search.clientId}
         initialCaseId={search.caseId}
       />

@@ -43,14 +43,14 @@ export function NotificationMenu() {
               <li key={`triage-${alert.id}`}>
                 <Link
                   to="/triage"
-                  search={{ tab: 'triage', caseId: alert.id }}
+                  search={{ clientId: alert.clientId }}
                   className="prisma-notification-link"
                   onClick={() => setOpen(false)}
                 >
                   <strong>{alert.clientName} precisa de ajuda</strong>
                   <p>{alert.message}</p>
                   <small className="prisma-notification-amber">
-                    Abrir triagem e assumir atendimento
+                    Ver em Documentos e assumir atendimento
                   </small>
                 </Link>
               </li>

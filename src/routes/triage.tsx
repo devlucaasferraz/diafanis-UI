@@ -1,18 +1,13 @@
 import { createRoute } from '@tanstack/react-router';
 import { Route as rootRoute } from './__root';
 import { TriageContainer } from '@/features/triage/TriageContainer';
-import type { TriageViewTab } from '@/features/triage/types';
 
 export const Route = createRoute({
   getParentRoute: () => rootRoute,
   path: '/triage',
   validateSearch: (
     search: Record<string, unknown>
-  ): { tab?: TriageViewTab; clientId?: string; caseId?: string } => ({
-    tab:
-      search.tab === 'clients' || search.tab === 'triage'
-        ? search.tab
-        : undefined,
+  ): { clientId?: string; caseId?: string } => ({
     clientId:
       typeof search.clientId === 'string' && search.clientId.trim()
         ? search.clientId
@@ -26,11 +21,10 @@ export const Route = createRoute({
 });
 
 function TriageRoute() {
-  const { tab, clientId, caseId } = Route.useSearch();
+  const { clientId, caseId } = Route.useSearch();
   return (
     <TriageContainer
-      key={`${tab ?? 'triage'}-${clientId ?? ''}-${caseId ?? ''}`}
-      initialTab={tab}
+      key={`${clientId ?? ''}-${caseId ?? ''}`}
       initialClientId={clientId}
       initialCaseId={caseId}
     />

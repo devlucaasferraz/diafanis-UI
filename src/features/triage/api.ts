@@ -268,6 +268,58 @@ export async function reprovarDocumento(
   };
 }
 
+export interface CriarDocumentoManualPayload {
+  cliente: string;
+  tipo_documento: string;
+  arquivo: File;
+  processo?: string | null;
+  triagem?: string | null;
+  status?: DocumentStatusAPI;
+}
+
+export async function criarDocumentoManual(
+  payload: CriarDocumentoManualPayload
+): Promise<Documento> {
+  const formData = new FormData();
+  const isImage =
+    payload.arquivo.type.startsWith('image/') ||
+    /\.(jpg|jpeg|png|webp)$/i.test(payload.arquivo.name);
+  const bytes = payload.arquivo.size;
+  const tamanho =
+    bytes > 0
+      ? bytes < 1024 * 1024
+        ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+        : `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`
+      : '';
+
+  formData.append('cliente', payload.cliente);
+  formData.append('tipo_documento', payload.tipo_documento.trim());
+  formData.append('nome', payload.arquivo.name);
+  formData.append('arquivo', payload.arquivo);
+  formData.append('formato', isImage ? 'image' : 'pdf');
+  formData.append('status', payload.status ?? 'APROVADO');
+  if (tamanho) formData.append('tamanho', tamanho);
+  if (payload.processo) formData.append('processo', payload.processo);
+  if (payload.triagem) formData.append('triagem', payload.triagem);
+
+  const response = await apiFetch('/api/documentos/', {
+    method: 'POST',
+    headers: { Accept: 'application/json' },
+    body: formData,
+  });
+
+  if (!response.ok) {
+    throw await parseApiError(response);
+  }
+
+  const data: DocumentoAPIResponse = await response.json();
+  const mapped = mapDocumentoFromAPI(data);
+  if (!mapped.url_arquivo) {
+    mapped.url_arquivo = `/api/documentos/${mapped.id}/download/`;
+  }
+  return mapped;
+}
+
 export async function uploadDocumento(
   documentId: string,
   file: File

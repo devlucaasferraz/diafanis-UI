@@ -11,6 +11,7 @@ const notificationSchema = z.object({
 const triageHelpSchema = z.object({
   id: z.string(),
   cliente: z.object({
+    id: z.union([z.string(), z.number()]).transform(String),
     nome: z.string(),
   }),
   area_motivo: z.string().optional().default(''),
@@ -22,6 +23,7 @@ export type Notification = z.infer<typeof notificationSchema>;
 
 export interface TriageHelpAlert {
   id: string;
+  clientId: string;
   clientName: string;
   message: string;
 }
@@ -59,9 +61,10 @@ export async function fetchTriageHelpAlerts(
     .filter((item) => !item.bot_pausado)
     .map((item) => ({
       id: item.id,
+      clientId: item.cliente.id,
       clientName: item.cliente.nome,
       message:
         item.alerta_dificuldade?.trim() ||
-        `Solicitou atendimento à equipe${item.area_motivo ? ` · ${item.area_motivo}` : ''}.`,
+        `Solicitou ajuda${item.area_motivo ? ` · ${item.area_motivo}` : ''}.`,
     }));
 }

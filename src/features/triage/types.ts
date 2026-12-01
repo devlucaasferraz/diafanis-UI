@@ -85,6 +85,24 @@ export interface ClientDocumentGroup {
   lastUpdatedAt: string | null;
 }
 
+export type ClientDocumentsFilter =
+  | 'all'
+  | 'help'
+  | 'approved'
+  | 'collecting';
+
+export interface ClientWorkspaceEntry {
+  cliente: Cliente;
+  activeTriage: TriageCase | null;
+  triagens: TriageCase[];
+  documentos: Documento[];
+  approvedCount: number;
+  needsHelp: boolean;
+  assumedAttendance: boolean;
+  inCollection: boolean;
+  lastActivityAt: string | null;
+}
+
 export interface BotConversationSummary {
   motivo_relatado: string;
   ultima_mensagem: string;
@@ -154,6 +172,7 @@ export interface DocumentoAPIResponse {
   triagem?: string | null;
   nome: string;
   tipo_documento: string;
+  arquivo?: string | null;
   url_arquivo: string;
   formato: 'pdf' | 'image';
   tamanho?: string;

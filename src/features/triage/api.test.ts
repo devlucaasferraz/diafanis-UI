@@ -58,6 +58,36 @@ describe('Contrato autenticado da triagem', () => {
     expect((options?.body as FormData).get('arquivo')).toBe(file);
   });
 
+  it('cadastra documento manual diretamente para o cliente via multipart em POST /api/documentos/', async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({
+        ...documento,
+        id: 'doc-manual-1',
+        status: 'APROVADO',
+        arquivo: '/media/documentos/procuracao.pdf',
+        url_arquivo: '',
+      }, 201)
+    );
+    const file = new File(['%PDF'], 'procuracao.pdf', { type: 'application/pdf' });
+    const created = await api.criarDocumentoManual({
+      cliente: cliente.id,
+      tipo_documento: 'Procuração',
+      arquivo: file,
+    });
+    const [url, options] = fetchMock.mock.lastCall!;
+    expect(String(url)).toContain('/api/documentos/');
+    expect(options?.method).toBe('POST');
+    expect(options?.credentials).toBe('include');
+    expect(new Headers(options?.headers).has('Content-Type')).toBe(false);
+    const body = options?.body as FormData;
+    expect(body).toBeInstanceOf(FormData);
+    expect(body.get('cliente')).toBe(cliente.id);
+    expect(body.get('tipo_documento')).toBe('Procuração');
+    expect(body.get('status')).toBe('APROVADO');
+    expect(body.get('arquivo')).toBe(file);
+    expect(created.url_arquivo).toContain('/api/documentos/doc-manual-1/download/');
+  });
+
   it('preserva 401 e avisa o gerenciamento de sessão', async () => {
     const listener = vi.fn();
     const unsubscribe = onApiUnauthorized(listener);
