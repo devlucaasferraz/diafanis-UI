@@ -1,7 +1,7 @@
 import { PageHeader } from '@/features/ui/page-header';
-import { IoGridOutline } from 'react-icons/io5';
+import { IoGridOutline, IoPeopleOutline, IoIdCardOutline, IoChatbubblesOutline } from 'react-icons/io5';
 import { createRoute, Link } from '@tanstack/react-router';
-import { Calendar, MessageSquare, Users, Wallet } from 'lucide-react';
+import { Calendar, Wallet } from 'lucide-react';
 import { useAuth } from '@/features/auth/AuthContext';
 import { Route as rootRoute } from './__root';
 
@@ -23,10 +23,18 @@ const allModules = [
     requiresTeam: false,
   },
   {
+    name: 'Clientes',
+    description: 'Consulte e mantenha os cadastros do escritório.',
+    to: '/clients' as const,
+    icon: IoPeopleOutline,
+    requiresFinancial: false,
+    requiresTeam: false,
+  },
+  {
     name: 'Mensagens',
-    description: 'Prepare mensagens e organize modelos.',
+    description: 'Consulte notificações, mensagens e modelos.',
     to: '/messages' as const,
-    icon: MessageSquare,
+    icon: IoChatbubblesOutline,
     requiresFinancial: false,
     requiresTeam: false,
   },
@@ -34,7 +42,7 @@ const allModules = [
     name: 'Equipe',
     description: 'Gerencie advogados, assistentes e perfis de acesso.',
     to: '/equipe' as const,
-    icon: Users,
+    icon: IoIdCardOutline,
     requiresFinancial: false,
     requiresTeam: true,
   },

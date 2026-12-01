@@ -7,6 +7,7 @@ import { Route as dashboardRoute } from '@/routes/dashboard';
 import { Route as calendarRoute } from '@/routes/calendar';
 import { Route as deadlinesRoute } from '@/routes/deadlines';
 import { Route as triageRoute } from '@/routes/triage';
+import { Route as clientsRoute } from '@/routes/clients';
 import { Route as messagesRoute } from '@/routes/messages';
 import { Route as financialRoute } from '@/routes/financial';
 import { Route as teamRoute } from '@/routes/team';
@@ -25,6 +26,7 @@ const routeTree = rootRoute.addChildren([
   calendarRoute,
   deadlinesRoute,
   triageRoute,
+  clientsRoute,
   messagesRoute,
   financialRoute,
   teamRoute,

@@ -1,5 +1,5 @@
 import { PageHeader } from '@/features/ui/page-header';
-import { IoPeopleOutline } from 'react-icons/io5';
+import { IoIdCardOutline } from 'react-icons/io5';
 import * as React from 'react';
 import { Ban, Check, Copy, KeyRound, Plus, UserPlus } from 'lucide-react';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -297,7 +297,7 @@ export function TeamPage() {
     <div className="feature-page">
       <PageHeader
         title="Equipe do escritório"
-        icon={IoPeopleOutline}
+        icon={IoIdCardOutline}
         description={activeOffice?.nome}
         actions={
           <>

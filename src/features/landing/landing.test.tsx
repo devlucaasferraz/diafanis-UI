@@ -85,9 +85,9 @@ describe('Playground de soluções', () => {
   it('mantém a solução escolhida ao concluir as cinco demonstrações', () => {
     observe(); vi.useFakeTimers();
     const { container } = render(<FeaturePreviews />);
-    for (const name of ['Calendário', 'Prazos', 'Financeiro', 'Documentos', 'Gestão de clientes']) {
+    for (const name of ['Calendário', 'Prazos', 'Financeiro', 'Documentos', 'Relacionamento']) {
       fireEvent.click(screen.getByRole('button', { name }));
-      const lastStep = name === 'Gestão de clientes' ? 7 : name === 'Prazos' ? 9 : name === 'Documentos' ? 6 : 5;
+      const lastStep = name === 'Relacionamento' ? 7 : name === 'Prazos' ? 9 : name === 'Documentos' ? 6 : 5;
       advance(lastStep);
       expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
       expect(container.querySelector('.solution-demo')).toHaveAttribute('data-step', String(lastStep));
@@ -204,7 +204,7 @@ describe('Playground de soluções', () => {
   it('mostra um modelo, permite personalizá-lo e envia o texto editado antes dos lembretes restantes', () => {
     observe(); vi.useFakeTimers();
     const { container } = render(<FeaturePreviews />);
-    fireEvent.click(screen.getByRole('button', { name: 'Gestão de clientes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Relacionamento' }));
     expect(screen.getByText('Lembrete de audiência · 10h')).toBeInTheDocument();
     expect(screen.getByText('Aniversário hoje')).toBeInTheDocument();
     advance(1);
