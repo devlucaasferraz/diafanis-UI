@@ -78,4 +78,23 @@ atraso/prazo restante e repete as contagens por situação em cada página da se
 As cores do relatório não modificam a paleta dos componentes da plataforma.
 
 Dados e cabeçalhos da tabela se alinham à esquerda, com células centralizadas
-verticalmente. O seletor mensal não tem setas laterais.
+verticalmente. O período usa duas setas: anterior e seguinte, esta bloqueada no mês atual.
+O nome do mês abre os 12 meses recentes, sem opções futuras, em menu de até 288px
+com rolagem e seleção por teclado.
+
+
+## Evolução visual
+
+A Visão geral usa Recharts, carregado sob demanda, e Motion já instalado para
+animações de entrada e atualização. Curvas mostram a variação acumulada no mês:
+Quitado soma receitas quitadas menos despesas pagas por data de pagamento;
+Com valores em aberto acrescenta entradas e saídas pendentes por vencimento.
+Cancelados são excluídos; somas usam centavos inteiros. Todo o período agrega por
+mês. Não há fixtures ou dados aleatórios na rota operacional: as séries são
+calculadas da mesma lista de faturas carregada pela API. Pagos sem data de quitação
+ficam fora da evolução e são informados no gráfico. Ausência de registros e falha
+de carga não geram uma curva artificial.
+
+Tooltips exibem os valores reais. Movimento reduzido desativa a entrada e as
+animações das curvas/tooltips. Os botões de relatório e nova cobrança compartilham
+altura, largura, espaçamento e tamanho de ícone.

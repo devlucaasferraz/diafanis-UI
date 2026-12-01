@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   IoWalletOutline,
   IoAddOutline,
@@ -20,6 +28,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { FinancialSummary, DirectionSummary } from './FinancialSummary';
 import { FinancialTable } from './FinancialTable';
 import { InvoiceForm, PaymentDrawer } from './FinancialDrawer';
+import { MonthSelect } from './MonthSelect';
 import { ReportDrawer } from './ReportDrawer';
 import * as api from './api';
 import type {
@@ -38,13 +47,13 @@ import {
   formatCurrency,
   formatDateBR,
   formatFeeTypeLabel,
-  monthLabel,
   paymentMethodLabel,
   periodInvoices,
   shiftMonth,
   todayCivil,
 } from './utils';
 import './financial.css';
+const FinancialChart = lazy(() => import('./FinancialChart'));
 
 type Panel =
   | { kind: 'payment'; ids: string[] }
@@ -181,8 +190,8 @@ export function FinancialContainer() {
           .map((id) => namedInvoices.find((i) => i.id === id))
           .filter((i): i is Invoice => Boolean(i))
       : [];
-  const monthOptions = Array.from({ length: 49 }, (_, i) =>
-    shiftMonth(month, 24 - i),
+  const monthOptions = Array.from({ length: 12 }, (_, i) =>
+    shiftMonth(todayCivil().slice(0, 7), -i),
   );
   function resetFilters() {
     setStatus('all');
@@ -377,21 +386,14 @@ export function FinancialContainer() {
         actions={
           <>
             <div className="finance-period">
-              <select
-                aria-label="Período"
+              <MonthSelect
                 value={month}
-                onChange={(e) => {
-                  setMonth(e.target.value);
+                options={monthOptions}
+                onChange={(value) => {
+                  setMonth(value);
                   resetFilters();
                 }}
-              >
-                <option value="all">Todo o período</option>
-                {monthOptions.map((m) => (
-                  <option key={m} value={m}>
-                    {monthLabel(m)}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
             <button
               className="finance-secondary"
@@ -399,7 +401,7 @@ export function FinancialContainer() {
               onClick={() => open({ kind: 'report' })}
               title="Balanço geral e todos os lançamentos do período"
             >
-              <IoDownloadOutline aria-hidden="true" />
+              <IoDownloadOutline size={18} aria-hidden="true" />
               Relatório PDF
             </button>
             <button
@@ -488,6 +490,19 @@ export function FinancialContainer() {
       {view === 'overview' ? (
         <>
           <FinancialSummary balance={balance} loading={loading || !loaded} />
+          {loaded && !loading ? (
+            <Suspense
+              fallback={
+                <div className="finance-chart-placeholder" role="status">
+                  Carregando gráfico…
+                </div>
+              }
+            >
+              <FinancialChart invoices={namedInvoices} month={month} />
+            </Suspense>
+          ) : (
+            <div className="finance-chart-placeholder" />
+          )}
           <div className="finance-overview-links">
             <button
               onClick={() => {

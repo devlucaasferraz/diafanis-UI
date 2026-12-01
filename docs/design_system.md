@@ -261,3 +261,10 @@ O primeiro desenho não anima. `prefers-reduced-motion` desativa rotação,
 deslocamento e transição. Não há espera por animação de saída nem por resposta
 HTTP, e a chegada dos eventos não repete a rotação. Somente a grade é animada;
 toolbar, foco dos controles e moldura permanecem estáveis.
+
+
+No financeiro, as ações principais do cabeçalho têm dimensões iguais. A navegação
+mensal usa somente duas setas e bloqueia o futuro; o menu de saltos lista meses
+recentes, limitado a 288px com rolagem. O gráfico de evolução usa áreas/curvas
+Recharts neutras, traço contínuo para quitados e tracejado para projeção com valores
+em aberto. Motion anima entrada e atualização, respeitando movimento reduzido.

@@ -190,7 +190,9 @@ describe('Gestão financeira minimalista', () => {
       'true',
     );
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Período')).toHaveValue('2026-12');
+    expect(screen.getByLabelText('Período')).toHaveTextContent(
+      'Dezembro de 2026',
+    );
     expect(container.querySelector('.finance-summary')).toHaveTextContent(
       '100,10',
     );
@@ -224,9 +226,10 @@ describe('Gestão financeira minimalista', () => {
   it('permite consultar vencidas de meses anteriores em Todo o período', async () => {
     render(<FinancialContainer />);
     await ready();
-    fireEvent.change(screen.getByLabelText('Período'), {
-      target: { value: 'all' },
-    });
+    fireEvent.keyDown(screen.getByLabelText('Período'), { key: 'Enter' });
+    fireEvent.click(
+      await screen.findByRole('menuitemradio', { name: 'Todo o período' }),
+    );
     expect(
       screen.getByRole('button', {
         name: 'Abrir cobrança: Honorário de novembro',
@@ -646,9 +649,7 @@ describe('Balanço, clientes PF/PJ e PDF', () => {
     expect(
       screen.queryByLabelText('Resumo de recebimentos'),
     ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Mês anterior' }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mês anterior' })).toBeEnabled();
     expect(
       screen.queryByRole('button', { name: 'Próximo mês' }),
     ).not.toBeInTheDocument();
@@ -737,4 +738,44 @@ it('envia intervalo independente do mês e rejeita datas invertidas', async () =
     undefined,
   );
   expect(await screen.findByRole('alert')).toHaveTextContent('Indisponível');
+});
+
+it('navega pelos meses anteriores sem oferecer meses futuros', async () => {
+  render(<FinancialContainer />);
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Nova cobrança' })).toBeEnabled(),
+  );
+  expect(screen.getByRole('button', { name: 'Mês seguinte' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
+  expect(screen.getByLabelText('Período')).toHaveTextContent(
+    'Novembro de 2026',
+  );
+  expect(screen.getByRole('button', { name: 'Mês seguinte' })).toBeEnabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Mês seguinte' }));
+  expect(screen.getByLabelText('Período')).toHaveTextContent(
+    'Dezembro de 2026',
+  );
+  expect(screen.getByRole('button', { name: 'Mês seguinte' })).toBeDisabled();
+  fireEvent.keyDown(screen.getByLabelText('Período'), { key: 'Enter' });
+  await screen.findByRole('menuitemradio', { name: 'Dezembro de 2026' });
+  expect(
+    screen.queryByRole('menuitemradio', { name: /2027|2028/ }),
+  ).not.toBeInTheDocument();
+  expect(screen.getAllByRole('menuitemradio')).toHaveLength(13);
+});
+
+it('alimenta a evolução com os valores das faturas carregadas pela API', async () => {
+  const { container } = render(<FinancialContainer />);
+  await screen.findByRole('heading', { name: 'Evolução do saldo' });
+  await waitFor(() =>
+    expect(
+      container.querySelector('.finance-chart .sr-only'),
+    ).toHaveTextContent('100,10'),
+  );
+  expect(container.querySelector('.finance-chart .sr-only')).toHaveTextContent(
+    '199,70',
+  );
+  expect(
+    container.querySelector('.finance-chart .sr-only'),
+  ).not.toHaveTextContent('999,00');
 });
