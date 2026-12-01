@@ -11,6 +11,7 @@ import {
   IoWalletOutline,
   IoAddOutline,
   IoSearchOutline,
+  IoFilterOutline,
   IoChevronBackOutline,
   IoChevronForwardOutline,
   IoEllipsisHorizontal,
@@ -568,7 +569,10 @@ export function FinancialContainer() {
               />
             </div>
             <details className="finance-filters">
-              <summary>Filtros</summary>
+              <summary>
+                <IoFilterOutline size={16} aria-hidden="true" />
+                Filtros
+              </summary>
               <div>
                 {direction === 'income' && (
                   <label>

@@ -165,6 +165,13 @@
 }
 .finance-filters summary {
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+}
+.finance-filters summary::-webkit-details-marker {
+  display: none;
 }
 .finance-filters > div {
   position: absolute;
