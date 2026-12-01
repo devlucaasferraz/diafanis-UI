@@ -1,660 +1,781 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { FinancialSummary } from './FinancialSummary';
-import { FinancialStatusBadge, FeeTypeBadge } from './FinancialBadge';
-import { FinancialFilters } from './FinancialFilters';
-import { FinancialTable } from './FinancialTable';
-import { FinancialPagination } from './FinancialPagination';
-import { NewInvoiceModal } from './NewInvoiceModal';
-import { InvoiceDetailsModal } from './InvoiceDetailsModal';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { FinancialContainer } from './FinancialContainer';
+import * as api from './api';
+import { PaymentMethod } from './payment-method.enum';
+import type { Invoice } from './types';
 import {
   calculateSummary,
-  formatCurrency,
-  formatDateBR,
-  formatShortId,
+  calculateBalance,
+  formatDocument,
+  decimalFromBR,
+  effectiveStatus,
   mapFaturaFromAPI,
+  monthLabel,
+  normalizeStatus,
+  periodInvoices,
+  shiftMonth,
+  todayCivil,
 } from './utils';
-import { Invoice } from './types';
-import * as api from './api';
-
-const initialInvoices: Invoice[] = [
-  {
-    id: '11111111-1111-4111-8111-111111111101',
-    cliente: 'aaaa1111-1111-4111-8111-111111111101',
-    clienteNome: 'Agropecuária Vale do São Francisco Ltda',
-    processo: 'bbbb1111-1111-4111-8111-111111111101',
-    descricao: 'Parcela 1 de honorários contratuais de assessoria tributária rural.',
-    valor: 6750.0,
-    tipo: 'CONTRATUAL',
-    status: 'PAGO',
-    data_vencimento: '2026-10-02',
-    data_pagamento: '2026-10-02',
-    created_at: '2026-10-01T10:00:00Z',
-    updated_at: '2026-10-02T14:30:00Z',
-  },
-  {
-    id: '22222222-2222-4222-8222-222222222202',
-    cliente: 'aaaa1111-1111-4111-8111-111111111102',
-    clienteNome: 'Cooperativa Agrícola de Petrolina (COOPAP)',
-    processo: 'bbbb1111-1111-4111-8111-111111111102',
-    descricao: 'Honorários sucumbenciais da 2ª Vara Cível da Comarca de Petrolina.',
-    valor: 12500.0,
-    tipo: 'SUCUMBENCIAL',
-    status: 'PAGO',
-    data_vencimento: '2026-10-04',
-    data_pagamento: '2026-10-04',
-    created_at: '2026-10-01T11:00:00Z',
-    updated_at: '2026-10-04T16:00:00Z',
-  },
-  {
-    id: '33333333-3333-4333-8333-333333333303',
-    cliente: 'aaaa1111-1111-4111-8111-111111111103',
-    clienteNome: 'Frutas do Vale Exportação S/A',
-    processo: null,
-    descricao: 'Aguardando liquidação de boleto bancário vencido há mais de 7 dias.',
-    valor: 9800.0,
-    tipo: 'CONTRATUAL',
-    status: 'VENCIDO',
-    data_vencimento: '2026-10-06',
-    data_pagamento: null,
-    created_at: '2026-10-01T12:00:00Z',
-    updated_at: '2026-10-06T12:00:00Z',
-  },
-  {
-    id: '44444444-4444-4444-8444-444444444404',
-    cliente: 'aaaa1111-1111-4111-8111-111111111104',
-    clienteNome: 'Transportadora Juazeirense Ltda',
-    processo: null,
-    descricao: 'Defesa trabalhista no TRT-5 Juazeiro.',
-    valor: 4200.0,
-    tipo: 'CONTRATUAL',
-    status: 'PAGO',
-    data_vencimento: '2026-10-09',
-    data_pagamento: '2026-10-08',
-  },
-  {
-    id: '55555555-5555-4555-8555-555555555505',
-    cliente: null,
-    clienteNome: undefined,
-    processo: null,
-    descricao: 'Aposentadoria rural concedida - honorários de êxito.',
-    valor: 3750.0,
-    tipo: 'CONTRATUAL',
-    status: 'PAGO',
-    data_vencimento: '2026-10-12',
-    data_pagamento: '2026-10-11',
-  },
-  {
-    id: '66666666-6666-4666-8666-666666666606',
-    cliente: null,
-    processo: null,
-    descricao: 'Honorários de sucumbência arbitrados pelo TJPE.',
-    valor: 7200.0,
-    tipo: 'SUCUMBENCIAL',
-    status: 'PAGO',
-    data_vencimento: '2026-10-15',
-    data_pagamento: '2026-10-15',
-  },
-  {
-    id: '77777777-7777-4777-8777-777777777707',
-    cliente: null,
-    processo: null,
-    descricao: 'Vencimento próximo. Boleto emitido com código Pix registrado.',
-    valor: 5500.0,
-    tipo: 'CONTRATUAL',
-    status: 'PENDENTE',
-    data_vencimento: '2026-10-18',
-    data_pagamento: null,
-  },
-  {
-    id: '88888888-8888-4888-8888-888888888808',
-    cliente: null,
-    processo: null,
-    descricao: 'Consultoria contratual para recuperação de crédito.',
-    valor: 3600.0,
-    tipo: 'CONTRATUAL',
-    status: 'PENDENTE',
-    data_vencimento: '2026-10-21',
-    data_pagamento: null,
-  },
-  {
-    id: '99999999-9999-4999-8999-999999999909',
-    cliente: null,
-    processo: null,
-    descricao: 'Aguardando liberação de alvará judicial.',
-    valor: 8320.0,
-    tipo: 'SUCUMBENCIAL',
-    status: 'PENDENTE',
-    data_vencimento: '2026-10-24',
-    data_pagamento: null,
-  },
-  {
-    id: '10101010-1010-4010-8010-101010101010',
-    cliente: null,
-    processo: null,
-    descricao: 'Honorários fixos de assessoria jurídica mensal preventiva.',
-    valor: 4600.0,
-    tipo: 'CONTRATUAL',
-    status: 'PENDENTE',
-    data_vencimento: '2026-10-28',
-    data_pagamento: null,
-  },
-  {
-    id: '12121212-1212-4212-8212-121212121211',
-    cliente: null,
-    processo: null,
-    descricao: 'Tentativa de acordo amigável em andamento.',
-    valor: 2900.0,
-    tipo: 'CONTRATUAL',
-    status: 'VENCIDO',
-    data_vencimento: '2026-09-28',
-    data_pagamento: null,
-  },
-  {
-    id: '13131313-1313-4313-8313-131313131312',
-    cliente: null,
-    processo: null,
-    descricao: 'Execução de título extrajudicial.',
-    valor: 6150.0,
-    tipo: 'SUCUMBENCIAL',
-    status: 'PENDENTE',
-    data_vencimento: '2026-10-31',
-    data_pagamento: null,
-  },
-];
-
-vi.mock('./api', async () => {
-  const actual = await vi.importActual<typeof import('./api')>('./api');
-  return {
-    ...actual,
-    listarFaturas: vi.fn(),
-    listarClientes: vi.fn(),
-    criarFatura: vi.fn(),
-    atualizarFatura: vi.fn(),
-    deletarFatura: vi.fn(),
-    obterFaturaPorId: vi.fn(),
-  };
+vi.mock('@/features/auth/AuthContext', () => ({
+  useAuth: () => ({ canDeleteRecords: true }),
+}));
+vi.mock('./api', async (importOriginal) => ({
+  ...(await importOriginal<typeof api>()),
+  listarFaturas: vi.fn(),
+  listarClientes: vi.fn(),
+  listarProcessos: vi.fn(),
+  atualizarFatura: vi.fn(),
+  criarFatura: vi.fn(),
+  deletarFatura: vi.fn(),
+  obterFaturaPorId: vi.fn(),
+  gerarRelatorio: vi.fn(),
+}));
+const id = (n: number) =>
+  `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const pending: Invoice = {
+  id: id(1),
+  cliente: id(10),
+  clienteNome: 'Maria Oliveira',
+  processo: null,
+  descricao: 'Honorários contratuais',
+  valor: 200.2,
+  tipo: 'CONTRATUAL',
+  status: 'PENDENTE',
+  data_vencimento: '2026-12-10',
+  data_pagamento: null,
+  forma_pagamento: null,
+};
+const paid: Invoice = {
+  ...pending,
+  id: id(2),
+  descricao: 'Recebimento anterior',
+  valor: 100.1,
+  status: 'PAGO',
+  data_vencimento: '2026-11-20',
+  data_pagamento: '2026-12-01',
+  forma_pagamento: PaymentMethod.PIX,
+};
+const expense: Invoice = {
+  ...pending,
+  id: id(3),
+  descricao: 'Custas judiciais',
+  valor: 500,
+  tipo: 'DESPESA',
+};
+const overdue: Invoice = {
+  ...pending,
+  id: id(4),
+  descricao: 'Honorário de novembro',
+  valor: 300,
+  data_vencimento: '2026-11-20',
+};
+const cancelled: Invoice = {
+  ...pending,
+  id: id(5),
+  descricao: 'Cobrança cancelada',
+  valor: 999,
+  status: 'CANCELADO',
+};
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-01T15:00:00Z'));
+  vi.clearAllMocks();
+  vi.mocked(api.listarFaturas).mockResolvedValue([
+    pending,
+    paid,
+    expense,
+    overdue,
+    cancelled,
+  ]);
+  vi.mocked(api.listarClientes).mockResolvedValue([
+    { id: id(10), nome: 'Maria Oliveira' },
+  ]);
+  vi.mocked(api.listarProcessos).mockResolvedValue([
+    {
+      id: id(20),
+      numero_processo: '0001234-00.2026.8.17.0001',
+      cliente: id(10),
+    },
+  ]);
 });
-
-describe('Financial Utils & Calculations (RF13)', () => {
-  it('deve calcular corretamente o fluxo financeiro com honorários pagos, pendentes e vencidos', () => {
-    const summary = calculateSummary(initialInvoices);
-
-    expect(summary.totalCount).toBe(initialInvoices.length);
-    expect(summary.paidCount).toBe(5);
-    expect(summary.paidAmount).toBe(34400);
-    expect(summary.pendingCount).toBe(5);
-    expect(summary.pendingAmount).toBe(28170);
-    expect(summary.overdueCount).toBe(2);
-    expect(summary.overdueAmount).toBe(12700);
-    expect(summary.totalEstimated).toBe(34400 + 28170 + 12700);
+afterEach(() => vi.useRealTimers());
+async function ready() {
+  fireEvent.click(screen.getByRole('button', { name: 'Recebimentos' }));
+  await screen.findByRole('button', {
+    name: 'Abrir cobrança: Honorários contratuais',
   });
-
-  it('deve formatar valores monetários no padrão Real Brasileiro (BRL)', () => {
-    const formatted = formatCurrency(12500.5);
-    expect(formatted).toContain('12.500,50');
-    expect(formatted).toContain('R$');
+}
+async function openPending() {
+  await ready();
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: 'Abrir cobrança: Honorários contratuais',
+    }),
+  );
+}
+function fillPayment() {
+  fireEvent.change(screen.getByLabelText('Recebido em'), {
+    target: { value: '02/12/2026' },
   });
-
-  it('deve formatar datas no padrão DD/MM/AAAA', () => {
-    expect(formatDateBR('2026-10-15')).toBe('15/10/2026');
-    expect(formatDateBR('')).toBe('-');
+  fireEvent.change(screen.getByLabelText('Forma de pagamento'), {
+    target: { value: 'PIX' },
   });
+}
 
-  it('deve mapear corretamente o objeto Fatura retornado pela API para o tipo Invoice da UI', () => {
-    const mapped = mapFaturaFromAPI(
-      {
-        id: '11111111-2222-3333-4444-555555555555',
-        cliente: 'aaaa1111-1111-4111-8111-111111111101',
-        processo: null,
-        descricao: 'Honorários advocatícios iniciais',
-        valor: '1500.00',
-        tipo: 'RECEITA',
-        status: 'PENDENTE',
-        data_vencimento: '2026-11-10',
-        data_pagamento: null,
-      },
-      { 'aaaa1111-1111-4111-8111-111111111101': 'Cliente Teste' }
-    );
-
-    expect(mapped.valor).toBe(1500);
-    expect(mapped.clienteNome).toBe('Cliente Teste');
-    expect(mapped.status).toBe('PENDENTE');
-    expect(mapped.tipo).toBe('RECEITA');
-    expect(formatShortId(mapped.id)).toBe('#11111111');
-  });
-});
-
-describe('FinancialSummary Component (RF13 - Visão Simplificada de Fluxo)', () => {
-  it('deve renderizar o total faturado e o total previsto com valores corretos', () => {
-    const summary = calculateSummary(initialInvoices);
-    render(<FinancialSummary summary={summary} />);
-
-    expect(screen.getByText('Fluxo de Honorários')).toBeInTheDocument();
-    expect(screen.getByText('Total previsto (Mês)')).toBeInTheDocument();
-    expect(screen.getAllByText(/34\.400,00/).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText(/75\.270,00/)).toBeInTheDocument();
-  });
-
-  it('deve exibir a contagem e valores discriminados de pagos, a vencer e vencidos', () => {
-    const summary = calculateSummary(initialInvoices);
-    render(<FinancialSummary summary={summary} />);
-
-    expect(screen.getByText('Pago:')).toBeInTheDocument();
-    expect(screen.getByText('A vencer:')).toBeInTheDocument();
-    expect(screen.getByText('Vencido:')).toBeInTheDocument();
-
-    expect(screen.getByText(/\(5 cobranças liquidadas\)/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/34\.400,00/).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText(/28\.170,00/)).toBeInTheDocument();
-    expect(screen.getByText(/12\.700,00/)).toBeInTheDocument();
-  });
-
-  it('deve renderizar a barra de progresso com acessibilidade', () => {
-    const summary = calculateSummary(initialInvoices);
-    render(<FinancialSummary summary={summary} />);
-
-    const progressBar = screen.getByRole('progressbar');
-    expect(progressBar).toBeInTheDocument();
-    expect(progressBar).toHaveAttribute('aria-label', 'Distribuição do fluxo de honorários');
-  });
-});
-
-describe('FinancialBadge Components', () => {
-  it('deve renderizar os badges de status Pago, Pendente e Vencido corretamente', () => {
-    const { rerender } = render(<FinancialStatusBadge status="PAGO" />);
-    expect(screen.getByText('Pago')).toBeInTheDocument();
-
-    rerender(<FinancialStatusBadge status="PENDENTE" />);
-    expect(screen.getByText('Pendente')).toBeInTheDocument();
-
-    rerender(<FinancialStatusBadge status="VENCIDO" />);
-    expect(screen.getByText('Vencido')).toBeInTheDocument();
-  });
-
-  it('deve renderizar os badges de tipo Contratual, Sucumbencial e Receita', () => {
-    const { rerender } = render(<FeeTypeBadge feeType="CONTRATUAL" />);
-    expect(screen.getByText('Contratual')).toBeInTheDocument();
-
-    rerender(<FeeTypeBadge feeType="SUCUMBENCIAL" />);
-    expect(screen.getByText('Sucumbencial')).toBeInTheDocument();
-
-    rerender(<FeeTypeBadge feeType="RECEITA" />);
-    expect(screen.getByText('Receita')).toBeInTheDocument();
-  });
-});
-
-describe('FinancialFilters Component', () => {
-  const defaultCounts = { all: 12, paid: 5, pending: 5, overdue: 2 };
-
-  it('deve renderizar as abas com contagens e permitir troca de aba', () => {
-    const onTabChange = vi.fn();
-    render(
-      <FinancialFilters
-        currentTab="all"
-        onTabChange={onTabChange}
-        counts={defaultCounts}
-        searchQuery=""
-        onSearchChange={vi.fn()}
-        feeTypeFilter="all"
-        onFeeTypeChange={vi.fn()}
-        sortField="data_vencimento"
-        sortOrder="desc"
-        onSortChange={vi.fn()}
-        onNewInvoice={vi.fn()}
-        onExport={vi.fn()}
-      />
-    );
-
-    expect(screen.getByText('Todos')).toBeInTheDocument();
-    expect(screen.getByText('Pagos')).toBeInTheDocument();
-    expect(screen.getByText('Pendentes')).toBeInTheDocument();
-    expect(screen.getByText('Vencidos')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByText('Pagos'));
-    expect(onTabChange).toHaveBeenCalledWith('PAGO');
-  });
-
-  it('deve disparar onSearchChange ao digitar na busca e permitir limpar', () => {
-    const onSearchChange = vi.fn();
-    const { rerender } = render(
-      <FinancialFilters
-        currentTab="all"
-        onTabChange={vi.fn()}
-        counts={defaultCounts}
-        searchQuery=""
-        onSearchChange={onSearchChange}
-        feeTypeFilter="all"
-        onFeeTypeChange={vi.fn()}
-        sortField="data_vencimento"
-        sortOrder="desc"
-        onSortChange={vi.fn()}
-        onNewInvoice={vi.fn()}
-        onExport={vi.fn()}
-      />
-    );
-
-    const input = screen.getByPlaceholderText(/buscar descrição ou cliente/i);
-    fireEvent.change(input, { target: { value: 'Petrolina' } });
-    expect(onSearchChange).toHaveBeenCalledWith('Petrolina');
-
-    rerender(
-      <FinancialFilters
-        currentTab="all"
-        onTabChange={vi.fn()}
-        counts={defaultCounts}
-        searchQuery="Petrolina"
-        onSearchChange={onSearchChange}
-        feeTypeFilter="all"
-        onFeeTypeChange={vi.fn()}
-        sortField="data_vencimento"
-        sortOrder="desc"
-        onSortChange={vi.fn()}
-        onNewInvoice={vi.fn()}
-        onExport={vi.fn()}
-      />
-    );
-
-    const clearBtn = screen.getByTitle('Limpar busca');
-    fireEvent.click(clearBtn);
-    expect(onSearchChange).toHaveBeenCalledWith('');
-  });
-
-  it('deve disparar onNewInvoice ao clicar em Novo Honorário', () => {
-    const onNewInvoice = vi.fn();
-    render(
-      <FinancialFilters
-        currentTab="all"
-        onTabChange={vi.fn()}
-        counts={defaultCounts}
-        searchQuery=""
-        onSearchChange={vi.fn()}
-        feeTypeFilter="all"
-        onFeeTypeChange={vi.fn()}
-        sortField="data_vencimento"
-        sortOrder="desc"
-        onSortChange={vi.fn()}
-        onNewInvoice={onNewInvoice}
-        onExport={vi.fn()}
-      />
-    );
-
-    fireEvent.click(screen.getByText('Novo Honorário'));
-    expect(onNewInvoice).toHaveBeenCalled();
-  });
-});
-
-describe('FinancialTable Component (RF12 - Listagem de Honorários)', () => {
-  const sampleInvoices = initialInvoices.slice(0, 3);
-
-  it('deve renderizar as linhas de cobrança com ID, descrição, cliente, processo e valor', () => {
-    render(
-      <FinancialTable
-        invoices={sampleInvoices}
-        selectedIds={[]}
-        onToggleSelect={vi.fn()}
-        onSelectAll={vi.fn()}
-        onToggleStatus={vi.fn()}
-        onDeleteInvoice={vi.fn()}
-        onViewInvoiceDetails={vi.fn()}
-      />
-    );
-
-    expect(screen.getByRole('columnheader', { name: 'Descrição' })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Cliente' })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Processo' })).toBeInTheDocument();
-    expect(screen.getByText('#11111111')).toBeInTheDocument();
+describe('Períodos e valores reais', () => {
+  it('separa entradas e saídas e usa pagamento para liquidadas e vencimento para abertas', () => {
     expect(
-      screen.getByText('Parcela 1 de honorários contratuais de assessoria tributária rural.')
+      periodInvoices([pending, paid, expense, overdue], 'income', '2026-12'),
+    ).toEqual([pending, paid]);
+    expect(
+      periodInvoices([pending, paid, expense, overdue], 'expense', '2026-12'),
+    ).toEqual([expense]);
+    expect(
+      periodInvoices([pending, paid, overdue], 'income', 'all'),
+    ).toHaveLength(3);
+  });
+  it('exclui cancelados dos valores e soma centavos', () => {
+    const result = calculateSummary([
+      pending,
+      paid,
+      cancelled,
+      { ...pending, id: id(7), valor: 0.1 },
+    ]);
+    expect(result.paidAmount).toBe(100.1);
+    expect(result.pendingAmount).toBe(200.3);
+    expect(result.cancelledCount).toBe(1);
+  });
+  it('não converte CANCELADO nem situações desconhecidas em pendente', () => {
+    expect(normalizeStatus('CANCELADO')).toBe('CANCELADO');
+    expect(() => normalizeStatus('MISTERIOSO')).toThrow();
+    expect(mapFaturaFromAPI({ ...pending, status: 'CANCELADO' }).status).toBe(
+      'CANCELADO',
+    );
+    expect(() => mapFaturaFromAPI({ ...pending, valor: 'inválido' })).toThrow();
+  });
+  it('considera atraso civil sem alterar o status persistido', () => {
+    expect(effectiveStatus(overdue)).toBe('VENCIDO');
+    expect(overdue.status).toBe('PENDENTE');
+    expect(effectiveStatus(cancelled)).toBe('CANCELADO');
+  });
+  it('navega pela virada do ano e usa a data de Recife', () => {
+    expect(shiftMonth('2026-12', 1)).toBe('2027-01');
+    expect(shiftMonth('2027-01', -1)).toBe('2026-12');
+    expect(monthLabel('2026-12')).toBe('Dezembro de 2026');
+    vi.setSystemTime(new Date('2026-12-02T01:00:00Z'));
+    expect(todayCivil()).toBe('2026-12-01');
+  });
+  it.each([
+    ['1.234,56', '1234.56'],
+    ['100,1', '100.10'],
+    ['100', '100.00'],
+    ['0', null],
+    ['1,234.56', null],
+    ['-50,00', null],
+  ])('converte %s em decimal de contrato', (input, expected) => {
+    expect(decimalFromBR(input)).toBe(expected);
+  });
+});
+describe('Gestão financeira minimalista', () => {
+  it('começa no mês atual com saldo, entradas, saídas e valores em aberto', async () => {
+    const { container } = render(<FinancialContainer />);
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Nova cobrança' }),
+      ).toBeEnabled(),
+    );
+    expect(screen.getByRole('button', { name: 'Visão geral' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Período')).toHaveTextContent(
+      'Dezembro de 2026',
+    );
+    expect(container.querySelector('.finance-summary')).toHaveTextContent(
+      '100,10',
+    );
+    expect(container.querySelector('.finance-summary')).toHaveTextContent(
+      '200,20',
+    );
+    expect(container.querySelector('.finance-summary')).toHaveTextContent(
+      '500,00',
+    );
+    expect(
+      screen.queryByRole('button', {
+        name: 'Abrir cobrança: Honorário de novembro',
+      }),
+    ).not.toBeInTheDocument();
+  });
+  it('alterna para despesas com totais e ações próprios', async () => {
+    render(<FinancialContainer />);
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: 'Despesas' }));
+    expect(screen.getByText('A pagar')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Abrir cobrança: Custas judiciais' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Agropecuária Vale do São Francisco Ltda')).toBeInTheDocument();
-    expect(screen.getByText(/6\.750,00/)).toBeInTheDocument();
-    expect(screen.getAllByText('02/10/2026').length).toBeGreaterThanOrEqual(1);
-  });
-
-  it('deve disparar onToggleSelect ao clicar no checkbox da linha', () => {
-    const onToggleSelect = vi.fn();
-    render(
-      <FinancialTable
-        invoices={sampleInvoices}
-        selectedIds={[]}
-        onToggleSelect={onToggleSelect}
-        onSelectAll={vi.fn()}
-        onToggleStatus={vi.fn()}
-        onDeleteInvoice={vi.fn()}
-        onViewInvoiceDetails={vi.fn()}
-      />
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Abrir cobrança: Custas judiciais' }),
     );
-
-    const checkbox = screen.getByLabelText('Selecionar cobrança #11111111');
-    fireEvent.click(checkbox);
-    expect(onToggleSelect).toHaveBeenCalledWith(sampleInvoices[0].id);
+    expect(
+      screen.getByRole('heading', { name: 'Registrar pagamento' }),
+    ).toBeInTheDocument();
   });
-
-  it('deve renderizar estado vazio quando a lista de faturas for vazia', () => {
-    render(
-      <FinancialTable
-        invoices={[]}
-        selectedIds={[]}
-        onToggleSelect={vi.fn()}
-        onSelectAll={vi.fn()}
-        onToggleStatus={vi.fn()}
-        onDeleteInvoice={vi.fn()}
-        onViewInvoiceDetails={vi.fn()}
-      />
+  it('permite consultar vencidas de meses anteriores em Todo o período', async () => {
+    render(<FinancialContainer />);
+    await ready();
+    fireEvent.keyDown(screen.getByLabelText('Período'), { key: 'Enter' });
+    fireEvent.click(
+      await screen.findByRole('menuitemradio', { name: 'Todo o período' }),
     );
-
-    expect(screen.getByText('Nenhuma cobrança encontrada')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: 'Abrir cobrança: Honorário de novembro',
+      }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Vencidas/ }));
+    expect(
+      screen.queryByRole('button', {
+        name: 'Abrir cobrança: Honorários contratuais',
+      }),
+    ).not.toBeInTheDocument();
   });
-});
-
-describe('FinancialPagination Component', () => {
-  it('deve renderizar a página atual, total e permitir navegar', () => {
-    const onPageChange = vi.fn();
-    render(
-      <FinancialPagination
-        currentPage={1}
-        totalPages={3}
-        totalItems={15}
-        pageSize={5}
-        onPageChange={onPageChange}
-      />
+  it('busca e pagina sem alterar os totais do período', async () => {
+    vi.mocked(api.listarFaturas).mockResolvedValue(
+      Array.from({ length: 12 }, (_, n) => ({
+        ...pending,
+        id: id(n + 1),
+        descricao: `Parcela ${n + 1}`,
+        valor: 100,
+      })),
     );
-
-    expect(screen.getByText(/mostrando 1–5 de 15 cobranças/i)).toBeInTheDocument();
-
-    const nextBtn = screen.getByRole('button', { name: /próximo/i });
-    fireEvent.click(nextBtn);
-    expect(onPageChange).toHaveBeenCalledWith(2);
-
-    const prevBtn = screen.getByRole('button', { name: /anterior/i });
-    expect(prevBtn).toBeDisabled();
-  });
-});
-
-describe('NewInvoiceModal Component (RF12 - Cadastro de Honorários)', () => {
-  it('não deve renderizar quando isOpen for false', () => {
-    render(<NewInvoiceModal isOpen={false} onClose={vi.fn()} onSubmit={vi.fn()} />);
-    expect(screen.queryByText('Cadastrar Honorário')).not.toBeInTheDocument();
-  });
-
-  it('deve exibir erros de validação ao tentar submeter formulário em branco', () => {
-    const onSubmit = vi.fn();
-    render(<NewInvoiceModal isOpen={true} onClose={vi.fn()} onSubmit={onSubmit} />);
-
-    const submitBtn = screen.getByRole('button', { name: 'Cadastrar Honorário' });
-    fireEvent.click(submitBtn);
-
-    expect(screen.getByText('A descrição da fatura é obrigatória.')).toBeInTheDocument();
-    expect(screen.getByText('O valor da fatura deve ser maior que zero.')).toBeInTheDocument();
-    expect(onSubmit).not.toHaveBeenCalled();
-  });
-
-  it('deve submeter o novo honorário com sucesso no formato do model Fatura da API', async () => {
-    const onSubmit = vi.fn().mockResolvedValue(undefined);
-    const onClose = vi.fn();
-    render(<NewInvoiceModal isOpen={true} onClose={onClose} onSubmit={onSubmit} />);
-
-    fireEvent.change(screen.getByLabelText(/descrição \*/i), {
-      target: { value: 'Honorários advocatícios iniciais' },
+    const { container } = render(<FinancialContainer />);
+    fireEvent.click(screen.getByRole('button', { name: 'Recebimentos' }));
+    await screen.findByRole('button', { name: 'Abrir cobrança: Parcela 1' });
+    expect(container.querySelector('.finance-summary')).toHaveTextContent(
+      '1.200,00',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima página' }));
+    expect(screen.getByText('11–12 de 12')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Buscar cobranças'), {
+      target: { value: 'Parcela 12' },
     });
-    fireEvent.change(screen.getByLabelText(/valor \(r\$\)/i), {
-      target: { value: '1500' },
-    });
-    fireEvent.change(screen.getByLabelText(/data de vencimento/i), {
-      target: { value: '2026-11-10' },
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Cadastrar Honorário' }));
-
-    await waitFor(() => {
-      expect(onSubmit).toHaveBeenCalledWith(
-        expect.objectContaining({
-          descricao: 'Honorários advocatícios iniciais',
-          valor: 1500,
-          tipo: 'CONTRATUAL',
-          status: 'PENDENTE',
-          data_vencimento: '2026-11-10',
-          cliente: null,
-          processo: null,
-          data_pagamento: null,
-        })
-      );
-      expect(onClose).toHaveBeenCalled();
-    });
-  });
-});
-
-describe('InvoiceDetailsModal Component', () => {
-  const paidSample = initialInvoices[0];
-  const pendingSample = initialInvoices[2];
-
-  it('deve renderizar as informações principais do honorário no modal de detalhes', () => {
-    render(
-      <InvoiceDetailsModal
-        isOpen={true}
-        invoice={paidSample}
-        onClose={vi.fn()}
-        onToggleStatus={vi.fn()}
-      />
+    expect(screen.getByText('1–1 de 1')).toBeInTheDocument();
+    expect(container.querySelector('.finance-summary')).toHaveTextContent(
+      '1.200,00',
     );
-
-    expect(screen.getByText('#11111111')).toBeInTheDocument();
-    expect(screen.getByText(paidSample.descricao)).toBeInTheDocument();
-    expect(screen.getByText(paidSample.clienteNome!)).toBeInTheDocument();
   });
-
-  it('deve permitir registrar pagamento para fatura pendente/vencida', () => {
-    const onRegisterPayment = vi.fn();
-    render(
-      <InvoiceDetailsModal
-        isOpen={true}
-        invoice={pendingSample}
-        onClose={vi.fn()}
-        onToggleStatus={vi.fn()}
-        onRegisterPayment={onRegisterPayment}
-      />
+  it('registra data brasileira e forma somente após confirmar na API', async () => {
+    vi.mocked(api.atualizarFatura).mockResolvedValue({
+      ...pending,
+      status: 'PAGO',
+      data_pagamento: '2026-12-02',
+      forma_pagamento: PaymentMethod.PIX,
+    });
+    render(<FinancialContainer />);
+    await openPending();
+    fillPayment();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Confirmar recebimento' }),
     );
-
-    fireEvent.click(screen.getByText('Registrar Pagamento'));
-
-    expect(onRegisterPayment).toHaveBeenCalledWith(
-      pendingSample.id,
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Recebimento registrado.',
+    );
+    expect(api.atualizarFatura).toHaveBeenCalledWith(
+      pending.id,
+      { status: 'PAGO', data_pagamento: '2026-12-02', forma_pagamento: 'PIX' },
+      expect.any(Object),
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+  it('exige data válida e forma antes de enviar o pagamento', async () => {
+    render(<FinancialContainer />);
+    await openPending();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Confirmar recebimento' }),
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('forma de pagamento');
+    expect(api.atualizarFatura).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Forma de pagamento'), {
+      target: { value: 'PIX' },
+    });
+    fireEvent.change(screen.getByLabelText('Recebido em'), {
+      target: { value: '31/02/2026' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Confirmar recebimento' }),
+    );
+    expect(api.atualizarFatura).not.toHaveBeenCalled();
+  });
+  it('mantém os dados e o painel quando a API rejeita o recebimento', async () => {
+    vi.mocked(api.atualizarFatura).mockRejectedValue(
+      new Error('Sem permissão.'),
+    );
+    render(<FinancialContainer />);
+    await openPending();
+    fillPayment();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Confirmar recebimento' }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Sem permissão.',
+    );
+    expect(screen.getByLabelText('Recebido em')).toHaveValue('02/12/2026');
+    expect(screen.getByLabelText('Forma de pagamento')).toHaveValue('PIX');
+    expect(
+      screen.queryByText('Recebimento registrado.'),
+    ).not.toBeInTheDocument();
+  });
+  it('bloqueia repetição de resultado incerto e permite conferir o registro', async () => {
+    vi.mocked(api.atualizarFatura).mockRejectedValue(
+      new api.UnconfirmedFinancialError('Confira a cobrança.'),
+    );
+    vi.mocked(api.obterFaturaPorId).mockResolvedValue({
+      ...pending,
+      status: 'PAGO',
+      forma_pagamento: PaymentMethod.PIX,
+      data_pagamento: '2026-12-02',
+    });
+    render(<FinancialContainer />);
+    await openPending();
+    fillPayment();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Confirmar recebimento' }),
+    );
+    await screen.findByRole('alert');
+    expect(
+      screen.getByRole('button', { name: 'Confirmar recebimento' }),
+    ).toBeDisabled();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Conferir atualização' }),
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Atualização conferida.',
+    );
+    expect(api.atualizarFatura).toHaveBeenCalledTimes(1);
+  });
+  it('duplo clique não gera dois pagamentos', async () => {
+    let resolve!: (value: Invoice) => void;
+    vi.mocked(api.atualizarFatura).mockReturnValue(
+      new Promise((r) => {
+        resolve = r;
+      }),
+    );
+    render(<FinancialContainer />);
+    await openPending();
+    fillPayment();
+    const button = screen.getByRole('button', {
+      name: 'Confirmar recebimento',
+    });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(api.atualizarFatura).toHaveBeenCalledTimes(1);
+    resolve({
+      ...pending,
+      status: 'PAGO',
+      data_pagamento: '2026-12-02',
+      forma_pagamento: PaymentMethod.PIX,
+    });
+    await screen.findByRole('status');
+  });
+  it('em lote mantém as falhas selecionadas e aplica somente os sucessos', async () => {
+    const second = {
+      ...pending,
+      id: id(9),
+      descricao: 'Segunda cobrança',
+      valor: 300,
+    };
+    vi.mocked(api.listarFaturas).mockResolvedValue([pending, second]);
+    vi.mocked(api.atualizarFatura).mockImplementation(async (identifier) => {
+      if (identifier === second.id) throw new Error('Registro bloqueado.');
+      return {
+        ...pending,
+        status: 'PAGO',
+        data_pagamento: '2026-12-02',
+        forma_pagamento: PaymentMethod.PIX,
+      };
+    });
+    render(<FinancialContainer />);
+    await ready();
+    fireEvent.click(screen.getByLabelText('Selecionar cobranças desta página'));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Registrar recebimento',
+      }),
+    );
+    fillPayment();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Confirmar recebimento' }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '1 de 2 confirmadas.',
+    );
+    expect(screen.getByRole('dialog')).toHaveTextContent('300,00');
+    expect(
+      screen.queryByText('Recebimento registrado.'),
+    ).not.toBeInTheDocument();
+  });
+  it('reabre somente após confirmação e limpa os dados de pagamento', async () => {
+    vi.mocked(api.atualizarFatura).mockResolvedValue({
+      ...paid,
+      status: 'PENDENTE',
+      data_pagamento: null,
+      forma_pagamento: null,
+    });
+    render(<FinancialContainer />);
+    await ready();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Abrir cobrança: Recebimento anterior',
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Reabrir cobrança' }));
+    expect(api.atualizarFatura).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Confirmar reabertura' }),
+    );
+    await screen.findByRole('status');
+    expect(api.atualizarFatura).toHaveBeenCalledWith(
+      paid.id,
+      { status: 'PENDENTE', data_pagamento: null, forma_pagamento: null },
+      expect.any(Object),
+    );
+  });
+  it('cria cobrança com valor brasileiro e vínculos escolhidos, sem UUID digitado', async () => {
+    vi.mocked(api.criarFatura).mockResolvedValue({
+      ...pending,
+      descricao: 'Nova assessoria',
+      valor: 1234.56,
+    });
+    render(<FinancialContainer />);
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: 'Nova cobrança' }));
+    fireEvent.change(screen.getByLabelText('Descrição'), {
+      target: { value: 'Nova assessoria' },
+    });
+    fireEvent.change(screen.getByLabelText('Valor (R$)'), {
+      target: { value: '1.234,56' },
+    });
+    fireEvent.change(screen.getByLabelText('Cliente'), {
+      target: { value: id(10) },
+    });
+    fireEvent.change(screen.getByLabelText('Processo'), {
+      target: { value: id(20) },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar cobrança' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Cobrança salva.',
+    );
+    expect(api.criarFatura).toHaveBeenCalledWith(
       expect.objectContaining({
-        data_pagamento: expect.any(String),
-      })
+        valor: '1234.56',
+        cliente: id(10),
+        processo: id(20),
+        forma_pagamento: null,
+      }),
+      expect.any(Object),
     );
+  });
+  it('não mostra total zero como sucesso quando o carregamento falha', async () => {
+    vi.mocked(api.listarFaturas).mockRejectedValue(
+      new Error('API indisponível'),
+    );
+    const { container } = render(<FinancialContainer />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'API indisponível',
+    );
+    expect(container.querySelector('.finance-summary')).not.toHaveTextContent(
+      '0,00',
+    );
+    expect(
+      screen.queryByText('Nenhuma cobrança neste período.'),
+    ).not.toBeInTheDocument();
+  });
+  it('mantém o painel durante o salvamento e restaura o foco ao fechar', async () => {
+    let resolve!: (value: Invoice) => void;
+    vi.mocked(api.atualizarFatura).mockReturnValue(
+      new Promise((r) => {
+        resolve = r;
+      }),
+    );
+    render(<FinancialContainer />);
+    await openPending();
+    fillPayment();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Confirmar recebimento' }),
+    );
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    resolve({
+      ...pending,
+      status: 'PAGO',
+      data_pagamento: '2026-12-02',
+      forma_pagamento: PaymentMethod.PIX,
+    });
+    await screen.findByRole('status');
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', {
+          name: 'Abrir cobrança: Honorários contratuais',
+        }),
+      ).toHaveFocus(),
+    );
+  });
+  it('exporta somente o filtro atual com cabeçalhos alinhados e escape de células', async () => {
+    vi.mocked(api.listarFaturas).mockResolvedValue([
+      { ...pending, clienteNome: '=1+1', descricao: 'Assessoria "tributária"' },
+      expense,
+    ]);
+    let saved!: Blob;
+    const create = vi.fn((blob: Blob) => {
+      saved = blob;
+      return 'blob:finance-export';
+    });
+    const revoke = vi.fn();
+    const oldCreate = URL.createObjectURL,
+      oldRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = create;
+    URL.revokeObjectURL = revoke;
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {});
+    try {
+      render(<FinancialContainer />);
+      fireEvent.click(screen.getByRole('button', { name: 'Recebimentos' }));
+      await screen.findByRole('button', {
+        name: 'Abrir cobrança: Assessoria "tributária"',
+      });
+      fireEvent.keyDown(screen.getByRole('button', { name: 'Mais ações' }), {
+        key: 'ArrowDown',
+      });
+      fireEvent.click(
+        await screen.findByRole('menuitem', { name: 'Exportar CSV' }),
+      );
+      const csv = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        reader.readAsText(saved);
+      });
+      expect(csv).toContain('"ID";"Cliente";"Descrição";"Processo"');
+      expect(csv).toContain('"200,20"');
+      expect(csv).toContain('"Assessoria ""tributária"""');
+      expect(csv).toContain("'=1+1");
+      expect(csv).not.toContain('Custas judiciais');
+      expect(revoke).toHaveBeenCalledWith('blob:finance-export');
+    } finally {
+      URL.createObjectURL = oldCreate;
+      URL.revokeObjectURL = oldRevoke;
+      click.mockRestore();
+    }
   });
 });
 
-describe('FinancialContainer (Integração CRUD Completa com diafanis-api)', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(api.listarClientes).mockResolvedValue([
+describe('Balanço, clientes PF/PJ e PDF', () => {
+  it('calcula saldo realizado em centavos sem somar previsões ou cancelados', () => {
+    expect(
+      calculateBalance(
+        [
+          paid,
+          {
+            ...expense,
+            status: 'PAGO',
+            valor: 50.2,
+            data_pagamento: '2026-12-01',
+          },
+          pending,
+          cancelled,
+          { ...paid, id: id(20), data_pagamento: '2026-11-30' },
+        ],
+        '2026-12',
+      ),
+    ).toEqual({
+      income: 100.1,
+      expense: 50.2,
+      balance: 49.9,
+      receivable: 200.2,
+      payable: 0,
+    });
+    expect(
+      calculateBalance(
+        [{ ...expense, status: 'PAGO', data_pagamento: '2026-12-01' }],
+        '2026-12',
+      ).balance,
+    ).toBe(-500);
+  });
+  it('mostra pessoa jurídica e CNPJ sem inferir pelo nome', async () => {
+    vi.mocked(api.listarFaturas).mockResolvedValue([
       {
-        id: 'aaaa1111-1111-4111-8111-111111111101',
-        nome: 'Agropecuária Vale do São Francisco Ltda',
-        cpf: '12345678901',
-        telefone_whatsapp: '87999998888',
-        data_nascimento: '1985-05-10',
+        ...pending,
+        clienteNome: 'Aurora Ltda.',
+        cliente_tipo_pessoa: 'PJ',
+        cliente_documento: '12ABC34501DE35',
       },
     ]);
-    vi.mocked(api.listarFaturas).mockResolvedValue(initialInvoices);
-  });
-
-  it('deve carregar faturas da API ao montar e exibir na tabela', async () => {
     render(<FinancialContainer />);
-
-    expect(screen.getByRole('heading', { level: 1, name: 'Gestão Financeira' })).toBeInTheDocument();
-
-    await waitFor(() => {
-      expect(api.listarFaturas).toHaveBeenCalled();
-      expect(screen.getByText('#13131313')).toBeInTheDocument();
-    });
+    await ready();
+    expect(screen.getByText('Pessoa jurídica')).toBeInTheDocument();
+    expect(screen.getByText('CNPJ 12.ABC.345/01DE-35')).toBeInTheDocument();
+    expect(
+      screen.getByRole('columnheader', { name: 'Lançamento' }),
+    ).toBeInTheDocument();
+    expect(formatDocument('12345678901', 'PF')).toBe('123.456.789-01');
   });
-
-  it('deve criar uma nova fatura via POST na API e atualizar a listagem', async () => {
-    const createdInvoice = {
-      id: '99990000-1111-4111-8111-111111111199',
-      cliente: null,
-      processo: null,
-      descricao: 'Honorários de consultoria tributária',
-      valor: 15000,
-      tipo: 'CONTRATUAL',
-      status: 'PENDENTE' as const,
-      data_vencimento: '2026-11-30',
-      data_pagamento: null,
-    };
-    vi.mocked(api.criarFatura).mockResolvedValue(createdInvoice);
-
+  it('separa visão geral, recebimentos e despesas', async () => {
     render(<FinancialContainer />);
-
-    await waitFor(() => {
-      expect(screen.getByText('#13131313')).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByText('Novo Honorário'));
-
-    fireEvent.change(screen.getByLabelText(/descrição \*/i), {
-      target: { value: 'Honorários de consultoria tributária' },
-    });
-    fireEvent.change(screen.getByLabelText(/valor \(r\$\)/i), {
-      target: { value: '15000' },
-    });
-    fireEvent.change(screen.getByLabelText(/data de vencimento/i), {
-      target: { value: '2026-11-30' },
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Cadastrar Honorário' }));
-
-    await waitFor(() => {
-      expect(api.criarFatura).toHaveBeenCalled();
-      expect(screen.getByText('Honorários de consultoria tributária')).toBeInTheDocument();
-    });
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Nova cobrança' }),
+      ).toBeEnabled(),
+    );
+    expect(
+      screen.getByLabelText('Balanço geral do período'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Recebimentos' }));
+    expect(
+      screen.queryByLabelText('Balanço geral do período'),
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Resumo de recebimentos')).toHaveTextContent(
+      '100,10',
+    );
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Despesas' }));
+    expect(screen.getByLabelText('Resumo de despesas')).toHaveTextContent(
+      '500,00',
+    );
+    expect(
+      screen.queryByLabelText('Resumo de recebimentos'),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mês anterior' })).toBeEnabled();
+    expect(
+      screen.queryByRole('button', { name: 'Próximo mês' }),
+    ).not.toBeInTheDocument();
   });
-
-  it('deve atualizar status em massa via PATCH na API ao marcar selecionadas como pagas', async () => {
-    vi.mocked(api.atualizarFatura).mockImplementation(async (id) => {
-      const found = initialInvoices.find((i) => i.id === id)!;
-      return { ...found, status: 'PAGO', data_pagamento: '2026-10-20' };
-    });
-
+  it('baixa o PDF completo do período com trava de duplo clique', async () => {
+    const create = vi.fn(() => 'blob:report'),
+      revoke = vi.fn();
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke }),
+    );
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {});
+    let resolve!: (blob: Blob) => void;
+    vi.mocked(api.gerarRelatorio).mockReturnValue(
+      new Promise((r) => {
+        resolve = r;
+      }),
+    );
     render(<FinancialContainer />);
-
-    await waitFor(() => {
-      expect(screen.getByText('#13131313')).toBeInTheDocument();
+    await ready();
+    fireEvent.change(screen.getByLabelText('Buscar cobranças'), {
+      target: { value: 'inexistente' },
     });
-
-    const selectAllCheckbox = screen.getByLabelText('Selecionar todas as cobranças');
-    fireEvent.click(selectAllCheckbox);
-
-    expect(screen.getByText('Marcar selecionadas como pagas')).toBeInTheDocument();
-    fireEvent.click(screen.getByText('Marcar selecionadas como pagas'));
-
-    await waitFor(() => {
-      expect(api.atualizarFatura).toHaveBeenCalled();
-      expect(screen.queryByText(/cobranças selecionadas/i)).not.toBeInTheDocument();
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'Relatório PDF' }));
+    const button = screen.getByRole('button', { name: 'Gerar PDF' });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(api.gerarRelatorio).toHaveBeenCalledTimes(1);
+    expect(api.gerarRelatorio).toHaveBeenCalledWith({ ano: 2026 }, undefined);
+    const blob = new Blob(['%PDF-fixture'], { type: 'application/pdf' });
+    resolve(blob);
+    await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
+    expect(create).toHaveBeenCalledWith(blob);
+    expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe(
+      'relatorio-financeiro-2026.pdf',
+    );
+    click.mockRestore();
   });
+  it('mostra falha do relatório e permite tentar novamente sem baixar arquivo', async () => {
+    vi.mocked(api.gerarRelatorio).mockRejectedValue(
+      new Error('Falha ao gerar relatório.'),
+    );
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {});
+    render(<FinancialContainer />);
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: 'Relatório PDF' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Gerar PDF' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Falha ao gerar relatório.',
+    );
+    expect(click).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Gerar PDF' })).toBeEnabled();
+    click.mockRestore();
+  });
+});
+
+it('envia intervalo independente do mês e rejeita datas invertidas', async () => {
+  vi.mocked(api.gerarRelatorio).mockRejectedValue(new Error('Indisponível'));
+  render(<FinancialContainer />);
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Relatório PDF' })).toBeEnabled(),
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Relatório PDF' }));
+  fireEvent.change(screen.getByLabelText('Período do relatório'), {
+    target: { value: 'range' },
+  });
+  fireEvent.change(screen.getByLabelText('Data inicial'), {
+    target: { value: '15/11/2026' },
+  });
+  fireEvent.change(screen.getByLabelText('Data final'), {
+    target: { value: '01/11/2026' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Gerar PDF' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('posterior');
+  expect(api.gerarRelatorio).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText('Data final'), {
+    target: { value: '20/12/2026' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Gerar PDF' }));
+  expect(api.gerarRelatorio).toHaveBeenCalledWith(
+    { data_inicio: '2026-11-15', data_fim: '2026-12-20' },
+    undefined,
+  );
+  expect(await screen.findByRole('alert')).toHaveTextContent('Indisponível');
+});
+
+it('navega pelos meses anteriores sem oferecer meses futuros', async () => {
+  render(<FinancialContainer />);
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Nova cobrança' })).toBeEnabled(),
+  );
+  expect(screen.getByRole('button', { name: 'Mês seguinte' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
+  expect(screen.getByLabelText('Período')).toHaveTextContent(
+    'Novembro de 2026',
+  );
+  expect(screen.getByRole('button', { name: 'Mês seguinte' })).toBeEnabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Mês seguinte' }));
+  expect(screen.getByLabelText('Período')).toHaveTextContent(
+    'Dezembro de 2026',
+  );
+  expect(screen.getByRole('button', { name: 'Mês seguinte' })).toBeDisabled();
+  fireEvent.keyDown(screen.getByLabelText('Período'), { key: 'Enter' });
+  await screen.findByRole('menuitemradio', { name: 'Dezembro de 2026' });
+  expect(
+    screen.queryByRole('menuitemradio', { name: /2027|2028/ }),
+  ).not.toBeInTheDocument();
+  expect(screen.getAllByRole('menuitemradio')).toHaveLength(13);
+});
+
+it('alimenta a evolução com os valores das faturas carregadas pela API', async () => {
+  const { container } = render(<FinancialContainer />);
+  await screen.findByRole('heading', { name: 'Evolução do saldo' });
+  await waitFor(() =>
+    expect(
+      container.querySelector('.finance-chart .sr-only'),
+    ).toHaveTextContent('100,10'),
+  );
+  expect(container.querySelector('.finance-chart .sr-only')).toHaveTextContent(
+    '199,70',
+  );
+  expect(
+    container.querySelector('.finance-chart .sr-only'),
+  ).not.toHaveTextContent('999,00');
 });
